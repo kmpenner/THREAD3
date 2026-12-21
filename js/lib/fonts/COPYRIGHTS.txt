@@ -1,0 +1,14 @@
+Licences and copyright notices for the fonts in this directory
+================================================================
+
+GentiumPlus-R.woff, GentiumPlus-I.woff
+  Copyright (c) 2003-2010, SIL International (http://www.sil.org/)
+  with Reserved Font Names "Gentium" and "SIL".
+  Licensed under the SIL Open Font License, Version 1.1; see OFL.txt.
+  (Gentium is a trademark of SIL International.)
+
+NotoNaskhArabic-Regular.ttf/.eot/.svg/.woff/.woff2
+  Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+  Licensed under the SIL Open Font License, Version 1.1; see OFL.txt
+  (whose header is this font's copyright line).
+  (Noto is a trademark of Google LLC.)

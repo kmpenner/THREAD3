@@ -1,0 +1,19 @@
+{
+	"name": "thread3",
+	"version": "0.2.0",
+	"private": true,
+	"license": "MIT",
+	"description": "Manuscript workbench inspired by VMR CRE: guided human/LLM scholarly editing, transcription and collation",
+	"scripts": {
+		"test": "node --test 'test/*.test.mjs'",
+		"serve": "python3 -m http.server 8000",
+		"test:browser": "node test/usability.mjs && node test/mobile.mjs",
+		"test:all": "npm test && npm run test:browser"
+	},
+	"devDependencies": {
+		"@xmldom/xmldom": "^0.9.12",
+		"fake-indexeddb": "^6.0.0",
+		"puppeteer": "^24.0.0",
+		"xmllint-wasm": "^5.3.0"
+	}
+}

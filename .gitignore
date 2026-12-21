@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+scratch/
+projects/
+.cdp/
+# page images: the roadmap keeps image binaries out of git (Dropbox/Drive/local instead)
+data/materials/
+# project exports carry embedded page images; they are data, not source
+thread3-project-*.json
+# third-party data under its own licence (CC BY-NC-SA etc.): keep locally, do not commit
+data/third-party/*/
+.thread3/sources.md
+.thread3/models.json
+
+# planning notes: kept locally, off GitHub
+/PLAN_*.md
+/docs/*_PLAN.md

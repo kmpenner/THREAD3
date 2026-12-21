@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!--
+	Edition: the guided workflow at the heart of THREAD3.
+
+	A project takes one section of one witness through the seventeen phases of a
+	scholarly digital edition, from identifying the witness to the assembled
+	TEI document. Every phase is a cycle of three turns:
+
+	  guide  - the editor (human) tells the model what matters here;
+	  draft  - the model drafts the phase's output;
+	  curate - the editor corrects it, helped by automatic checks, and either
+	           returns it with more guidance or approves it.
+
+	Only approved work moves forward. The logic lives in js/thread3-edition.js,
+	the model client in js/thread3-llm.js; this page is the interface and the
+	storage (its own IndexedDB database, separate from the manuscript data).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Edition — THREAD3</title>
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+
+<script src="../../js/lib/jquery.min.js"></script>
+<script src="../../js/lib/URI.min.js"></script>
+<script src="../../js/vmr-collate.js"></script>
+<script src="../../js/thread3-shell.js"></script>
+<script src="../../js/lib/greek-lemma-mappings/alt-mapping.js"></script>
+<script src="../../js/edition/core.js"></script>
+<script src="../../js/edition/pages.js"></script>
+<script src="../../js/edition/tei-odd.js"></script>
+<script src="../../js/edition/tei.js"></script>
+<script src="../../js/edition/tei-assemble.js"></script>
+<script src="../../js/edition/tei-io.js"></script>
+<script src="../../js/edition/schematron.js"></script>
+<script src="../../data/schema/tei-spec.js"></script>
+<script src="../../js/edition/spec.js"></script>
+<script src="../../js/edition/leiden.js"></script>
+<script src="../../js/edition/layout.js"></script>
+<script src="../../js/edition/lines.js"></script>
+<script src="../../js/edition/graft.js"></script>
+<script src="../../js/edition/alignment.js"></script>
+<script src="../../js/edition/annotations.js"></script>
+<script src="../../js/edition/script.js"></script>
+<script src="../../js/edition/checks-review.js"></script>
+<script src="../../js/edition/checks.js"></script>
+<script src="../../js/edition/checks-lines.js"></script>
+<script src="../../js/edition/integrity.js"></script>
+<script src="../../js/edition/prompt.js"></script>
+<script src="../../js/edition/project.js"></script>
+<script src="../../js/edition/inputs.js"></script>
+<script src="../../js/edition/cycle.js"></script>
+<script src="../../js/edition/transfer.js"></script>
+<script src="../../js/edition/drafter.js"></script>
+<script src="../../js/edition/store.js"></script>
+<script src="../../js/edition/github.js"></script>
+<script src="../../js/edition/preview.js"></script>
+<script src="../../js/edition/autopilot.js"></script>
+<script src="../../js/edition/autopilot-step.js"></script>
+<script src="../../js/thread3-edition.js"></script>
+<script src="../../js/thread3-lines.js"></script>
+<script src="../../js/thread3-enhance.js"></script>
+<script src="../../js/vmr-collate.js"></script>
+<script src="../../js/thread3-baseline.js"></script>
+<script src="../../js/lib/hebrew-translit/hebrew-translit.min.js"></script>
+<script src="../../js/publish/core.js"></script>
+<script src="../../js/publish/html.js"></script>
+<script src="../../js/publish/report.js"></script>
+<script src="../../js/publish/word.js"></script>
+<script src="../../js/publish/site.js"></script>
+<script src="../../js/publish/site-pages.js"></script>
+<script src="../../js/publish/site-search.js"></script>
+<script src="../../js/publish/site-cts.js"></script>
+<script src="../../js/publish/site-api.js"></script>
+<script src="../../js/publish/pdf.js"></script>
+<script src="../../js/thread3-publish.js"></script>
+<script src="../../js/thread3-reading.js"></script>
+<script src="../../js/tools/core.js"></script>
+<script src="../../js/tools/normalize.js"></script>
+<script src="../../js/tools/apparatus.js"></script>
+<script src="../../js/tools/interchange.js"></script>
+<script src="../../js/tools/textfabric.js"></script>
+<script src="../../js/tools/sqe.js"></script>
+<script src="../../js/tools/assemble.js"></script>
+<script src="../../js/tools/annotate.js"></script>
+<script src="../../js/tools/entities.js"></script>
+<script src="../../js/tools/translate.js"></script>
+<script src="../../js/tools/catalogue.js"></script>
+<script src="../../js/tools/parallels.js"></script>
+<script src="../../js/tools/reread.js"></script>
+<script src="../../js/tools/phases.js"></script>
+<script src="../../js/thread3-tools.js"></script>
+<script src="../../js/thread3-llm.js"></script>
+<script src="../../js/thread3-teiedit.js"></script>
+<script src="../../js/thread3-alignedit.js"></script>
+<script src="../../js/thread3-colledit.js"></script>
+<script src="../../js/thread3-formedit.js"></script>
+<script src="../../js/lib/openseadragon/openseadragon.min.js"></script>
+
+<link rel="stylesheet" href="edition.css"/>
+</head>
+<body>
+
+<div class="ed">
+	<nav class="rail" id="rail" aria-label="Phases"></nav>
+	<main class="main" id="main"><p class="hint">Loading…</p></main>
+	<aside class="side" id="side"></aside>
+</div>
+
+<script src="js/state.js"></script>
+<script src="js/render.js"></script>
+<script src="js/publish.js"></script>
+<script src="js/baseline.js"></script>
+<script src="js/collate-ui.js"></script>
+<script src="js/checks.js"></script>
+<script src="js/curate.js"></script>
+<script src="js/boxes.js"></script>
+<script src="js/preview-pane.js"></script>
+<script src="js/materials.js"></script>
+<script src="js/draft.js"></script>
+<script src="js/repo.js"></script>
+<script src="js/events.js"></script>
+<script src="js/events-draft.js"></script>
+<script src="js/events-approve.js"></script>
+<script src="js/events-side.js"></script>
+<script src="js/events-start.js"></script>
+<script src="js/autopilot.js"></script>
+<script>
+function loadProjects() {
+	return Store.all().then(function(ps) {
+		ps.forEach(T3ED.upgrade);
+		projects = ps.sort(function(a, b) { return b.updated < a.updated ? -1 : 1; });
+	});
+}
+
+// sigla authority lists for the Orient check; add a file per tradition, none is required
+var SIGLA_FILES = ['../../data/sigla.json'];
+SIGLA_FILES.forEach(function(f) {
+	fetch(f).then(function(r) { return r.ok ? r.json() : null; }).then(function(l) { if (l) T3ED.authorities.push(l); }).catch(function() {});
+});
+Backup.init();
+T3LLM.finishSignIn().then(function(ok) { if (ok) { T3.toast('Signed in with OpenRouter. The key lasts until this tab closes unless you choose Remember.'); render(); } }, function(e) { T3.toast(e.message); });
+Promise.all([
+	fetch('../../data/skill/SKILL.md').then(function(r) {
+		if (!r.ok) throw new Error('HTTP ' + r.status);
+		return r.text();
+	}),
+	loadProjects()
+]).then(function(res) {
+	SKILL = T3ED.parseSkill(res[0]);
+	var last = null;
+	try { last = sessionStorage.getItem(CUR); } catch (e) {}
+	if (last === null) { try { last = localStorage.getItem(CUR); } catch (e) {} }
+	var p = projects.filter(function(x) { return x.id === last; })[0] || (last === '' ? null : projects[0]) || null;
+	openProject(p);
+}).catch(function(err) {
+	$('#main').html('<p class="err">Could not load the edition skill: ' + esc(err.message) + '</p>');
+});
+</script>
+</body>
+</html>

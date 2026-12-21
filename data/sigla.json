@@ -1,0 +1,87 @@
+{
+  "name": "Rahlfs sigla (Greek Isaiah)",
+  "about": "Sigla for Greek Isaiah witnesses (Rahlfs/Göttingen) and the older printed apparatus editions, each linked to a public scan. Compiled from the standard handbooks; each archive.org identifier checked November 2026.",
+  "manuscripts": [
+    {
+      "siglum": "B",
+      "rahlfs": "B",
+      "name": "Codex Vaticanus",
+      "shelfmark": "Vatican City, BAV, Vat. gr. 1209",
+      "date": "4th c.",
+      "images": "https://digi.vatlib.it/view/MSS_Vat.gr.1209"
+    },
+    {
+      "siglum": "S",
+      "alt": [
+        "ℵ"
+      ],
+      "rahlfs": "S",
+      "name": "Codex Sinaiticus",
+      "shelfmark": "London, British Library, Add MS 43725 (Isaiah)",
+      "date": "4th c.",
+      "images": "https://codexsinaiticus.org"
+    },
+    {
+      "siglum": "A",
+      "rahlfs": "A",
+      "name": "Codex Alexandrinus",
+      "shelfmark": "London, British Library, Royal MS 1 D V–VIII",
+      "date": "5th c.",
+      "images": "https://www.bl.uk/manuscripts/FullDisplay.aspx?ref=Royal_MS_1_D_V"
+    },
+    {
+      "siglum": "Q",
+      "rahlfs": "Q",
+      "name": "Codex Marchalianus",
+      "shelfmark": "Vatican City, BAV, Vat. gr. 2125",
+      "date": "6th c.",
+      "images": "https://digi.vatlib.it/view/MSS_Vat.gr.2125"
+    },
+    {
+      "siglum": "V",
+      "rahlfs": "V",
+      "name": "Codex Venetus",
+      "shelfmark": "Venice, Biblioteca Marciana, gr. 1",
+      "date": "8th c."
+    },
+    {
+      "siglum": "965",
+      "rahlfs": "965",
+      "name": "Chester Beatty Papyrus VII",
+      "shelfmark": "Dublin, Chester Beatty Library, BP VII",
+      "date": "3rd c."
+    }
+  ],
+  "editions": [
+    {
+      "abbr": "HP",
+      "name": "Holmes–Parsons, Vetus Testamentum Graecum cum variis lectionibus, vol. 4 (Isaiah)",
+      "year": 1827,
+      "scan": "https://archive.org/details/bim_eighteenth-century_vetus-testamentum-graecu_1827_4"
+    },
+    {
+      "abbr": "Field",
+      "name": "Field, Origenis Hexaplorum quae supersunt, vol. 2 (Job–Malachi)",
+      "year": 1875,
+      "scan": "https://archive.org/details/origenishexaplor02origuoft"
+    },
+    {
+      "abbr": "Swete",
+      "name": "Swete, The Old Testament in Greek according to the Septuagint, vol. 3",
+      "year": 1894,
+      "scan": "https://archive.org/details/oldtestamenting03swet"
+    },
+    {
+      "abbr": "Ken",
+      "name": "Kennicott, Vetus Testamentum Hebraicum cum variis lectionibus, vol. 2",
+      "year": 1780,
+      "scan": "https://archive.org/details/vetustestamentum02kenn"
+    },
+    {
+      "abbr": "dR",
+      "name": "De Rossi, Variae lectiones Veteris Testamenti, vols. 3–4",
+      "year": 1786,
+      "scan": "https://archive.org/details/variaelectionesv0304dero"
+    }
+  ]
+}

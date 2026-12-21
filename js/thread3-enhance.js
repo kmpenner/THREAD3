@@ -1,0 +1,140 @@
+/*
+	thread3-enhance.js - making a page easier to read, without a model.
+
+	The course's imaging step (RELS 398, Lesson 3.2): greyscale, a contrast
+	stretch and deskewing are rules applied to the pixels, so they add nothing
+	the page does not hold. They help the editor's eye. They are offered to the
+	model only on request and are off by default: a cleaner image of a famous
+	page is also an easier one to recognise, and a model that recognises a page
+	recites the printed edition instead of reading the ink.
+
+	T3ENH.enhance({ width, height, data }, { low, high })  → the same image, greyscale and stretched
+		low, high: the share of pixels clipped to black and to white (default 0.01, 0.01).
+	T3ENH.skew({ width, height, data }, { range, step })   → degrees the lines slope (clockwise positive)
+		The angle whose horizontal projection profile is sharpest. Pure; runs under node.
+	T3ENH.url(url, { maxHeight, deskew })                  → Promise of { dataURL, angle }
+		Browser only: loads the image (CORS), enhances it, and rotates it level.
+*/
+var T3ENH = (function() {
+
+	function gray(img) {
+		var n = img.width * img.height, g = new Uint8Array(n), d = img.data;
+		for (var i = 0; i < n; i++) g[i] = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000;
+		return g;
+	}
+
+	function enhance(img, opts) {
+		opts = opts || {};
+		var g = gray(img), n = g.length, h = new Array(256).fill(0);
+		for (var i = 0; i < n; i++) h[g[i]]++;
+		var lo = 0, hi = 255, acc = 0, cl = n * (opts.low == null ? 0.01 : opts.low), ch = n * (opts.high == null ? 0.01 : opts.high);
+		for (acc = 0, lo = 0; lo < 255 && acc + h[lo] <= cl; lo++) acc += h[lo];
+		for (acc = 0, hi = 255; hi > lo && acc + h[hi] <= ch; hi--) acc += h[hi];
+		var span = Math.max(1, hi - lo), out = new Uint8ClampedArray(n * 4);
+		for (i = 0; i < n; i++) {
+			var v = Math.max(0, Math.min(255, Math.round((g[i] - lo) * 255 / span)));
+			out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = v; out[i * 4 + 3] = 255;
+		}
+		return { width: img.width, height: img.height, data: out, low: lo, high: hi };
+	}
+
+	// the sharpness of the row profile when the ink is read along lines sloping by a degrees
+	function sharpness(ink, W, H, a) {
+		var t = Math.tan(a * Math.PI / 180), rows = new Float64Array(H + W), off = Math.ceil(Math.abs(t) * W);
+		for (var k = 0; k < ink.length; k++) {
+			var x = ink[k] % W, y = (ink[k] - x) / W, r = Math.round(y - x * t) + off;
+			if (r >= 0 && r < rows.length) rows[r]++;
+		}
+		var s = 0;
+		for (var i = 1; i < rows.length; i++) { var d = rows[i] - rows[i - 1]; s += d * d; }
+		return s;
+	}
+
+	function skew(img, opts) {
+		opts = opts || {};
+		var range = opts.range || 5, step = opts.step || 0.25, W = img.width, H = img.height, g = gray(img);
+		var sum = 0; for (var i = 0; i < g.length; i++) sum += g[i];
+		var cut = sum / g.length * 0.7, ink = [];
+		// the middle of the page, clear of margins and frame edges
+		for (var y = Math.round(H * 0.1); y < H * 0.9; y++) for (var x = Math.round(W * 0.15); x < W * 0.85; x++) if (g[y * W + x] < cut) ink.push(y * W + x);
+		if (ink.length < 50) return 0;
+		var best = 0, bestS = -1;
+		for (var a = -range; a <= range + 1e-9; a += step) {
+			var s = sharpness(ink, W, H, a);
+			if (s > bestS) { bestS = s; best = a; }
+		}
+		return Math.round(best * 100) / 100;
+	}
+
+	function url(src, opts) {
+		opts = opts || {};
+		var maxH = opts.maxHeight || 2000;
+		return new Promise(function(resolve, reject) {
+			var im = new Image();
+			im.crossOrigin = 'anonymous';
+			im.onload = function() {
+				var scale = Math.min(1, maxH / im.naturalHeight), W = Math.round(im.naturalWidth * scale), H = Math.round(im.naturalHeight * scale);
+				var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+				var cx = cv.getContext('2d', { willReadFrequently: true });
+				cx.drawImage(im, 0, 0, W, H);
+				try {
+					var e = enhance(cx.getImageData(0, 0, W, H));
+					cx.putImageData(new ImageData(e.data, W, H), 0, 0);
+					var angle = 0;
+					if (opts.deskew !== false) {
+						// the skew is measured on a smaller copy, which is quicker and as good
+						var k = Math.min(1, 700 / H), sm = document.createElement('canvas');
+						sm.width = Math.round(W * k); sm.height = Math.round(H * k);
+						var sx = sm.getContext('2d', { willReadFrequently: true }); sx.drawImage(cv, 0, 0, sm.width, sm.height);
+						angle = skew(sx.getImageData(0, 0, sm.width, sm.height));
+					}
+					if (angle) {
+						var out = document.createElement('canvas'); out.width = W; out.height = H;
+						var ox = out.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, W, H);
+						ox.translate(W / 2, H / 2); ox.rotate(-angle * Math.PI / 180); ox.drawImage(cv, -W / 2, -H / 2);
+						cv = out;
+					}
+					resolve({ dataURL: cv.toDataURL('image/jpeg', 0.9), angle: angle });
+				} catch (err) { reject(new Error('The image cannot be read (the server does not allow it): ' + err.message)); }
+			};
+			im.onerror = function() { reject(new Error('Could not load ' + src)); };
+			im.src = src;
+		});
+	}
+
+	/*
+		The page cut into strips at full resolution, for a model that reads a
+		downscaled page badly: cols vertical strips (the columns), or, for one
+		column, rows horizontal bands. Strips overlap a little so no letter is
+		cut in two. → Promise of [dataURL], in reading order (rtl: right first).
+	*/
+	function tiles(src, opts) {
+		opts = opts || {};
+		var cols = Math.max(1, opts.cols || 1), rows = cols > 1 ? 1 : Math.max(1, opts.rows || 2), lap = opts.overlap == null ? 0.06 : opts.overlap, maxSide = opts.maxSide || 2400;
+		return new Promise(function(resolve, reject) {
+			var im = new Image();
+			im.crossOrigin = 'anonymous';
+			im.onload = function() {
+				var W = im.naturalWidth, H = im.naturalHeight, out = [];
+				try {
+					for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+						var cc = opts.rtl ? cols - 1 - c : c;
+						var x0 = Math.max(0, Math.round(W * (cc / cols - lap))), x1 = Math.min(W, Math.round(W * ((cc + 1) / cols + lap)));
+						var y0 = Math.max(0, Math.round(H * (r / rows - lap))), y1 = Math.min(H, Math.round(H * ((r + 1) / rows + lap)));
+						var w = x1 - x0, h = y1 - y0, k = Math.min(1, maxSide / Math.max(w, h));
+						var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+						cv.getContext('2d').drawImage(im, x0, y0, w, h, 0, 0, cv.width, cv.height);
+						out.push(cv.toDataURL('image/jpeg', 0.9));
+					}
+					resolve(out);
+				} catch (err) { reject(new Error('The image cannot be cut (the server does not allow it): ' + err.message)); }
+			};
+			im.onerror = function() { reject(new Error('Could not load ' + src)); };
+			im.src = src;
+		});
+	}
+
+	return { enhance: enhance, skew: skew, url: url, tiles: tiles };
+})();
+if (typeof window !== 'undefined') window.T3ENH = T3ENH;
+if (typeof module !== 'undefined') module.exports = T3ENH;

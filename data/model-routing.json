@@ -1,0 +1,345 @@
+{
+ "bench": "editio-bench v2.1",
+ "date": "2026-12-14",
+ "source": "~/projects/Research/IDG/editio-bench/results/v2_1_*.csv (55 runs with >=24/27 tasks scored; one page, Vat. gr. 2125 p. 175)",
+ "note": "Provisional: Gate 1, the ground-truth audit, is still open (IDG LEDGER.md, 2026-12-08 (e)). Quote as provisional; do not treat as settled rankings.",
+ "checkedLive": "2026-12-14 against the OpenRouter /models list (all preset ids live; vision from architecture.modality). Bench ran inkling-2-small on cerebras; the live OpenRouter id is thinkingmachines/inkling-2-small.",
+ "presets": {
+  "economy": {
+   "cheap": {
+    "model": "meta/muse-spark-1.3-contributor",
+    "vision": true,
+    "minEffort": "low"
+   },
+   "middle": {
+    "model": "thinkingmachines/inkling-2-small",
+    "vision": true,
+    "minEffort": "none",
+    "benchId": "cerebras/inkling-2-small"
+   },
+   "top": {
+    "model": "google/gemini-4-argon",
+    "vision": true,
+    "minEffort": "none"
+   },
+   "vision": {
+    "model": "meta/muse-spark-1.3-contributor",
+    "vision": true,
+    "minEffort": "low"
+   },
+   "visionTop": {
+    "model": "google/gemini-4-argon",
+    "vision": true,
+    "minEffort": "none"
+   },
+   "second": {
+    "model": "meta/muse-spark-1.3-contributor",
+    "vision": true,
+    "minEffort": "low"
+   }
+  },
+  "balanced": {
+   "cheap": {
+    "model": "meta/muse-spark-1.3-contributor",
+    "vision": true,
+    "minEffort": "low"
+   },
+   "middle": {
+    "model": "openai/gpt-6.2-sol",
+    "vision": true,
+    "minEffort": "none"
+   },
+   "top": {
+    "model": "google/gemini-4-neon",
+    "vision": true,
+    "minEffort": "none"
+   },
+   "vision": {
+    "model": "google/gemini-4-argon",
+    "vision": true,
+    "minEffort": "none"
+   },
+   "visionTop": {
+    "model": "google/gemini-4-neon",
+    "vision": true,
+    "minEffort": "none",
+    "why": "Line-crop tests 2026-12-17 at minimal reasoning (IDG benchmark_results/line_crops_20261217): CER 0.019-0.024 on Greek Q p.11 (best of all tried; gpt-6.2-sol not tried there), 0.021 on Latin f.3v (gemini-3.1-pro 0.017). Was openai/gpt-6.2-sol."
+   },
+   "second": {
+    "model": "thinkingmachines/inkling-2-small",
+    "vision": true,
+    "minEffort": "none",
+    "benchId": "cerebras/inkling-2-small"
+   }
+  },
+  "best": {
+   "cheap": {
+    "model": "openai/gpt-6.2-sol",
+    "vision": true,
+    "minEffort": "none"
+   },
+   "middle": {
+    "model": "google/gemini-4-argon",
+    "vision": true,
+    "minEffort": "none"
+   },
+   "top": {
+    "model": "anthropic/claude-fable-5.2",
+    "vision": true,
+    "minEffort": "none"
+   },
+   "vision": {
+    "model": "openai/gpt-6.2-sol",
+    "vision": true,
+    "minEffort": "none"
+   },
+   "visionTop": {
+    "model": "openai/gpt-6.3-astra",
+    "vision": true,
+    "minEffort": "minimal"
+   },
+   "second": {
+    "model": "google/gemini-4-neon",
+    "vision": true,
+    "minEffort": "none"
+   }
+  }
+ },
+ "taskCosts": {
+  "meta/muse-spark-1.3-contributor": {
+   "apparatus-k": 0.000923,
+   "apparatus-s": 0.000935,
+   "catalogue-k": 0.000901,
+   "catalogue-s": 0.000598,
+   "collate-r": 0.001627,
+   "collate-s": 0.000673,
+   "commentary-1_16-20-r": 0.001541,
+   "commentary-1_21-24-r": 0.001604,
+   "commentary-s": 0.00121,
+   "layout-r": 0.000785,
+   "layout-s": 0.000344,
+   "memo-text": 0.000142,
+   "memo-translation": 0.000158,
+   "ner-r": 0.000611,
+   "ner-s": 0.000627,
+   "normalize-r": 0.000745,
+   "normalize-s": 0.000826,
+   "parse-r": 0.001551,
+   "parse-s": 0.001569,
+   "reception-k": 0.000948,
+   "reception-s": 0.000992,
+   "reconcile-r": 0.001239,
+   "reconcile-s": 0.000758,
+   "transcribe-r": 0.00115,
+   "transcribe-s": 0.000602,
+   "translate-r": 0.000467,
+   "translate-s": 0.000648
+  },
+  "thinkingmachines/inkling-2-small": {},
+  "google/gemini-4-argon": {
+   "apparatus-k": 0.009834,
+   "apparatus-s": 0.018676,
+   "catalogue-k": 0.019278,
+   "catalogue-s": 0.017726,
+   "collate-r": 0.010506,
+   "collate-s": 0.013856,
+   "commentary-1_16-20-r": 0.069262,
+   "commentary-1_21-24-r": 0.056736,
+   "commentary-s": 0.041922,
+   "layout-r": 0.005662,
+   "layout-s": 0.006652,
+   "memo-text": 0.004724,
+   "memo-translation": 0.001662,
+   "ner-r": 0.010088,
+   "ner-s": 0.01528,
+   "normalize-r": 0.012938,
+   "normalize-s": 0.015604,
+   "parse-r": 0.032646,
+   "parse-s": 0.050408,
+   "reception-k": 0.023818,
+   "reception-s": 0.02978,
+   "reconcile-r": 0.019144,
+   "reconcile-s": 0.015348,
+   "transcribe-r": 0.007524,
+   "transcribe-s": 0.013976,
+   "translate-r": 0.004542,
+   "translate-s": 0.020644
+  },
+  "google/gemini-4-neon": {
+   "apparatus-k": 0.046161,
+   "apparatus-s": 0.052509,
+   "catalogue-k": 0.056787,
+   "catalogue-s": 0.046014,
+   "collate-r": 0.077169,
+   "collate-s": 0.045279,
+   "commentary-1_16-20-r": 0.150528,
+   "commentary-1_21-24-r": 0.140619,
+   "commentary-s": 0.066753,
+   "layout-r": 0.018228,
+   "layout-s": 0.018033,
+   "memo-text": 0.008046,
+   "memo-translation": 0.003453,
+   "ner-r": 0.036432,
+   "ner-s": 0.0339,
+   "normalize-r": 0.062637,
+   "normalize-s": 0.043986,
+   "parse-r": 0.096774,
+   "parse-s": 0.083427,
+   "reception-k": 0.059142,
+   "reception-s": 0.05703,
+   "reconcile-r": 0.053226,
+   "reconcile-s": 0.053427,
+   "transcribe-r": 0.065241,
+   "transcribe-s": 0.046914,
+   "translate-r": 0.041673,
+   "translate-s": 0.039816
+  },
+  "openai/gpt-6.2-sol": {
+   "apparatus-k": 0.005152,
+   "apparatus-s": 0.02068,
+   "catalogue-k": 0.0317,
+   "catalogue-s": 0.017695,
+   "collate-r": 0.015967,
+   "collate-s": 0.013647,
+   "commentary-1_16-20-r": 0.025388,
+   "commentary-1_21-24-r": 0.024037,
+   "commentary-s": 0.043508,
+   "layout-r": 0.02606,
+   "layout-s": 0.00581,
+   "memo-text": 0.000706,
+   "memo-translation": 0.000596,
+   "ner-r": 0.01184,
+   "ner-s": 0.01688,
+   "normalize-r": 0.009775,
+   "normalize-s": 0.017542,
+   "parse-r": 0.036347,
+   "parse-s": 0.047433,
+   "reception-k": 0.007398,
+   "reception-s": 0.030571,
+   "reconcile-r": 0.03728,
+   "reconcile-s": 0.01568,
+   "transcribe-r": 0.030038,
+   "transcribe-s": 0.01375,
+   "translate-r": 0.005298,
+   "translate-s": 0.021767
+  },
+  "openai/gpt-6.3-astra": {
+   "apparatus-k": 0.025244,
+   "apparatus-s": 0.082714,
+   "catalogue-k": 0.241494,
+   "catalogue-s": 0.070774,
+   "collate-r": 0.067544,
+   "collate-s": 0.054584,
+   "commentary-1_16-20-r": 0.601024,
+   "commentary-1_21-24-r": 0.56492,
+   "commentary-s": 0.174034,
+   "layout-r": 0.189574,
+   "layout-s": 0.02324,
+   "memo-text": 0.003864,
+   "memo-translation": 0.003864,
+   "ner-r": 0.047354,
+   "ner-s": 0.067514,
+   "normalize-r": 0.043272,
+   "normalize-s": 0.070164,
+   "parse-r": 0.140392,
+   "parse-s": 0.191164,
+   "reception-k": 0.112696,
+   "reception-s": 0.122284,
+   "reconcile-r": 0.244814,
+   "reconcile-s": 0.062714,
+   "transcribe-r": 0.203204,
+   "transcribe-s": 0.054994,
+   "translate-r": 0.01948,
+   "translate-s": 0.087064
+  },
+  "anthropic/claude-fable-5.2": {
+   "apparatus-k": 0.167072,
+   "apparatus-s": 0.114976,
+   "catalogue-k": 0.12396,
+   "catalogue-s": 0.09964,
+   "collate-r": 0.225384,
+   "collate-s": 0.075184,
+   "commentary-1_16-20-r": 0.305232,
+   "commentary-1_21-24-r": 0.323064,
+   "commentary-s": 0.2384,
+   "layout-r": 0.072376,
+   "layout-s": 0.035448,
+   "memo-text": 0.039656,
+   "memo-translation": 0.052184,
+   "ner-r": 0.076256,
+   "ner-s": 0.092872,
+   "normalize-r": 0.151088,
+   "normalize-s": 0.09756,
+   "parse-r": 0.255208,
+   "parse-s": 0.276656,
+   "reception-k": 0.150784,
+   "reception-s": 0.164128,
+   "reconcile-r": 0.177008,
+   "reconcile-s": 0.086392,
+   "transcribe-r": 0.165216,
+   "transcribe-s": 0.07916,
+   "translate-r": 0.081608,
+   "translate-s": 0.118824
+  }
+ },
+ "stageTasks": {
+  "orient": [
+   "catalogue-k"
+  ],
+  "catalogue": [
+   "catalogue-k"
+  ],
+  "layout": [
+   "layout-r"
+  ],
+  "transcribe": [
+   "transcribe-r"
+  ],
+  "reread": [
+   "transcribe-r",
+   "reconcile-r"
+  ],
+  "normalize": [
+   "normalize-r"
+  ],
+  "annotate": [
+   "parse-r"
+  ],
+  "entities": [
+   "ner-r"
+  ],
+  "collate": [
+   "collate-r"
+  ],
+  "constitute": [
+   "reconcile-r"
+  ],
+  "apparatus": [
+   "apparatus-k"
+  ],
+  "translate": [
+   "translate-r"
+  ],
+  "parallels": [
+   "reception-k"
+  ],
+  "commentary": [
+   "commentary-r"
+  ],
+  "odd": [
+   "*s"
+  ],
+  "assemble": [
+   "*s"
+  ],
+  "publish": [
+   "*s"
+  ],
+  "plan": [
+   "collate-r"
+  ],
+  "review": [
+   "commentary-r"
+  ]
+ }
+}

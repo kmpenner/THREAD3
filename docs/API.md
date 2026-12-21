@@ -1,0 +1,583 @@
+# THREAD3 — API reference
+
+THREAD3 is a static, server-free manuscript workbench: there is **no HTTP
+server and no REST API**. `npm run serve` is only `python3 -m http.server`
+for local preview (`package.json`). What THREAD3 exposes to other programs
+is four surfaces, documented here:
+
+1. a **static JSON API 1.0** inside published site/ZIP exports (§1);
+2. a **read-only MCP server** over a local project, over stdio (§2);
+3. **JavaScript globals** for browser pages and Node (§3);
+4. a **command-line interface** for agents and editors (§4).
+
+External services THREAD3 *consumes* (LLM endpoints, IIIF, GitHub, Wikidata,
+the SQE API, Tesserae) are clients, not servers it runs; they are noted where
+they appear. The aggregator files in `js/` are the authoritative export
+lists; this document describes their contracts.
+
+---
+
+## 1. Static JSON API 1.0 (published sites)
+
+When an edition is published as a website, `T3PUB.siteFiles(xml, opts)`
+(`js/publish/site.js`) builds the file list, and `T3PUB.apiFiles(xml, opts,
+reading, names)` adds a JSON API under `api/` — plain UTF-8 JSON, 2-space
+indented, fetchable from any static host. The version is the string
+`"THREAD3 static API 1.0"`, carried in `api/documents.json` (`format`) and
+`api/manifest.json` (`conformsTo`). There is no server-side negotiation: a
+frontend pins itself to that string.
+
+| File | Always? | Contents |
+| --- | --- | --- |
+| `api/manifest.json` | yes | Dataset manifest (below) |
+| `api/documents.json` | yes | Edition metadata + witnesses + counts |
+| `api/units.json` | yes | One record per text unit |
+| `api/units/<id>.json` | only when ≤ 2000 units | The same unit record, one file per unit |
+| `api/entities.json` | yes | The name index passed in as `opts.index`, verbatim |
+| `api/factoids.json` | yes | Per-entity assertions (below) |
+| `api/versions.json` | only when the TEI has variant `<app>`s | Slot store for the versions view (below) |
+
+### `api/documents.json`
+
+```json
+{
+  "title": "…",
+  "format": "THREAD3 static API 1.0",
+  "generatedBy": "THREAD3",
+  "criticalWitness": "<id of the first witness, or null>",
+  "witnesses": [ { "id": "…", "siglum": "…", "desc": "…", "source": "…" } ],
+  "counts": { "units": 0, "witnesses": 0, "entities": 0, "perUnitFiles": true }
+}
+```
+
+`witnesses` comes from `T3PUB.witnessesOf(xml)`: each TEI `<witness>` gives
+`id` (`@xml:id`, falling back to `@n`), `siglum` (`<abbr>` text, else the id),
+`desc` (remaining text), and `source` (`@source`). `criticalWitness` is the
+first witness's id. `counts.entities` is the length of `opts.index`;
+`perUnitFiles` reports whether the per-unit files were emitted.
+
+### `api/units.json` and `api/units/<id>.json`
+
+Built from the same search index as the offline search page
+(`T3PUB.searchIndex(reading)`), so the API and the page cannot disagree.
+Each record is:
+
+```json
+{ "id": "…", "n": "1:16b", "page": "p. 175",
+  "text": "…", "translation": "…", "notes": ["…"],
+  "lemmas": [ { "form": "…", "lemma": "…" } ],
+  "names":  [ { "type": "persName", "name": "…" } ] }
+```
+
+`id` is the unit's HTML `id` in the reading edition; `n` its verse label;
+`page` the label of the preceding page row (`""` before the first);
+`text`/`translation` the normalized and translated text; `notes` the
+marginal notes of both; `lemmas` the distinct surface→lemma pairs in the
+unit (`@lemma`, excluding `_`); `names` the distinct named entities
+(`persName`/`placeName`/`orgName`). The per-unit file name is the unit id
+with `encodeURIComponent` applied and `%` replaced by `_`.
+
+### `api/entities.json`
+
+The publisher's name index (`opts.index`) written verbatim. The shape the
+rest of the API relies on (see factoids) is an array of
+`{ id, type, name, forms: [string], authority: [uri], pages: [string] }`.
+
+### `api/factoids.json`
+
+```json
+{ "@context": { "schema": "https://schema.org/" },
+  "edition": "…",
+  "factoids": [ { "@id": "#<entity id>", "type": "…", "label": "…",
+                  "assertions": [ { "predicate": "…", "value": "…" } ] } ] }
+```
+
+One factoid per index entry. Assertions, in order: `hasNameForm` = the name
+and each distinct alternate form; `sameAs` = each `authority` entry starting
+`http`; `occursOn` = each page in `pages`; `occursIn` = the id of each unit
+whose `names` include this entity.
+
+### `api/versions.json`
+
+Present only when the TEI contains `<app>` variation units (and a DOMParser
+is available); produced by `T3PUB.slotStore(xml, opts)`:
+
+```json
+{ "witnesses": ["Q", "B"],
+  "segments": [ { "n": "1:17:",
+                  "lemma":    { "text": "…", "wit": ["Q"] },
+                  "variants": [ { "text": "…", "wit": ["B"], "type": "…" } ] } ] }
+```
+
+`n` is the unit's `@loc`/`@n`/source reference; `wit` lists witness ids
+supporting that reading; `type` is the `<rdg>`'s `@type` (`""` if none).
+Segments with no variants are omitted.
+
+### `api/manifest.json`
+
+```json
+{ "@type": "Dataset", "name": "…", "conformsTo": "THREAD3 static API 1.0",
+  "distribution": ["index.html", "edition.xml", "…", "api/documents.json", "…"] }
+```
+
+`distribution` lists every file in the published bundle (the API files plus
+the `names` passed in). The order is load-bearing in the ZIP:
+`index.html`/`edition.xml` first, `README.txt` last.
+
+### Beside the API
+
+The same bundle carries the edition as data, for frontends that want the
+source rather than the API: `edition.xml` (assembled TEI), `edition.ttl`
+(RDF Turtle dump of work, witnesses, entities, units — `T3PUB.turtle`),
+`edition.stam.json`, `edition.usfm`/`translation.usfm`, `cts-urns.tsv`,
+`vref.tsv`, `evt/` (EVT 3 viewer pack), `CITATION.cff`, and
+`ro-crate-metadata.json`. See `docs/MANUAL.md` §7 (publishing).
+
+---
+
+## 2. MCP server (stdio, read-only)
+
+```bash
+node cli/thread3.mjs mcp <project-dir>
+```
+
+`cli/thread3.mjs` implements a Model Context Protocol server over stdio:
+newline-delimited JSON-RPC 2.0 on stdin/stdout, protocol version
+`2024-11-05`, server info `{ name: "thread3", version: "0.2.0" }`
+(`cli/thread3.mjs:515-581`). `<project-dir>` is a directory holding
+`project.json`, or a project folder (`thread3.json` + `phases/`; §4).
+
+Methods: `initialize`, `ping` (`→ {}`), `tools/list`, `tools/call`.
+Notifications (requests without `id`) are ignored; a malformed JSON line is
+skipped; any other method gets error `-32601` ("method not found").
+Every `tools/call` result is wrapped as
+
+```json
+{ "content": [ { "type": "text", "text": "<payload as JSON>" } ],
+  "structuredContent": { },
+  "_meta": { "provenance": { "project": "…", "projectDir": "…", "at": "<ISO time>" } } }
+```
+
+and `initialize`/`tools/list` carry the same `_meta.provenance`.
+Tool failures are returned as payloads (`{ "error": "…", "tool": "<name>" }`),
+never thrown. If the project cannot be loaded, every tool except
+`get_capabilities` returns `no project could be loaded: …`, and the
+provenance gains a `loadError` field.
+
+The 17 stage ids are `orient plan odd catalogue layout transcribe reread
+normalize annotate entities collate apparatus translate parallels commentary
+assemble publish` (`T3ED.STAGES`).
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `get_capabilities` | — | `{ server: "thread3", version: "0.2.0", project: { id, title } \| null, stages: [{ id, status }], tools: [the six names], limits: { network: false, writes: false, approval: "edits need the editor; this server only reads approved and drafted work" } }`. Works even with no project loaded (`stages: []`, `project: null`). A stage with no phase record reports `status: "unknown"`. |
+| `list_phases` | — | `{ phases: [{ id, status }] }` — the `stages` array above. |
+| `read_phase` | `{ stage }` | `{ stage, status, approved, work }`. `work` is the phase's approved `WORK` block, or its approved blocks joined as `=== KEY ===\n…`, else the latest cycle's curated text in the same form, else `""`. Unknown stage → error `unknown stage …`. |
+| `run_checks` | `{ stage }` | `{ stage, checks }` where `checks` is `T3ED.check(project, stage, { WORK: work })` (§3.1). Error `no work to check in …` when the phase has no work. |
+| `export_phase` | `{ stage }` | `{ stage, format: "text", work }`. Error `no approved work to export for …` when there is no work. Note `work` follows `read_phase`: with nothing approved it is the latest curated draft, not an error. |
+| `search_entities` | `{ query? }` | `{ query, matches }`. `matches` are `T3TOOLS.entities(...)` records `{ tag, type, ref, text }` from the approved Entities work (or its latest draft), filtered to those whose `text` contains `query`, case-insensitively; an empty/absent query matches all. |
+
+The server never writes and never touches the network; approval remains the
+editor's through the page or the `approve` CLI command.
+
+---
+
+## 3. JavaScript API
+
+Loading differs by environment:
+
+- **Browser:** pages load the part files, then the aggregator
+  (`js/thread3-edition.js` gathers `js/edition/*` into `T3ED`, and likewise
+  `T3TOOLS`, `T3PUB`). Load order among parts does not matter; cross-part
+  calls resolve at call time.
+- **Node:** `require('./js/thread3-edition.js')` (likewise `thread3-tools`,
+  `thread3-publish`, `thread3-baseline`, `thread3-reading`, `thread3-lines`)
+  loads the parts itself and sets `module.exports`. The CLI
+  (`cli/thread3.mjs`) loads `vmr-collate`, `thread3-baseline`,
+  `thread3-tools` and `thread3-edition` into a `vm` context with an
+  `@xmldom/xmldom` `DOMParser`.
+
+`package.json` is `"private": true` with no `main`/`exports`: THREAD3 is not
+an npm package. Require by relative path, or copy the `js/` tree. Adding a
+public function means registering it in its part **and** in the aggregator's
+returned object, or pages and tests cannot see it.
+
+### 3.1 `T3ED` — the guided-edition engine (`js/thread3-edition.js`)
+
+No DOM, no storage, no network: the page supplies those; under Node, pass a
+`DOMParser` (the tests use `@xmldom/xmldom`). The phases and their
+instructions are parsed at run time from `data/skill/SKILL.md`
+(`T3ED.parseSkill`), which stays the single source. Constants: `STAGES` (the
+17 ids in §2), `FRAME` (stages whose output is not edition text: orient,
+plan, odd, assemble, publish), `INFO` (per-stage label/blurb), `SCOPES`
+(scope presets), `BLOCK_SHAPES`, `PUBLISH_FORMATS`, `PAGE_STAGES`.
+
+The core lifecycle (project is a plain JSON object throughout):
+
+| Function | Contract |
+| --- | --- |
+| `newProject(item)` | Create a project. `item`: `{ title, witness, section, scope, target_language, notes }` (the CLI `new` flags). |
+| `setupOrient(project, …)` | Seed Orient identification/standards on a new project. |
+| `addMaterial(project, mat)` | Append a material `{ kind, label, provenance, text, images, request, … }`; returns it with its assigned `id`. |
+| `parseSkill(md)` | Parse `data/skill/SKILL.md` into the stage/skill structure the prompts are built from. |
+| `inputsFor(project, stage)` | What a phase is given: approved earlier work + materials. |
+| `buildPrompt(project, stage, skill, opts)` | The draft prompt for a stage (`opts` may select a page). `buildIndependentPrompt` is the blind-reread variant; `promptToText` renders a prompt object as text; `describePrompt` summarises one. `scriptProfile(project)` returns the script-specific spelling guidance (keyed by the text's `rootLang`) injected into Transcribe and Reread prompts only. |
+| `startCycle(project, stage, guidance)` | Begin a guide→draft→curate cycle with the editor's guidance. |
+| `receiveDraft(project, stage, cyc, response, meta)` | Record a model reply (`=== BLOCK ===` format) as the cycle's draft; `meta` carries model/usage attribution. |
+| `approve(project, stage)` | Approve the curated draft — approval is the only way forward; later phases see approved work, never raw drafts. Also `skip(project, stage, reason)`, `reopen(project, stage, why)`, `reapprove`, `advance(project)`, `nextDue(project)`, `isStale`/`staleFrom`/`downstream`. |
+| `approved(project, stage)` / `approvedWork(project, stage)` | Whether a stage is approved / its approved `WORK` text. `approvedWork` returns `""` unless the cycle's status is `approved`. |
+| `check(project, stage, blocks)` | The automatic curator checks. Returns `[{ level, code, msg, at?, fix? }]`; `at` is ≤12 jump-to places `[{ label, find }]` in `WORK`, `fix` an optional one-click correction. `checkXML(fragment, wholeDocument)` checks well-formedness/structure alone. |
+| `edition(project)` | Assemble the approved phases into one TEI document (string). |
+| `readTEI(xml, opts)` / `importTEI(project, xml, opts)` / `exportTEI(project, stage)` | Read TEI (or a bridged format) into a `{ stage: WORK }` map; import it as approved phases; export one phase as TEI (`phaseTEI`). Many importers are registered (`IMPORTERS`, `registerImporter`): PAGE/ALTO/hOCR layout, Alpheios, Ugarit, Web Annotation/Hypothes.is, CSL-JSON, ITSEE/CollateX-family, Text-Fabric (§3.2), and more — see Appendix A. |
+| `exportPhase(project, stage, opts)` / `importPhase(project, pkt, opts)` / `mergeProject(target, incoming)` | Phase packets for collaboration without accounts, and phase-by-phase merge of two project copies. |
+| `toFolder(project, opts)` / `fromFolder(files)` | The readable project-folder form (`thread3.json`, `phases/`, `history/`, …; format `STORE_FORMAT`) and back; `folderChanges`, `applyFolderEdits`, `folderZip`/`unzipFolder`, `blobsOut`/`blobsIn`. |
+| `ghPublish(…)` / `ghFiles(…)` / `ghMessage(…)` / `gitSha(…)` | Publish a project folder to GitHub from the browser. |
+| `runAutopilot(…)` and the `autopilot*` family | Machine drafting: `autopilotStart(project, { from, redrafts, by, why })` opens a run, `autopilotNext` gives the next pilot/draft/fill/stop step, `autopilotApplyPilot/Draft/Fill` ingest results, `autopilotStatus`, `autopilotRules` (incl. `humanApproved`), `machineApprove`, `isMachineApproved`, `isUnreviewed`, `markUnreviewed`. Machine approval keeps `status: 'approved'` with `approvedBy: 'autopilot'` marks. |
+| `upgrade(project)` | Migrate older projects on load/import (newer phases, reconciled `current`). |
+| `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
+| `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
+
+Appendix A lists every exported name (293). Signatures not given there
+follow the same plain-object style: functions take the project (and usually
+the stage) and return strings, records, or updated project state; the Node
+tests in `test/*.test.mjs` are the executable examples.
+
+### 3.2 `T3TOOLS` — deterministic phase tools (`js/thread3-tools.js`)
+
+No model, no DOM; runs in browser and Node. Each tool either drafts what a
+rule can draft or checks a model's draft. Per-phase dispatch:
+`checks(project, stage, blocks, add)` runs the stage's checks,
+`prompt(project, stage, opts)` builds the tool's prompt note,
+`note(project, stage, work)` summarises findings, and
+`prepare(project, stage, ctx)` prepares the tool's context.
+
+Key entry points by concern:
+
+- **Text/rules:** `fold(s)` (matching fold: ſ→s, sigma/Coptic unification),
+  `lev(a, b)`, `tokens(text)`, `applyRulesWord(word, rules)` /
+  `applyRulesText(text, rules)`, `learnRules(work, existing)`,
+  `scoreRules(…)`, `inconsistencies(…)`, `decisions(…)`,
+  `parseVariantDict(text)` / `variantForm(word, dict)` / `classifyVariant(…)`.
+- **Reread:** `compareReadings(first, second)`, `linesOf(work)`,
+  `independentOf(…)`; `smoothingRate(cmp)` (share of differing lines that are
+  kind-B smoothing), `voteCorrections(words, checks)` (2-of-3 ballot over
+  per-word corrections), `wordZoneId(rawLine, wordIndex)` (a word's facsimile
+  zone id, carried as `wz` on reread/HTR check jumps). Look-alike letters in
+  Greek words are folded before comparison (`T3ED.foldLookalikes`, also used by
+  `draftScore`), so they classify as smoothing, not as reading differences.
+- **Collate/apparatus:** `checkApparatus(work)`,
+  `apparatusFromCollation(coll)`, `reconstructWitness(…)`, `correctors(…)`,
+  `parseApps(…)`, exports `ptaCollationExport`, `openCbgmExport`,
+  `itseeExport`/`readITSEE`, `alignmentCSV`, `witnessTokens`,
+  `wordFrequency`, `witnessAgreement`, `variationHeatmap`,
+  `collationUnits`/`readCollationUnits`/`isCollationUnits`.
+- **Validation:** `validateTEI(validateXML, rng, doc)`, `validateWith(…)`,
+  `schemaFor(…)`, `rulesCheck(…)`, `plainErrors(…)`, `workLines(…)`.
+- **Annotate/entities/catalogue:** `entities(work)` →
+  `[{ tag, type, ref, text }]`; `lexiconFrom(…)`, `checkAnnotation(…)`,
+  `scoreAnnotation(…)`, `conllu(…)`, `agldt(…)`/`agldtPostag(…)`,
+  `parsing(…)`; `gazetteerFrom(works)`, `checkEntities(work, gazetteer)`,
+  `checkCatalogue(work, manifests)`, `wikidataLabels(uris)` (asks Wikidata),
+  `authorityCandidates(…)`/`authorityPick(…)`/`addAuthority(…)`/`authorityTEI(…)`,
+  `phoneticKey(…)`/`clusterMentions(…)`/`attributeSuggestions(…)`/`applyAttributes(…)`.
+- **External corpora:** `parseTF`/`tfExport`/`readOtype`, `dssWitness(…)`,
+  `dssScrolls(…)`, `dssPassage(features, passage)` (local ETCBC/dss copy),
+  `SQE_API`, `sqeEditionsURL`/`sqeTextURL`/`sqeFind`/`sqeWitness` (Scripta
+  Qumranica Electronica), `parseRef(…)`.
+- **Translate/parallels/tables:** `alignTranslation(src, tr)`,
+  `reuse(source, corpus, opts)`, `gatherReuse(…)`, `mentions(…)`,
+  `parseTesseraeResults(…)`/`queryTesserae(…)`, `stopFor(…)`/`profileFor(…)`,
+  `parseCSV(text)`/`csvToTable(…)`, `parseOAIPMH(xml)`.
+
+Appendix B lists all 110 exports.
+
+### 3.3 `T3PUB` — publishing (`js/thread3-publish.js`)
+
+- `html(xml, opts)` → self-contained reading-edition HTML (string);
+  `word(xml, opts)` → Word `.doc` (HTML string); `latex(xml, opts)` →
+  LaTeX (string); `docx(xml, opts)` → OOXML `.docx` (`Uint8Array`);
+  `epub(xml, opts)` → EPUB 3 ZIP bytes.
+- `siteFiles(xml, opts)` → `[{ name, data }]` for the whole static site
+  (§1; order: `index.html`, `edition.xml` first, `README.txt` last);
+  `site(xml, opts)` → the ZIP (`zip(files)`, uncompressed archive;
+  `crc32` exposed).
+- `report(r, opts)` / `reportCSV(r)` → the phase-by-phase project report as
+  HTML / CSV (drafts, models, time, cost, checks, draft-vs-approved distance).
+- Site data builders: `apiFiles`/`factoidStore` (§1), `turtle(xml, opts)`,
+  `evtConfig(xml, opts)`, `slotStore(xml, opts)`, `roCrate(files, xml, opts)`,
+  `ctsUrns(reading, opts)`, `vref(reading, kind, book)`, `usfm(xml, reading,
+  book, opts)`, `stamStore(reading, opts)`, `citationCff(xml, opts)`,
+  `searchIndex(page)` / `searchPage(page, opts)`, `witnessesOf(xml)`,
+  `viewerPage`/`madePage`/`namesPage`/`unitsPage`/`versionsPage`,
+  `readMsd(msd)` / `posOf(msd)` / `translit(text)`.
+- Design/style: `renditions(odd)`, `styleRules`/`styleSheet`,
+  `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
+  `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
+
+Appendix C lists all 70 exports.
+
+### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
+
+Aligns a witness's approved text with every other witness the project holds,
+via `VMRCOLLATE`, with no model. Exports:
+
+- `readWitness(text, v11n, book)` — parse pasted verse-numbered text or TEI
+  `<ab n="…">` into a witness.
+- `witnessTEI(witness)` → `{ verses, xml }` — the material form of an added
+  witness (the page then adds it with `T3ED.addMaterial`).
+- `unitKey(n)`, `unitWords(…)`, `unitsOf(xml)`, `skeleton(…)`.
+- `build(self, others, opts)` → the baseline record (`opts`: `rules`,
+  `ignore`, `algorithm`, `match`, `variantDict`). `compare(draftXML, base)`
+  checks a model collation against it; `response(base, opts)` renders the
+  baseline as a draft reply.
+- `gather(project, v11n)` → `Promise<{ self, others, book, skipped } | null>`
+  (null when no approved normalize/reread/transcribe text exists);
+  `compute(project, v11n)` → `Promise<base | null>`, the gathered baseline
+  stamped with `at`, `book`, `otherScript`.
+
+Note: older docs mention `T3BASE.publishToWorkbench`; the current exports
+have no such function — adding a witness to the browser library is
+`witnessTEI` + `T3ED.addMaterial` (`modules/edition/js/publish.js`).
+
+### 3.5 `VMRCOLLATE` — word alignment (`js/vmr-collate.js`)
+
+Needleman–Wunsch alignment (optionally `{ algorithm: 'dekker' }` anchored).
+Exports: `tokenize(words, opts)`, `align(a, b, equals)`,
+`collate(witnesses, opts)` → alignment table, `variants(…)`,
+`anchoredAlign(…)`, `parallelColumns(…)`, `transpositions(…)`,
+`matchRule(…)`, `stripMarks(…)`, `normalizeToken(…)`,
+`buildRegularizer(…)`, `witnessText(…)`, `collatexInput(witnesses, opts)`
+(CollateX JSON).
+
+### 3.6 `T3LLM` — LLM client (`js/thread3-llm.js`)
+
+A client for any OpenAI-compatible chat-completions endpoint — OpenRouter by
+default (`https://openrouter.ai/api/v1`), or a local server. The key is the
+user's own, sent only to the configured endpoint; kept in `sessionStorage`
+by default, `localStorage` only on request, or via OpenRouter PKCE sign-in /
+the browser credential vault. Exports:
+
+- `settings()` → `{ endpoint, key, model, effort, maxTokens }` (current
+  values; defaults defined in the file); `save(settings)`, `forget()`,
+  `remembered()`, `ready()` (whether a usable key/endpoint is configured).
+- `complete(prompt, opts)` → `Promise<{ text, model, usage, finish, ms }>`
+  (streams when `opts.onProgress` is given; retries once at a lower output
+  cap or with inlined images when the endpoint demands it).
+- `listModels(opts)` → `Promise` of the endpoint's model list
+  (`GET <endpoint>/models`).
+- `keyInfo(opts)` → `Promise<{ label, limit, remaining, usage, isFreeTier } | null>`
+  (OpenRouter key usage; `null` elsewhere or without a key).
+- `signIn()` / `finishSignIn(url)` (OpenRouter PKCE), `canVault()`,
+  `keyFor()`, `vaultStore(…)`, `vaultLoad(…)`.
+- Presets and routing data: `PROVIDERS`, `providerFor(id)`, `SUGGESTED`,
+  `FRONTIER`/`frontierFor(providerId)`, `BENCH`, `nextFrontier(model,
+  providerId)`, `tokenCap(message)`, `quotaWait(…)`, `partText(…)`.
+
+### 3.7 Page/UI globals (internal helpers)
+
+These are loaded by the module pages and are not a stable programmatic API;
+they are documented so page code can be understood. Entry points:
+
+| Global | File | Entry points |
+| --- | --- | --- |
+| `T3` | `js/thread3-shell.js` | `{ root, esc, toast, confirm, alert, prompt, formDialog, modal, loadDemo, updateCount, icons }`; also `window.T3THEME` (site/user/project theme). |
+| `T3TEI` | `js/thread3-teiedit.js` | `mount(el, { xml, tools, onChange, signs?, allowed?, spec? })` → `{ get(), set(xml), root, apply(…), insert(text) }`; `toolsFor(stage)`, `signsHTML(…)`, `TOOLS`, `SETS`. |
+| `T3XML`, `T3COLL`, `T3REG` | `js/thread3-colledit.js` | `T3XML`: XML string helpers (`parse`, `serialize`, `el`, `all`, `text`, `html`, dialogs). `T3COLL.mount(el, { xml, onChange })` (variant-unit editor), `T3REG.mount(el, { xml, onChange })` (regularisation editor); each returns `{ get, set, mount, … }`. |
+| `T3IDENT`, `T3BRIEFS` | `js/thread3-formedit.js` | `mount(host, opts)` form editors for Orient identification JSON and Plan briefs; the mounted editor exposes `get()`/`set(…)`. |
+| `T3READ` | `js/thread3-reading.js` | `layout(xml, { DOMParser, settings })` → `{ head, shelf, footer, pages: [{ n, lines: [{ n, html }], notes: [{ mark, html }] }] }`; `html(xml, opts)`; `docx(xml, opts)` → `Uint8Array`; `fold`, `align`. |
+| `T3LINES` | `js/thread3-lines.js` | `count({ width, height, data })` → `{ lines, spacing, top, bottom, peaks, confidence }` (RGBA bytes); `measure(url, { maxHeight })` → same, browser-only. |
+| `T3ENH` | `js/thread3-enhance.js` | `enhance({ width, height, data }, { low, high })`; `skew(img, { range, step })` → degrees; `url(url, { maxHeight, deskew })` → `Promise<{ dataURL, angle }>` (browser-only). |
+| `T3ALIGN` | `js/thread3-alignedit.js` | `units(xml)` → `[{ at, end, kind, text, ids }]`; `canLink`/`link`, `canUnlink`/`unlink` (string-based, as `T3ED.alignment`). |
+
+---
+
+## 4. Command-line interface (`cli/thread3.mjs`)
+
+```bash
+node cli/thread3.mjs <command> <project-dir> [args]
+```
+
+With no arguments it prints the built-in help (`HELP`, `cli/thread3.mjs:827`)
+and exits 0; an unknown command or missing directory prints the same help
+and exits 1. Errors are reported as `thread3: <message>` on stderr, exit 1.
+Options are `--flag value`; a repeated flag (`--image`, `--hyp`) accumulates
+into an array.
+
+A project directory is either a single exported project — `DIR/project.json`,
+identical to the browser's **Export this project** format — or a readable
+project folder (`DIR/thread3.json` + `phases/` + `history/`, the
+`T3ED.toFolder` form), which is what a git repo should hold. In a folder,
+task folders go under `.thread3/tasks/` (plain directories use `tasks/`), and
+a command that would save refuses while `phases/` holds edits nobody has
+reviewed: `check` lists them, `accept` takes one in as a new cycle by its
+author.
+
+The agent workflow mirrors the page's cycle. `prepare` builds the stage
+prompt from `data/skill/SKILL.md` and the approved work and writes a task
+folder (`prompt.md`, images, `packet.json` with their hashes); the agent
+writes `reply.md` (the `=== BLOCK ===` reply) and `run.json` (who did it,
+how); `ingest` verifies the task is unchanged, records the draft and runs
+the same checks the page shows. **Approval is the editor's, never the
+agent's** — that rule is enforced in the workflow, and the skill files say
+so. See `docs/AGENT_GUIDE.md` for the full narrative.
+
+### Commands
+
+Create and supply materials:
+
+| Command | Syntax | Effect |
+| --- | --- | --- |
+| `new` | `new DIR --witness W --section S [--title T] [--scope full\|…] [--language English] [--notes …]` | Create a project in `DIR`; refuses if `DIR` already holds one. `--folder` writes the project-folder form (and managed `AGENTS.md`/`CLAUDE.md`). |
+| `material` | `material DIR [--text FILE] [--image FILE …] [--label L] [--provenance P] [--preprocess P] [--request Q1] [--same-page R1] [--found-by agent]` | Add a text/image material. `--same-page R1` adds another image of an existing page (e.g. a sharper scan) rather than a new page. `--found-by agent` records an Autopilot-found material answering a request. |
+| `dss` | `dss DIR --tf TFDIR --scroll ACRONYM [--fragment F[,F]] [--label L]` | Add a Dead Sea Scroll from a local ETCBC/dss Text-Fabric folder as a text material. |
+| `dss` | `dss DIR --tf TFDIR --passage "Isa 1:16-20" [--scroll ACRONYM]` | Add every scroll preserving the passage, verse by verse, as comparison witnesses. |
+| `sqe` | `sqe DIR --scroll NAME [--fragment "col. 1"] [--label L]` | Add a Dead Sea Scroll from Scripta Qumranica Electronica's public API as a text material. |
+| `iiif` | `iiif DIR --toml FILE [--out FILE] [--base-url U] [--width N --height N]` | Write a IIIF Presentation 3 manifest from a one-file-per-document TOML declaration. |
+| `table` | `table DIR --file FILE.csv\|tsv [--label L] [--delimiter D] [--head false]` | Add a tabular file as a TEI `<table>` material. |
+| `oai` | `oai DIR (--url ENDPOINT [--set S] [--prefix oai_dc] [--pages N] \| --file RESPONSE.xml)` | Harvest OAI-PMH records as a text material (a `<listBibl>`). |
+
+Analysis and candidate generation:
+
+| Command | Syntax | Effect |
+| --- | --- | --- |
+| `ner` | `ner DIR --file mentions.json` | Cluster external NER mentions (GLiNER etc.) as Entities candidates, stored on the project. |
+| `attributes` | `attributes DIR --file suggestions.json [--accept NAME:ATTRIBUTE=VALUE]` | Person-attribute suggestions by consensus/dissent, stored on the project. |
+| `bench` | `bench DIR [--gold FILE] --hyp LABEL=FILE [--hyp LABEL=FILE …] [--preprocess P] [--out report.json]` | CER/WER of transcription hypotheses against the gold (the approved Transcribe by default). |
+| `links` | `links DIR` | Ask Wikidata whether each item the Entities draft links to exists. |
+| `rules` | `rules DIR` | Print each element the approved edition uses and how it is displayed. |
+
+The editorial cycle (editor commands are marked; the agent drafts, the
+editor approves):
+
+| Command | Syntax | Effect |
+| --- | --- | --- |
+| `prepare` | `prepare DIR STAGE [--guidance TEXT]` | Write the task folder `tasks/STAGE-N/` (`.thread3/tasks/` in a folder) for the agent. Refuses a stage that is already approved. |
+| `ingest` | `ingest DIR STAGE` | Record `tasks/STAGE-N/reply.md` as the draft; hash-checks the task and runs the page's checks, printing the report. |
+| `curate` | `curate DIR STAGE BLOCK --file FILE` | (editor) Correct one block of the draft. |
+| `approve` | `approve DIR STAGE` | (editor) Approve the draft. |
+| `return` | `return DIR STAGE --feedback TEXT` | (editor) Send the draft back with feedback for a redraft. |
+| `reopen` | `reopen DIR STAGE [--why TEXT]` | (editor) Reopen an approved stage; `--why` goes to its next draft. |
+| `accept` | `accept DIR STAGE --by NAME [--force]` | (editor, folder form) Take an edit found in `phases/` in as a new cycle by NAME. |
+| `status` | `status DIR` | Show project/phase progress. |
+
+Autopilot (machine drafting under the same approval rules):
+
+| Command | Syntax | Effect |
+| --- | --- | --- |
+| `autopilot` | `autopilot DIR start [--from STAGE] [--redrafts N] [--harness H --model M]` | Start a run. `--from` keeps an already-approvable stage (reopen with `--why` first to force a redraft). |
+| `autopilot` | `autopilot DIR next` | The next action: pilot page, draft task folders, fill requests, or stop. |
+| `autopilot` | `autopilot DIR ingest [--decline Qn=WHY]` | Record the action's result and decide (approve, redraft, or stop). |
+| `autopilot` | `autopilot DIR status \| stop` | Show the run; `stop` switches back to interactive. |
+
+Project folders, publishing, and interchange:
+
+| Command | Syntax | Effect |
+| --- | --- | --- |
+| `folder` | `folder DIR [OUT]` | Write a `project.json` project as a project folder. |
+| `check` | `check DIR` | (folder) List edits to `phases/` that nobody has reviewed, with their checks. |
+| `workflow` | `workflow DIR` | Write `.github/workflows/thread3-check.yml` (managed; see `update`). |
+| `update` | `update DIR` | Bring the managed files (`AGENTS.md`, `CLAUDE.md`, workflow) up to date; a file the user edited gets `FILE.new` beside it instead of being overwritten. |
+| `opm` | `opm DIR [OUT]` | Write the approved edition as an opm (Open Processing Model) project: EPUB, Word, Typst PDF, static site. |
+| `pdf` | `pdf DIR [--out FILE.pdf\|FILE.html] [--medium print\|screen]` | The reading edition from the approved stages (PDF via Chrome/Chromium). |
+| `tf` | `tf DIR [--out FOLDER] [--license L]` | Write the edition's words as a Text-Fabric dataset (default `DIR/tf`). |
+| `mcp` | `mcp DIR` | The read-only MCP server of §2. |
+
+---
+
+## 5. What is not exposed
+
+- No HTTP/REST server, accounts, or server-side storage. Projects live in
+  the browser's IndexedDB (`thread3-editions`), in exported `project.json`
+  files, or in project folders; the demo server is `python3 -m http.server`
+  serving static files.
+- No npm package: `package.json` is private with no `main`/`exports`.
+  Programmatic reuse is by loading the `js/` files (§3) or by driving the
+  CLI (§4).
+- Approval cannot be performed by an agent through any surface except the
+  editor commands (§4); the MCP server (§2) is read-only by construction.
+
+## Appendix A. `T3ED` exports in full (299)
+
+From the object returned by `js/thread3-edition.js`. Signatures for the
+lifecycle functions are in §3.1; the rest are grouped by the part files in
+`js/edition/` (core, pages, tei, schematron, spec, leiden, layout,
+alignment, annotations, script, checks, checks-lines, integrity, prompt,
+project, inputs, cycle, transfer, drafter, store, github, preview,
+autopilot, autopilot-step).
+
+spend, estimate, edited, draftScore, diffLines, report, parseIIIFManifest, markNeedsReview,
+setUnitReview, exportGoldJSONL, parseIIIFToml, iiifManifestFromToml, facsimileZones, readingOrder,
+iiifAnnotationList, iiifManifest3, draftPages, blindFirst, planDraft, draftPrompt, readyJobs,
+finishDraft, jobPromptText, exportPhase, importPhase, mergeProject, toFolder, fromFolder,
+folderChanges, applyFolderEdits, sha256, wrapXML, unwrapXML, STORE_FORMAT, folderWorkflow,
+folderAgents, blobsOut, blobsIn, blobRefs, folderZip, unzipFolder, ghPublish, ghFiles, ghMessage,
+gitSha, STAGES, INFO, mainBlocks, parseSkill, parseBlocks, parseJSON, BLOCK_SHAPES, briefElements,
+renditions, oddModels, RENDITION_SELECTOR, phaseSchema, phaseSchemaText, conductNote,
+textInElementOnly, wrapBareText, leidenToTEI, leidenShorthand, SIGNS, signPalette,
+misplacedElements, NOT_INSIDE, tagOrder, contentRulesText, CONTENT_RULES, blockShape, checksKey,
+sameRequest, freshChecks, readBlock, shapeNote, status, checkXML, wordsNotInWitness, similarity,
+specReady, specElement, specAllowed, childrenAllowed, specAttributes, specCheck, specText, check,
+scriptMix, foldLookalikes, greekUnicode, greekSigma, hebrewPointing, literalTags, lemmaSpelling, ccatToMsd,
+measuredLines, lacunaFit, nameIndex, nameIndexCSV, nameIndexTEI, pageStatus, flagPage, findTags,
+provenance, cycleKind, KIND_LABEL, revisionDesc, AXES, checkAxis, axisCounts, ackKey,
+integrityChecks, staleMaterials, staleCitations, untracedQuotes, labelEchoes, layerLoss,
+bracketTokens, bracketGaps, hyphenSplits, copiedShare, longS, authorities, newProject, setupOrient,
+addMaterial, inputsFor, approvedIds, scriptProfile, buildPrompt, buildIndependentPrompt, promptToText,
+describePrompt, parseSuggestion, startCycle, receiveDraft, selfDraft, curatedChanged, approve,
+chatResidue, approvalSheet, repeatedRun, skip, reopen, staleFrom, nextDue, reapprove, isStale,
+downstream, advance, approved, approvedWork, SCOPES, scopeFromText, blockChanges, unverifiedClaims,
+openClaims, splice, spliceSources, edition, progress, blocksToText, upgrade, publication, oddSchema,
+schemaErrors, opmProject, previewDoc, previewHeader, previewViews, prettyXML, redraftGuidance,
+autopilotExcerpt, autopilotOverviewOnly, isLayoutRecord, parseLayoutRecord, layoutRecordToTEI,
+repairAttributes, escapeNoteMarkup, singleWitness, phaseModel, EFFORT, effortOf, setPhaseModel,
+reviveTextSkips, layoutColumns, lenientJSON, isOverview, autopilotLogEntry, autopilotOutcome,
+autopilotSummary, autopilotJSONL, machineApprove, isMachineApproved, isUnreviewed, markUnreviewed,
+runAutopilot, autopilotReport, autopilotFound, pilotGate, pilotPage, AUTOPILOT_DECLINE,
+autopilotRules, autopilotStart, autopilotSwitch, autopilotNext, autopilotApplyPilot,
+autopilotApplyDraft, autopilotApplyFill, autopilotStatus, autopilotPilotPage, OPTIONAL,
+suggestSkips, ocrLangs, readTEI, locAppToInline, layoutTEI, lowConfidence, LOW_CONF, layoutFormat,
+layoutExport, quires, quireHTML, textDir, translations, alignment, alignedSource, alpheiosExport,
+translationPairsExport, readAlpheios, readUgarit, projectEntities, alignmentLinks, naaclExport,
+alignmentHub, alignmentScore, equivalences, tmxExport, tessExport, importTEI, exportTEI, phaseTEI,
+PHASE_TEI_VERSION, syncWordAttrs, searchTEI, isWebAnnotations, readWebAnnotations,
+commentaryAnnotations, isHypothesis, anchorQuotes, readHypothesis, isCSL, cslToBibl, IMPORT_STAGES,
+IMPORTERS, registerImporter, oddRules, oddCheck, xmlTree, xpath, xpathParse, oddConstraints,
+runSchematron, EPIDOC_CONSTRAINTS, oddSummary, oddModuleProblems, fixOddModules, TEI_MODULES,
+MODULE_OF, NEEDS, linesByPage, changeRate, changeByPage, sampleAdvice, inkPage, inkCounts, recalled,
+FRAME, PUBLISH_FORMATS, PAGE_STAGES, pages, mergeWork, bilingualLexicon, alignmentInsights, reviewQueue, alignmentMatrix, exportAlignmentsTSV, readAlignmentsTSV, alignmentCoverage,
+mergePageReplies, plainError, distinctPages,
+graftWords, graftLikeness, transcriptionLines, locatedFromBoxes, graftRecord, runawayRepeat
+
+## Appendix B. `T3TOOLS` exports in full (113)
+
+From `js/thread3-tools.js` (parts in `js/tools/`).
+
+fold, lev, applyRulesWord, applyRulesText, decisions, learnRules, scoreRules, inconsistencies,
+parseVariantDict, variantDictWord, variantForm, classifyVariant, checkApparatus,
+apparatusFromCollation, ptaCollationExport, reconstructWitness, correctors, parseApps,
+openCbgmExport, TRANSITION_TYPES, classifyTransition, teiphyExport, localStemmaDOT, collateRubrics,
+alignmentCSV, witnessTokens, wordFrequency, witnessAgreement, variationHeatmap,
+itseeExport, readITSEE, collationUnits, readCollationUnits, isCollationUnits, hexaplaExport, parseTF, findReferences, linkReferences, dtsFetch, dssWitness,
+dssScrolls, tfExport, readOtype, dssPassage, SQE_API, sqeEditionsURL, sqeTextURL, sqeFind,
+sqeWitness, parseRef, rulesCheck, plainErrors, validateTEI, schemaFor, validateWith, workLines,
+docKey, tokens, lexiconFrom, seedAnnotateBaseline, readConllu, morphTableFromWorks, verifyMorphology, checkAnnotation, scoreAnnotation, conllu, agldt, readAgldt, agldtPostag,
+flashProDeck, parsing, entities, gazetteerFrom, checkEntities, checkCatalogue, readMsDesc, wikidataLabels,
+authorityCandidates, authorityPickPrompt, authorityPick, addAuthority, authorityTEI, phoneticKey,
+clusterMentions, attributeSuggestions, applyAttributes, parseCSV, csvToTable, parseOAIPMH,
+alignTranslation, STOPS, stopFor, PROFILES, profileFor, reuse, gatherReuse, mentions,
+parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareReadings, smoothingRate,
+voteCorrections, wordZoneId,
+independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
+
+## Appendix C. `T3PUB` exports in full (70)
+
+From `js/thread3-publish.js` (parts in `js/publish/`).
+
+renditions, styleRules, styleSheet, lookCSS, designCSS, DESIGN_STYLES, DESIGN_SCRIPTS,
+DESIGN_PRESETS, PAGE_SIZES, designLayer, lenPt, PAGE_PT, oddDocument, parseRules, INLINE, BLOCK,
+displayGaps, displayGapsText, displayRules, displayRulesMarkdown, MEDIA, html, imagesOf,
+pageImagesOf, word, latex, docx, site, siteFiles, roCrate, ctsUrns, dtsFiles, vref, usfm, stamStore, usfmRef,
+hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, readMsd, viewerPage,
+madePage, namesPage, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
+teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,
+slotStore, versionsPage, lexiconPage, insightsPage, reviewQueuePage, searchablePDF

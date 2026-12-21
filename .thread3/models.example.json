@@ -1,0 +1,5 @@
+{
+ "_about": "Copy to .thread3/models.json (git-ignored) and name, for each harness you use, the model for each effort tier. A tier left out, or no file at all, means the agent drafts with its session's model. Only models you name here are used, so name only ones you are content to pay for. Model names are examples: use your harness's own.",
+ "claude-code": { "low": "haiku", "medium": "sonnet", "high": "opus" },
+ "codex": { "low": "MODEL-FOR-LOW", "medium": "MODEL-FOR-MEDIUM", "high": "MODEL-FOR-HIGH" }
+}
