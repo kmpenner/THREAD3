@@ -9,6 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Tests write temporary folders here; a fresh clone has none.
+fs.mkdirSync(path.join(ROOT, 'scratch'), { recursive: true });
 
 function partsOf(file, dir) {
 	const src = fs.readFileSync(path.join(ROOT, 'js', file + '.js'), 'utf8');

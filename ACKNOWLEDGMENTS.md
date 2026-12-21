@@ -12,8 +12,7 @@ of use; this page is the map, not the ledger.
 
 THREAD3 started as a single-user, server-free rewrite of **NTVMR** (the New
 Testament Virtual Manuscript Room) and **VMR CRE** (the Virtual Manuscript
-Room collaborative research environment), the codebase (kept locally in
-`community/`, untracked) THREAD3 initially ported: its data model, its module shapes
+Room collaborative research environment), the codebase THREAD3 initially ported: its data model, its module shapes
 (`modules/catalog`, `documentdetails`, `workspace`, `collate`, …), and the
 `vmr-*` layers (IndexedDB storage, the in-page API shim, versification, TEI
 reading) all descend from it. The versification logic comes from CrossWire's
@@ -123,7 +122,7 @@ Gompel); **Scripture Burrito** alignment and the Clear Bible alignment format
 (Jonathan Robie, Ryder Wishart and collaborators); **USFM/usfm3** (James
 Cuenod), the vref verse-per-line format, TMX and NAACL link formats; the
 **Alpheios** alignment-editor JSON (one origin text, target texts keyed by
-id, alignment groups of token ids; plan notes kept locally); Elena Spadini's
+id, alignment groups of token ids); Elena Spadini's
 **RDF-OpenStemmata** shape for the plain Turtle dump; and the
 FAIR packaging standards it emits — **RO-Crate**, **CITATION.cff**, and
 schema.org/Wikidata identifiers for people and places.
@@ -152,16 +151,12 @@ catalogue (doi:10.5281/zenodo.24085262), compared in `docs/RELATED_WORK.md`.
   converter was written (no CCAT data is shipped).
 - **Symmachus** (Timothy A. Lee): its tagged witness transcriptions,
   morphological tag codes and alignment options shaped several Annotate and
-  reading-edition decisions, including Hebrew final forms in search
-  (plan notes kept locally).
+  reading-edition decisions, including Hebrew final forms in search.
 
 People whose published work THREAD3 has built on directly — often by porting
 an algorithm, adopting a check, or vendoring a table — include James Cuenod,
 David Flood, Joey McCollum, James Tauber, Charles Loder, Martijn Naaijer,
-Bronson Brown-deVost, and the TELOTA, ITSEE, INTF and Bern DSL teams. The
-working lists are `COLLABORATOR_CANDIDATES.md` (people and their repos) and
-the collaborator-lessons and ZDE-lessons plan notes (kept locally, off
-GitHub; what was taken from each, and what is still open).
+Bronson Brown-deVost, and the TELOTA, ITSEE, INTF and Bern DSL teams.
 
 ## Software bundled or built upon
 
