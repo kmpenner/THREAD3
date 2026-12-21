@@ -1,0 +1,9 @@
+{
+  "manuscripts": [
+    { "shelfmark": "Vat.ebr.111", "title": "Talmud Bavli", "doc_id": "Vat.ebr.111", "manifest_url": "https://digi.vatlib.it/iiif/MSS_Vat.ebr.111/manifest.json", "search_available": true, "transcription_available": true, "metadata_url": "data/metadata/Vat.ebr.111.json", "date": "1381", "pages_indexed": 379, "scripts": ["אשכנזית"] },
+    { "shelfmark": "Barb.or.98", "title": "Barb.or.98", "doc_id": "Barb.or.98", "manifest_url": "https://digi.vatlib.it/iiif/MSS_Barb.or.98/manifest.json", "search_available": true, "transcription_available": false, "metadata_url": "data/metadata/Barb.or.98.json", "date": "1450", "pages_indexed": 0, "scripts": ["ספרדית"] },
+    { "shelfmark": "Opp.709", "title": "Opp.709", "doc_id": "Opp.709", "manifest_url": "https://iiif.bodleian.ox.ac.uk/iiif/manifest/Opp.709.json", "search_available": false, "transcription_available": false, "metadata_url": "data/metadata/Opp.709.json", "date": "1520", "pages_indexed": 0, "scripts": ["איטלקית"] },
+    { "shelfmark": "Heb.1", "title": "Heb.1", "doc_id": "Heb.1", "manifest_url": "https://iiif.bodleian.ox.ac.uk/iiif/manifest/Heb.1.json", "search_available": false, "transcription_available": false, "metadata_url": "data/metadata/Heb.1.json", "date": "1300", "pages_indexed": 0, "scripts": ["מזרחית"] },
+    { "shelfmark": "Vat.ebr.222", "title": "Vat.ebr.222", "doc_id": "Vat.ebr.222", "manifest_url": "https://digi.vatlib.it/iiif/MSS_Vat.ebr.222/manifest.json", "search_available": true, "transcription_available": true, "metadata_url": "data/metadata/Vat.ebr.222.json", "date": "1400", "pages_indexed": 120, "scripts": ["מרובעת"] }
+  ]
+}

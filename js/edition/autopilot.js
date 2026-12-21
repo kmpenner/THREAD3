@@ -240,6 +240,14 @@
 		var pg = E.pages ? E.pages(project, s) : [];
 		return pg.length > 1 ? pg[Math.floor(pg.length / 2)] : null;	// the middle page: not a flyleaf or a cover
 	}
+	// where the ladder starts: a page that already has a machine reading is reconciled, not vision-read,
+	// so the pilot starts at the middle of the ladder instead of the cheapest vision model (MiDRASH M2)
+	function ladderStart(project, models, page) {
+		var n = (models || []).length;
+		if (n < 3) return 0;
+		var has = (project.materials || []).some(function(m) { return m.machineReading && (!m.machineReading.pageId || !page || m.machineReading.pageId === page.id); });
+		return has ? Math.floor(n / 2) : 0;
+	}
 	function pilotGate(project, s, text) {
 		var b = E.parseBlocks(String(text || '')), work = b.WORK || '';
 		if (!work.trim()) return { ok: false, reasons: ['no WORK block'], unsure: 1 };
@@ -308,7 +316,8 @@
 			var models = (opts.ladder || []).filter(Boolean), page = pilotPage(project, s);
 			if (!models.length) models = tierLadder(project, s);	// model-routing plan R1: the tiers are the ladder when none is given
 			if (models.length < 2 || !opts.pilot || PILOT_STAGES.indexOf(s) < 0 || !page) return Promise.resolve();
-			rec.pilot = { page: page.id + '/' + page.file, tries: [] };
+			var startK = ladderStart(project, models, page);
+			rec.pilot = { page: page.id + '/' + page.file, tries: [], skipped: startK };
 			function step(k) {
 				if (k >= models.length) {
 					stop(s, 'No model on the ladder read the pilot page (' + rec.pilot.page + ') well enough: ' + rec.pilot.tries.map(function(t) { return t.model + ': ' + t.reasons.join('; '); }).join(' | '));
@@ -350,7 +359,7 @@
 					return null;
 				});
 			}
-			return step(0);
+			return step(startK);
 		}
 		function body(s, ph, rec, i) {
 			var attempt = 0, pending = null, refilled = false;
@@ -501,7 +510,7 @@
 			.map(function(m) { return { id: m.id, request: m.request || null, foundBy: m.foundBy, provenance: m.provenance || m.source || null, label: m.label || m.kind || '' }; });
 	}
 
-	E.pilotGate = pilotGate; E.pilotPage = pilotPage; E.redraftGuidance = redraftGuidance; E.autopilotOverviewOnly = overviewOnly; E.autopilotExcerpt = excerpt; E.autopilotLogEntry = logEntry; E.autopilotOutcome = outcome;
+	E.pilotGate = pilotGate; E.pilotPage = pilotPage; E.ladderStart = ladderStart; E.redraftGuidance = redraftGuidance; E.autopilotOverviewOnly = overviewOnly; E.autopilotExcerpt = excerpt; E.autopilotLogEntry = logEntry; E.autopilotOutcome = outcome;
 	E.autopilotSummary = logSummary; E.autopilotJSONL = toJSONL; E.machineApprove = machineApprove; E.isMachineApproved = isMachineApproved;
 	E.isUnreviewed = isUnreviewed; E.markUnreviewed = markUnreviewed; E.runAutopilot = runAutopilot; E.autopilotReport = autopilotReport; E.autopilotFound = foundMaterials;
 	E.AUTOPILOT_DECLINE = DECLINE;

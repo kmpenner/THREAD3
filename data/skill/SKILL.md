@@ -359,7 +359,12 @@ STATUS.
 Describe the witness as a whole and the part of it containing the section,
 from the materials delivered and what you can see. Distinguish what you
 observed from what you took from a catalogue or publication, and cite the
-material for the latter. Return `=== WORK ===` containing a TEI `<msDesc>`
+material for the latter. Fields marked `@source="#ktiv"` or
+`@source="#midrash"` come from the KTIV catalogue record or the MiDRASH
+index: they are a draft to check against the images, not to adopt - keep
+the `@source`, correct what the images contradict, and when you keep a
+Hebrew date, parse its parenthesised Gregorian year into
+`origDate/@when`. Return `=== WORK ===` containing a TEI `<msDesc>`
 (or, for objects that are not manuscripts, the TEI or EpiDoc equivalent:
 `<msDesc>` with `<physDesc>` describing the object) with identification,
 contents (at least the section), physical description, hands, history and
@@ -419,8 +424,12 @@ a margin or between lines. Keep the writer's spelling, word division and
 punctuation exactly, even where they look like slips (a stray apostrophe,
 two words written as one); regularising belongs to the normalize stage.
 Write an accent only where the hand writes one: older hands often omit
-accents the modern language requires (French *charge* for *chargé*), and
-the modern spelling you know is not evidence the page has it.
+accents the modern language requires (French *charge* for *chargé*), and
+the modern spelling you know is not evidence the page has it. If a machine
+reading (MiDRASH HTR) is supplied as material, correct it line by line
+against the image: do not retype the page from scratch, keep each line's
+`facs`, and settle every line against the image before you keep it - a
+line carried over unchanged is still your responsibility.
 Record an abbreviation as written: `<abbr>` with its mark in `<am>` (for
 example `<abbr>q<am>̄</am></abbr>`), and a sign that stands for a whole word
 (such as `⁊`) as the sign itself. Do not expand it, even where only one

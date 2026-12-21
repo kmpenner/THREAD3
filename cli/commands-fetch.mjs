@@ -247,4 +247,109 @@ export const fetchCommands = {
 		if (o.out) { fs.writeFileSync(path.resolve(o.out), r.text); console.log(`wrote ${r.text.length} chars from ${r.resource} (${ref})`); }
 		else process.stdout.write(r.text.endsWith('\n') ? r.text : r.text + '\n');
 	},
+
+	// MiDRASH (ERC Synergy): cache the viewer's open static JSON locally, then find a work's copies.
+	// No licence is stated for the index files yet, so the cache and the
+	// materials made from it stay local and say so. The backend API is never called here, and no
+	// Origin header is ever spoofed; fetches send an honest THREAD3 User-Agent.
+	async midrash(dir, o) {
+		if (typeof T3TOOLS === 'undefined' || !T3TOOLS.midrashWorks) for (const f of scripts(['thread3-tools'])) vm.runInThisContext(fs.readFileSync(f, 'utf8'), { filename: f });
+		const UA = { 'User-Agent': 'THREAD3 (scholarly edition workbench)' };
+		const sub = o._[0];
+		if (sub === 'index') {
+			const from = o.from || (T3TOOLS.MIDRASH_VIEWER + '/data');
+			const files = [];
+			for (const f of T3TOOLS.MIDRASH_INDEX_FILES) {
+				const dest = path.join(dir, f.name);
+				fs.mkdirSync(path.dirname(dest), { recursive: true });
+				if (/^https?:/.test(from)) {
+					const url = from.replace(/\/$/, '') + '/' + f.name;
+					const r = await fetch(url, { headers: UA });
+					if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+					fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
+				} else {
+					const src = path.join(path.resolve(from), f.name);
+					if (!fs.existsSync(src)) { if (f.name.indexOf('refs/') === 0) { console.log(`skip ${f.name}: not in ${from}`); continue; } throw new Error(`${src} is missing: --from DIR needs library.json and works/index.json`); }
+					fs.copyFileSync(src, dest);
+				}
+				files.push(f.name);
+			}
+			fs.writeFileSync(path.join(dir, 'cache.json'), JSON.stringify({ fetchedAt: new Date().toISOString(), source: from, files }, null, 2) + '\n');
+			try { console.log(`library.json: ${T3TOOLS.libraryList(JSON.parse(fs.readFileSync(path.join(dir, 'library.json'), 'utf8'))).length} manuscripts`); } catch (e) {}
+			console.log(`Cached ${files.length} MiDRASH index file(s) in ${dir} (source ${from}). No licence is stated for these files yet: keep the cache local.`);
+			return;
+		}
+		if (sub === 'works') {
+			if (!o.query) throw new Error('give --query TITLE (Hebrew or transliterated)');
+			const cacheDir = path.resolve(o.cache || path.join(ROOT, 'data/third-party/midrash/cache'));
+			let works, lib;
+			try { works = JSON.parse(fs.readFileSync(path.join(cacheDir, 'works/index.json'), 'utf8')); lib = JSON.parse(fs.readFileSync(path.join(cacheDir, 'library.json'), 'utf8')); }
+			catch (e) { throw new Error(`no MiDRASH index cache in ${cacheDir}: run \`thread3 midrash ${cacheDir} index --from <dir|url>\` first (${e.message})`); }
+			const p = load(dir);
+			const hits = T3TOOLS.midrashWorks(works, lib, o.query);
+			const today = new Date().toISOString().slice(0, 10);
+			const prov = `MiDRASH works index (mssearch.midrash.eu), cache ${cacheDir}; no licence stated yet (Gate 0): keep local, do not redistribute.`;
+			const m = T3ED.addMaterial(p, { kind: 'text', label: `Known copies (MiDRASH works index, generated ${today})`, provenance: prov, text: T3TOOLS.midrashCopiesTable(hits, today) });
+			console.log(`Added ${m.id}: ${hits.length} work(s), ${hits.reduce((n, h) => n + h.copies.length, 0)} copies for "${o.query}".`);
+			if (o.add) {
+				const byShelf = {}, allCopies = {};
+				T3TOOLS.libraryList(lib).forEach(e => { if (e.shelfmark) byShelf[e.shelfmark] = e; });
+				hits.forEach(h => h.copies.forEach(c => { allCopies[c.shelfmark] = c; }));
+				for (const shelf of String(o.add).split(',').map(s => s.trim()).filter(Boolean)) {
+					const copy = allCopies[shelf];
+					if (!copy) throw new Error(`${shelf} is not among the copies found for "${o.query}"`);
+					let metadata = null;
+					if (copy.ktivUrl) { try { const r = await fetch(copy.ktivUrl, { headers: UA }); if (r.ok) metadata = await r.json(); } catch (e) {} }
+					const w = T3TOOLS.midrashWitness(copy, byShelf[shelf] || {}, metadata);
+					const wm = T3ED.addMaterial(p, { kind: 'text', label: `${shelf} (MiDRASH witness)`,
+						provenance: `MiDRASH index + KTIV record ${copy.ktivUrl || '(not fetched)'}; IIIF manifest ${w.manifestUrl}. No licence stated by MiDRASH yet (Gate 0): keep local. Siglum ${w.siglum}.`,
+						text: w.msDesc, manifest: w.manifestUrl ? { url: w.manifestUrl, label: shelf, metadata: [] } : undefined });
+					console.log(`Added ${wm.id}: witness ${shelf} (${w.siglum})`);
+				}
+			}
+			save(dir, p);
+			return;
+		}
+		if (sub === 'geniza') {
+			if (!o.file || !o.id) throw new Error('give --file DUMP.txt and --id <NLI 99 system number>');
+			const txt = fs.readFileSync(path.resolve(o.file), 'utf8');
+			const lines = T3TOOLS.midrashGeniza(txt, o.id);
+			if (!lines.length) throw new Error(`no fragment with NLI id ${o.id} in ${o.file}`);
+			const p = load(dir);
+			const m = T3ED.addMaterial(p, { kind: 'text', label: `${o.id} (MiDRASH Geniza machine reading)`,
+				provenance: `MiDRASH Geniza dump (kraken 5.3.1, Zenodo 17734473, CC BY 4.0), fragment ${o.id}, read ${new Date().toISOString().slice(0, 10)}.`,
+				text: T3TOOLS.midrashGenizaPage(txt, o.id),
+				machineReading: { model: 'Geniza dump (kraken 5.3.1)', lines, pageId: String(o.id) } });
+			save(dir, p);
+			console.log(`Added ${m.id}: ${lines.length} line(s) for ${o.id}.`);
+			return;
+		}
+		if (sub === 'page') {
+			const [shelf, folio] = o._.slice(1);
+			if (!shelf || (!folio && !o.file)) throw new Error('usage: midrash DIR page SHELF FOLIO [--file saved.json] [--api]');
+			let json;
+			if (o.file) json = JSON.parse(fs.readFileSync(path.resolve(o.file), 'utf8'));
+			else {
+				if (!(o.api || process.env.THREAD3_MIDRASH_API)) throw new Error('the MiDRASH API is used only with --api (settings.midrashApi), after Gate 0 permission from the MiDRASH project. File-based import (saved JSON, PAGE XML, Geniza dump) needs no permission: use --file.');
+				await new Promise(r => setTimeout(r, 1000));
+				const url = T3TOOLS.MIDRASH_API + '/viewer/transcription?shelf=' + encodeURIComponent(shelf) + '&canvas_id=' + encodeURIComponent(folio);
+				const r = await fetch(url, { headers: UA });
+				if (!r.ok) throw new Error(`MiDRASH API HTTP ${r.status} for ${shelf} ${folio} (expected until Gate 0 permission is granted; file-based import always works)`);
+				json = await r.json();
+				const cacheDir = path.join(dir, '.thread3', 'midrash-cache');
+				fs.mkdirSync(cacheDir, { recursive: true });
+				fs.writeFileSync(path.join(cacheDir, (shelf + '-' + folio).replace(/[^A-Za-z0-9_-]/g, '-') + '.json'), JSON.stringify(json, null, 2) + '\n');
+			}
+			const lines = T3TOOLS.midrashLines(json);
+			const p = load(dir);
+			const m = T3ED.addMaterial(p, { kind: 'text', label: `${shelf} ${folio || ''} (MiDRASH machine reading)`.trim(),
+				provenance: `MiDRASH machine transcription ${json.source || ''} for ${shelf}${folio ? ' ' + folio : ''}, read ${new Date().toISOString().slice(0, 10)}. No licence stated for the viewer API yet (Gate 0): keep local.`,
+				text: T3TOOLS.midrashPage(json),
+				machineReading: { model: json.source || 'MiDRASH HTR', lines: lines.map(l => l.text), pageId: folio ? String(folio) : undefined } });
+			save(dir, p);
+			console.log(`Added ${m.id}: ${lines.length} line(s) for ${shelf}${folio ? ' ' + folio : ''}.`);
+			return;
+		}
+		throw new Error('midrash subcommand: index | works | page | geniza');
+	},
 };

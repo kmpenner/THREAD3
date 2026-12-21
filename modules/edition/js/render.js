@@ -393,7 +393,7 @@ function renderMain() {
 				+ '<button id="dlPAGE" title="PAGE XML, one file per page with METS, with the line polygons and baselines kept on import: corrected text for eScriptorium or Transkribus as HTR ground truth">PAGE XML (zip)</button>'
 				+ '<button id="dlALTO" title="ALTO v4, one file per page with METS">ALTO (zip)</button></div>')
 				+ '</div></div>' : '')
-			+ (s === 'catalogue' ? '<div class="panel"><h2>Quires</h2><p class="hint">A sketch of the gatherings from the collation formula and folio numbers.</p><div class="actions"><button id="quireView">Quire view</button></div></div>' : '')
+			+ (s === 'catalogue' ? '<div class="panel"><h2>Quires</h2><p class="hint">A sketch of the gatherings from the collation formula and folio numbers.</p><div class="actions"><button id="quireView">Quire view</button></div><p class="hint"><a href="https://hebrewpalaeography.com/" target="_blank" rel="noopener">Compare with dated hands (HebrewPal)</a></p></div>' : '')
 			+ (ph.imported ? '<div class="panel"><h2>Imported <span class="who h">' + esc(ph.imported.file) + '</span></h2><p class="hint">Imported ' + esc(ph.imported.date.slice(0, 10)) + '. The checks below were run on it as on a draft; reopen the phase to correct it.</p><div id="checks">' + checksHTML(ph.importChecks || []) + '</div></div>' : '')
 			+ (a.WORK && s !== 'publish' && typeof phaseExportsHTML === 'function' ? phaseExportsHTML(s) : '')
 			+ (a.WORK && (s === 'transcribe' || s === 'reread') && typeof Boxes !== 'undefined' && Boxes.panelHTML(s) ? '<div class="panel">' + Boxes.panelHTML(s) + '</div>' : '')
