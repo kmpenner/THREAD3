@@ -35,7 +35,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'normalize.js', 'apparatus.js', 'interchange.js', 'textfabric.js', 'sqe.js', 'assemble.js', 'annotate.js', 'entities.js', 'translate.js', 'catalogue.js', 'parallels.js', 'reread.js', 'phases.js'].forEach(function(f) { require('./tools/' + f); });
+	['core.js', 'normalize.js', 'apparatus.js', 'interchange.js', 'textfabric.js', 'sqe.js', 'midrash.js', 'assemble.js', 'annotate.js', 'entities.js', 'translate.js', 'catalogue.js', 'parallels.js', 'reread.js', 'phases.js'].forEach(function(f) { require('./tools/' + f); });
 var T3TOOLS = (function(X) {
 	return {
 		// core.js
@@ -95,6 +95,30 @@ var T3TOOLS = (function(X) {
 		sqeTextURL: X.sqeTextURL,
 		sqeFind: X.sqeFind,
 		sqeWitness: X.sqeWitness,
+		// midrash.js
+		midrashToTEI: X.midrashToTEI,
+		teiToMidrash: X.teiToMidrash,
+		ktivMsDesc: X.ktivMsDesc,
+		ktivDateOf: X.ktivDateOf,
+		MIDRASH_SCRIPT_EN: X.MIDRASH_SCRIPT_EN,
+		MIDRASH_VIEWER: X.MIDRASH_VIEWER,
+		MIDRASH_INDEX_FILES: X.MIDRASH_INDEX_FILES,
+		midrashFold: X.midrashFold,
+		midrashKey: X.midrashKey,
+		midrashWorks: X.midrashWorks,
+		midrashCopiesTable: X.midrashCopiesTable,
+		midrashWitness: X.midrashWitness,
+		libraryList: X.libraryList,
+		MIDRASH_API: X.MIDRASH_API,
+		bboxToBox: X.bboxToBox,
+		midrashPage: X.midrashPage,
+		midrashGeniza: X.midrashGeniza,
+		midrashGenizaPage: X.midrashGenizaPage,
+		midrashLines: X.midrashLines,
+		trigramOverlap: X.trigramOverlap,
+		lis: X.lis,
+		refAlign: X.refAlign,
+		ladderStart: X.ladderStart,
 		// assemble.js
 		rulesCheck: X.rulesCheck,
 		validateTEI: X.validateTEI,

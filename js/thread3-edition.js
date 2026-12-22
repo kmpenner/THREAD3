@@ -235,7 +235,7 @@ var T3ED = (function(E) {
 		greekUnicode: E.greekUnicode,
 		greekSigma: E.greekSigma,
 		hebrewPointing: E.hebrewPointing,
-		literalTags: E.literalTags,
+		literalTags: E.literalTags, midrashMarks: E.midrashMarks, htrUnchangedShare: E.htrUnchangedShare,
 		lemmaSpelling: E.lemmaSpelling,
 		ccatToMsd: E.ccatToMsd,
 		measuredLines: E.measuredLines,
@@ -392,6 +392,7 @@ var T3ED = (function(E) {
 		autopilotFound: E.autopilotFound,
 		pilotGate: E.pilotGate,
 		pilotPage: E.pilotPage,
+		ladderStart: E.ladderStart,
 		AUTOPILOT_DECLINE: E.AUTOPILOT_DECLINE,
 		autopilotRules: E.autopilotRules,
 		// autopilot-step.js

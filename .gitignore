@@ -11,6 +11,9 @@ data/materials/
 thread3-project-*.json
 # third-party data under its own licence (CC BY-NC-SA etc.): keep locally, do not commit
 data/third-party/*/
+# except the MiDRASH transcription conventions (CC BY 4.0, Zenodo 17931140)
+!data/third-party/midrash/
+!data/third-party/midrash/conventions.csv
 .thread3/sources.md
 .thread3/models.json
 

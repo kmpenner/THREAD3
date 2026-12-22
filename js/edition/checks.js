@@ -34,8 +34,8 @@
 	var AXIS_OF = {};
 	var AXIS_CODES = {
 		syntax: 'greek_unicode xml json shape dup_ids ids dangling sameas_multi residue repeated runaway_repeat spacing css_in_work truncated',
-		fidelity: 'hebrew_pointing script_mix greek_sigma lacuna_fit literal_tag ink_lines line_count line_per_column line_measure page_all_gap page_twice recalled words_not_in_witness unsupported_reading missed_variant silent_witness bracket_gap leiden_shorthand bracket_token hyphen_split long_s_left long_s_reg copied_column quote_untraced label_echo stale_part baseline unverifiable unverified align_added align_omitted align_possible invented_parsing overnormalized htr_guess htr_checked alignment_coverage alignment siglum single_witness low_conf paratext reading_order recall_only same_family_reader reference_checkable decision_unlanded page_join_dup cropped_edge',
-		schema: 'odd odd_constraint odd_constraints odd_elements odd_epidoc odd_missing odd_modules odd_required odd_unchecked odd_unknown odd_values renditions formats formats_dropped msdesc_fields schema missing missing_units status',
+		fidelity: 'hebrew_pointing script_mix greek_sigma lacuna_fit literal_tag ink_lines line_count line_per_column line_measure page_all_gap page_twice recalled words_not_in_witness unsupported_reading missed_variant silent_witness bracket_gap leiden_shorthand bracket_token hyphen_split long_s_left long_s_reg copied_column quote_untraced label_echo stale_part baseline unverifiable unverified align_added align_omitted align_possible invented_parsing overnormalized htr_guess htr_checked alignment_coverage alignment siglum single_witness low_conf paratext reading_order midrash_marks_left htr_unchanged recall_only same_family_reader reference_checkable decision_unlanded page_join_dup cropped_edge',
+		schema: 'odd odd_constraint odd_constraints odd_elements odd_epidoc odd_missing odd_modules odd_required odd_unchecked odd_unknown odd_values renditions formats formats_dropped msdesc_fields catalogue_ktiv_date schema missing missing_units status',
 		structure: 'not_witness_text constitution_shape constitute_unit_missing constitute_lemma constitute_no_reason unmarked_conjecture conjecture_unsigned constitution stemma_nodes review_shape review_stage review_open review_accept_reason review_fixed_unchanged review not_reviewed word_drift markup_lost unmarked_change orig_untraced unexpanded interpreted identical_readings undeclared_witness witness_twice two_lemmas unused_witness witnesses front no_introduction introduction_thin no_bibliography misplaced spec no_edition stray_text bare_text layer_drift stale_layers stale_material stale_brief stale_upstream need_materials not_applicable request',
 		semantic: 'lemma_spelling unlinked_reference unresolvable_reference claim_evidence com_lemma com_no_notes com_target commentary decision_voice hedge language_conflict same_language ref_unchecked model_credit unearned_confidence unsourced unsourced_com'
 	};
@@ -128,6 +128,14 @@
 			var clash = LANGS.filter(function(l) { return new RegExp('\\b' + l + '\\b(?!\\s+(?:roman|italic|type|types|letter|letters|script|hand|numerals?|characters?|alphabet)\\b)').test(said.replace(new RegExp('\\b' + l + '\\s+(?:roman|italic|black-?letter)(?:\\s*/\\s*\\w+)*(?:\\s+types?)?', 'g'), ' ')) && !new RegExp(l, 'i').test(idLang); });
 			if (clash.length) add('warn', 'language_conflict', 'The draft names ' + clash.join(', ') + ', but the identification gives the language as' + idLang + '. Check it against the image, or cite the material it rests on.');
 		}
+		// a KTIV-sourced origDate whose @when disagrees with the catalogue's parenthesised year
+		if (stage === 'catalogue' && blocks.WORK) {
+			var odM = /<origDate\b([^>]*)>([^<]*)<\/origDate>/.exec(blocks.WORK);
+			if (odM && /ktiv/i.test(odM[1])) {
+				var odWhen = (/when="([^"]*)"/.exec(odM[1]) || [])[1] || '', odYear = (/(\d{3,4})/.exec(odM[2]) || [])[1] || '';
+				if (odWhen && odYear && odWhen !== odYear) add('warn', 'catalogue_ktiv_date', 'The drafted origDate @when="' + odWhen + '" disagrees with the KTIV date (' + odM[2].trim() + '): keep the catalogue year in @when, or correct the text and say so in NOTES.');
+			}
+		}
 		// the letters themselves (script.js): look-alikes from another script, Greek Unicode form, sigma forms
 		if (['transcribe', 'reread', 'normalize', 'annotate', 'entities'].indexOf(stage) >= 0 && blocks.WORK) {
 			var mix = E.scriptMix(blocks.WORK);
@@ -143,6 +151,13 @@
 				+ '. Check the vowels against the image.', hp.slice(0, 12).map(function(h) { return { label: h.word, find: h.word }; }));
 			var lt = E.literalTags ? E.literalTags(blocks.WORK) : [];
 			if (lt.length) add('warn', 'literal_tag', 'Conventional tags left literal in the text (' + lt.slice(0, 8).join(', ') + '): a Transkribus/PAGE export that was converted to plain text without its tags becoming TEI. Convert each to its element (<p>, <lb/>…), or remove it.', lt.slice(0, 12).map(function(t) { return { label: t, find: t }; }));
+			var mm = E.midrashMarks ? E.midrashMarks(blocks.WORK) : [];
+			if (mm.length) add('warn', 'midrash_marks_left', 'MiDRASH plain-text marks left literal in the text (' + mm.slice(0, 8).join(', ') + '): convert them to TEI (<add>, <del>, <gap>…) with the MiDRASH crosswalk, or remove them.', mm.slice(0, 12).map(function(t) { return { label: t, find: t }; }));
+			var mr = (project.materials || []).filter(function(m) { return m.machineReading; })[0];
+			if (mr && E.htrUnchangedShare) {
+				var hu = E.htrUnchangedShare(blocks.WORK, mr.machineReading.lines);
+				if (hu && hu.compared >= 10 && hu.share > 0.95) add('info', 'htr_unchanged', Math.round(hu.share * 100) + '% of the compared lines (' + hu.same + ' of ' + hu.compared + ') are word-for-word the machine reading\'s: check that each was read against the image, not carried over unchecked.');
+			}
 			if (stage === 'annotate') {
 				var ls = E.lemmaSpelling(blocks.WORK);
 				if (ls.length) add('info', 'lemma_spelling', ls.length + ' lemma(s) are spelt as another lexicon spells them, not as MorphGNT does: ' + ls.slice(0, 8).map(function(x) { return x.lemma + ' → ' + x.canon.join(' / '); }).join('; ')

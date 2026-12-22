@@ -322,5 +322,24 @@
 
 	E.normalizeClean = normalizeClean;
 	E.hebrewMarkOrder = hebrewMarkOrder;
-	E.scriptMix = scriptMix; E.foldLookalikes = foldLookalikes; E.greekUnicode = greekUnicode; E.greekSigma = greekSigma; E.measuredLines = measuredLines; E.lacunaFit = lacunaFit; E.literalTags = literalTags;
+	// raw MiDRASH plain-text marks (conventions, Zenodo 17931140) still literal in TEI text after an import
+	function midrashMarks(xml) {
+		var seen = {}, out = [], m, text = plainText(xml);
+		var re = /⟦[^⟧]*⟧|⟧|~+|☒|\((?:[^\s()]{1,3})\)/g;
+		while ((m = re.exec(text))) if (!seen[m[0]]) { seen[m[0]] = 1; out.push(m[0]); }
+		return out;
+	}
+
+	// how much of a draft is still exactly the machine reading it was given, line by line
+	function htrUnchangedShare(work, machineLines) {
+		if (!machineLines || !machineLines.length) return null;
+		var segs = String(work || '').split(/<lb\b[^>]*>/).slice(1);
+		if (!segs.length) return null;
+		var plain = function(s) { return plainText(s).replace(/\s+/g, ' ').trim(); };
+		var n = Math.min(segs.length, machineLines.length), same = 0;
+		for (var i = 0; i < n; i++) if (plain(segs[i]) === plain(String(machineLines[i]))) same++;
+		return { same: same, compared: n, share: n ? same / n : 0 };
+	}
+
+	E.scriptMix = scriptMix; E.foldLookalikes = foldLookalikes; E.greekUnicode = greekUnicode; E.greekSigma = greekSigma; E.measuredLines = measuredLines; E.lacunaFit = lacunaFit; E.literalTags = literalTags; E.midrashMarks = midrashMarks; E.htrUnchangedShare = htrUnchangedShare;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));
