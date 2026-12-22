@@ -90,6 +90,14 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
       fetch a passage by reference from a DTS 1.0 server (TEI to stdout, or --out FILE)
   msdesc DIR --file FILE.tei.xml [--label L] [--provenance P]
       add every <msDesc> record in a TEI file (Digital Bodleian, Beta maṣāḥǝft, vHMML …) as a text material
+  midrash DIR index --from <dir|url>
+      cache the MiDRASH viewer's static JSON (library, works, refs) in DIR (Gate 0: keep local)
+  midrash DIR works --query TITLE [--cache DIR] [--add SHELF,…]
+      find a work's known copies in the cached MiDRASH indexes as a Plan material; --add makes ticked copies witness materials
+  midrash DIR page SHELF FOLIO [--file saved.json] [--api]
+      a MiDRASH machine reading as a TEI page material (network only with --api, after Gate 0)
+  midrash DIR geniza --file DUMP.txt --id NLI99
+      one Geniza fragment from the MiDRASH dump as a TEI page material
   rules DIR                                each element the approved edition uses and how it is displayed
   models DIR [--preset economy|balanced|best] [--write] [--check]
       show stage -> class -> tier -> model -> family with bench cost estimates; --write stores a preset in project.tiers; --check flags vision/effort problems

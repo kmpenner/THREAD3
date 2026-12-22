@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "shelfmark": "Vat.ebr.111",
+  "ktiv": {
+    "system_number": "990001981110205171",
+    "url": "https://www.nli.org.il/en/manuscripts/NNL_ALEPH990001981110205171/NLI",
+    "metadata": [
+      { "label": "Language codes", "value": "heb" },
+      { "label": "Title", "value": "תלמוד בבלי סדר נשים (יבמות, קדושין, נדה)." },
+      { "label": "Place / date", "value": "קמ\"א (1381)." },
+      { "label": "Physical description", "value": "[181] דף ([II], 1-14, 16-59, 106-177, 179-211, 211A, 223ב, דף II הוא דף מגן)." },
+      { "label": "Material", "value": "בשתי עמודות. דפים 123ב, 176ב-180א, 215א-223א בעמודה אחת." },
+      { "label": "Notes", "value": "כולל מסכת יבמות (1ב-123ב), קידושין (124א-180א) ומסכת נדה מסדר טהרות (181א-223א)." },
+      { "label": "Provenance", "value": "בדף 1א: \"של ר' אלעזר בר' יונה והשאיל להרב גמ' מנידה ונזיר וסיפרי ולהר' פתחי' השאיל מ' נידה\"" },
+      { "label": "Bibliography", "value": "Cassuto, Codices Vaticani Hebraici (codices 1-115), Citta del Vaticano, 1956." }
+    ]
+  }
+}

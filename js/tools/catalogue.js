@@ -41,7 +41,14 @@
 			var found = idnos.some(function(n) { var k = shelfKey(n); return k && hay.some(function(h) { return h.text.indexOf(k) >= 0; }); });
 			shelf = { idno: idnos[0], found: found, manifests: manifests.map(function(mf) { return mf.id + ' “' + mf.label + '”'; }) };
 		}
-		return { missing: missing, badRefs: badRefs, shelf: shelf };
+		// a KTIV-sourced origDate: the Gregorian year in parentheses is the catalogue's date;
+		// @when must agree with it (catalogue_ktiv_date)
+		var ktivDate = null, od = /<origDate\b([^>]*)>([^<]*)<\/origDate>/.exec(work);
+		if (od && /ktiv/i.test(od[1])) {
+			var when = (/when="([^"]*)"/.exec(od[1]) || [])[1] || '', textYear = (/(\d{3,4})/.exec(od[2]) || [])[1] || '';
+			if (when || textYear) ktivDate = { when: when, textYear: textYear, mismatch: !!(when && textYear && when !== textYear) };
+		}
+		return { missing: missing, badRefs: badRefs, shelf: shelf, ktivDate: ktivDate };
 	}
 
 	/* ==== parallels: text reuse (12.2) ==================================== */

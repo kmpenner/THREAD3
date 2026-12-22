@@ -64,6 +64,7 @@
 			added: new Date().toISOString()
 		};
 		if (mat.foundBy) m.foundBy = mat.foundBy;
+		if (mat.machineReading) m.machineReading = mat.machineReading;   // { model, lines: [plain lines], pageId? } from a MiDRASH/HTR import
 		if (mat.manifest) m.manifest = mat.manifest;
 		if (mat.sameSheetAs) m.sameSheetAs = mat.sameSheetAs;   // another image of that material's sheet: not drafted as a page of its own   // { url, label, metadata: [{label, value}] } from a IIIF manifest
 		project.materials.push(m);
@@ -144,6 +145,7 @@
 			var m = project.materials.filter(function(x) { return x.id === ref.id; })[0];
 			if (!m) return;
 			var head = '--- Material ' + m.id + ': ' + (m.label || m.kind) + (m.provenance ? ' (source: ' + m.provenance + ')' : '') + ' ---';
+			if (m.machineReading) head += '\n# Machine reading (MiDRASH, ' + (m.machineReading.model || 'HTR') + ')\nCorrect it line by line against the image; do not retype the page from scratch, and keep each line\'s facs. A line unchanged from the machine reading is still your responsibility: settle it against the image before you keep it.';
 			parts.push({ type: 'text', text: head + manifestText(m) + (m.text ? '\n' + m.text : '') + (m.images && m.images.length ? sameSheetText(project, m) + '\nThese images are the best the editor has, at the size the source supplies. Do not request higher resolution or enlarged crops; where the writing cannot be read, say so with the markup the schema allows.' : '') });
 			(m.images || []).forEach(function(im) {
 				if (ref.files && ref.files.indexOf(im.name) < 0) return;
