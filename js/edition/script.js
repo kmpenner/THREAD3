@@ -262,6 +262,19 @@
 		['\uFB00', 'ff'], ['\uFB01', 'fi'], ['\uFB02', 'fl'],
 		['\uFB03', 'ffi'], ['\uFB04', 'ffl'], ['\uFB05', 'st'], ['\uFB06', 'st']
 	];
+	// NFC sorts Hebrew dagesh, shin/sin dot and rafe behind the vowels, an order fonts and
+	// diffs handle badly. Put them back against the letter: shin dot, sin dot, dagesh, rafe
+	// (the order of B. Denckla's give_std_mark_order, MAM-basics).
+	var HEB_FIRST = '\u05C1\u05C2\u05BC\u05BF';
+	function hebrewMarkOrder(s) {
+		return s.replace(/([\u05D0-\u05EA\uFB1D-\uFB4F])([\u0591-\u05C7]{2,})/g, function(m, base, marks) {
+			var arr = Array.from(marks), first = [], rest = [];
+			arr.forEach(function(c) { (HEB_FIRST.indexOf(c) >= 0 ? first : rest).push(c); });
+			first.sort(function(a, b) { return HEB_FIRST.indexOf(a) - HEB_FIRST.indexOf(b); });
+			return base + first.join('') + rest.join('');
+		});
+	}
+
 	function normalizeClean(xml, opts) {
 		opts = opts || {};
 		var counts = {};
@@ -300,7 +313,7 @@
 				s = s.replace(/([^\s\u00A0])[ \t]+([.,;:!?])(?=\s|$)/g, function(m, a, p) { np++; return a + p; });
 				rec('punct_space', ' <punct>', '<punct>', np);
 			}
-			var nfc = s.normalize('NFC');
+			var nfc = hebrewMarkOrder(s.normalize('NFC'));
 			if (nfc !== s) { rec('nfc', 'NFD', 'NFC', 1); s = nfc; }
 			return s;
 		}).join('');
@@ -308,6 +321,7 @@
 	}
 
 	E.normalizeClean = normalizeClean;
+	E.hebrewMarkOrder = hebrewMarkOrder;
 	// raw MiDRASH plain-text marks (conventions, Zenodo 17931140) still literal in TEI text after an import
 	function midrashMarks(xml) {
 		var seen = {}, out = [], m, text = plainText(xml);
