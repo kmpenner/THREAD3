@@ -106,3 +106,18 @@ describe('Exscriptor lesson #9: page-join duplicates and cropped-edge fragments'
 		assert.strictEqual(hits[0].line, '3');
 	});
 });
+
+describe('Hebrew mark order after NFC', () => {
+	it('keeps shin dot and dagesh against the letter', () => {
+		// shin + patah + dagesh + shin dot (NFC order) -> shin + shin dot + dagesh + patah
+		const nfcOrder = '\u05E9\u05B7\u05BC\u05C1';
+		assert.strictEqual(nfcOrder.normalize('NFC'), nfcOrder);
+		assert.strictEqual(T3ED.hebrewMarkOrder(nfcOrder), '\u05E9\u05C1\u05BC\u05B7');
+		const res = T3ED.normalizeClean('<ab>\u05E9\u05C1\u05BC\u05B7\u05DE</ab>');
+		assert.strictEqual(res.xml, '<ab>\u05E9\u05C1\u05BC\u05B7\u05DE</ab>');
+		assert.ok(!res.changes.some(c => c.rule === 'nfc'));
+	});
+	it('leaves Greek NFC untouched', () => {
+		assert.strictEqual(T3ED.normalizeClean('<ab>\u03B1\u0301</ab>').xml, '<ab>\u03AC</ab>');
+	});
+});

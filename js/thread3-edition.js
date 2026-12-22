@@ -231,6 +231,7 @@ var T3ED = (function(E) {
 		scriptMix: E.scriptMix,
 		foldLookalikes: E.foldLookalikes,
 		normalizeClean: E.normalizeClean,
+		hebrewMarkOrder: E.hebrewMarkOrder,
 		greekUnicode: E.greekUnicode,
 		greekSigma: E.greekSigma,
 		hebrewPointing: E.hebrewPointing,
