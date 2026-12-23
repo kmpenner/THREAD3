@@ -412,6 +412,28 @@ A passage is marked as a whole: a manuscript line that ends one verse and begins
 
 In `edition.xml` your systems are `<milestone>` elements whose `ed` names the system, each declared in a `<refsDecl>`, so they need a schema that allows `<milestone>`. The website also carries `references.tsv`, a table of every passage under every system, and a citation tree for each system in its DTS files (`dts/`).
 
+### Notes readers keep
+
+Readers of a published edition can write their own notes on it. This needs no setting, server or account, and it works in the web page and the website.
+
+**To write a note,** select words in the text, transcription or translation and click **Add a note**. For a note on a whole passage, open **My notes** in the toolbar and choose **Add a note** there. The words are highlighted and the passage shows a button that opens its notes.
+
+**Notes are private.** They are kept in the reader's browser, on that device, and THREAD3 sends them nowhere. Readers should know that:
+
+- Clearing the browser's data deletes them. **Download my notes** saves a copy, and **Open a notes file** brings it back, on this or another device.
+- Anyone who uses the same browser profile can read them. So can other pages at the same web address: all the sites under one `name.github.io` share it.
+- They belong to the page's address. If the edition moves, download the notes first and open the file at the new address.
+
+**To share one note,** choose **Share…** beside it. The reader can change the text first, and then has three choices:
+
+- **To the editor, on GitHub** opens a filled-in issue, which the reader submits. It appears if you [invite suggestions](#suggestions-from-readers), and **Check for suggestions** lists it as information you can add to the materials.
+- **On Hypothes.is** copies the note and opens the page in Hypothes.is, where the reader selects the words, pastes the note and chooses who may see it. The page must be on the public web.
+- **Copy the text** puts it on the clipboard.
+
+**When you publish a new version** at the same address, each note finds its words again. If they have changed, the note stays with its passage and says so. If the passage is gone, the note stays in the list.
+
+A downloaded notes file is W3C Web Annotation JSON. If a reader sends you one, you can import it into Commentary.
+
 ### Several works as one corpus
 
 A project holds one edition. The corpus page brings several together. Choose **Corpus: several works…** in the project list, or **Open the corpus page** on the start screen.

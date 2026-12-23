@@ -5,6 +5,7 @@
 	The code lives in js/publish/:
 	  core.js   XML/DOM helpers, verse/apparatus/commentary extractors, ODD renditions
 	  references.js reference systems: chapter and verse beside page and line, find and cite by either
+	  notes.js  a reader's own notes: kept in the browser, shared one at a time
 	  html.js   self-contained reading edition HTML, IIIF line links, interlinear & word popup
 	  report.js project provenance report (HTML and CSV)
 	  word.js   Word (.doc HTML), LaTeX (.tex), and OOXML (.docx) with dynamic font & RTL
@@ -18,7 +19,7 @@
 	A page loads the parts first, then this file; under node, requiring this file loads them.
 */
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'suggest.js', 'apparatus-pick.js', 'interlinear.js', 'references.js', 'html.js', 'report.js', 'word.js', 'site.js', 'site-pages.js', 'site-search.js', 'site-cts.js', 'site-api.js', 'corpus.js', 'pdf.js'].forEach(function(f) { require('./publish/' + f); });
+	['core.js', 'suggest.js', 'apparatus-pick.js', 'interlinear.js', 'references.js', 'notes.js', 'html.js', 'report.js', 'word.js', 'site.js', 'site-pages.js', 'site-search.js', 'site-cts.js', 'site-api.js', 'corpus.js', 'pdf.js'].forEach(function(f) { require('./publish/' + f); });
 var T3PUB = (function(P) {
 	return {
 		// core.js
@@ -53,6 +54,10 @@ var T3PUB = (function(P) {
 		refSpan: P.refSpan,
 		referencesTSV: P.referencesTSV,
 		citationTree: P.citationTree,
+		// notes.js
+		notesScript: P.notesScript,
+		notesPage: P.notesPage,
+		notesFrom: P.notesFrom,
 		// html.js
 		html: P.html,
 		imagesOf: P.imagesOf,

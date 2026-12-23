@@ -334,6 +334,12 @@ Key entry points by concern:
   the indexes a typed reference means, `refSpan(refs)` shortens a run (`175.1–4`),
   `referencesTSV(schemes)` writes the table, and `citationTree(scheme, first)` returns a DTS
   `{ tree, members }`. A page opens at a passage from `#ref=ID:reference`, as in `#ref=lines:175.5`.
+- **Reader notes:** `notesScript(repo, title)` returns the script that lets readers keep notes in
+  their browser's `localStorage`, under `t3-notes:` and the page's path; `html()` includes it except
+  in print, with `repo` from `suggestTo`. `notesPage(notes, source, title)` returns the
+  file a reader downloads, a W3C Web Annotation `AnnotationPage` with a `TextQuoteSelector` and a
+  `FragmentSelector` for each note, and `notesFrom(json)` reads it back, leaving out anything
+  incomplete. A note is `{ id, row, layer, place, quote, prefix, suffix, text, made, changed, shared? }`.
 - **DTS files:** `dtsFiles(reading, opts)` writes a static snapshot in the shapes of DTS 1.0, with
   one citation tree for each reference system: `navigation.json` for the default tree and
   `navigation.ID.json` for each other. It answers no queries: a request for one passage, or for
@@ -381,7 +387,7 @@ Appendix B lists all 110 exports.
   `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
   `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
 
-Appendix C lists all 80 exports.
+Appendix C lists all 83 exports.
 
 ### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
 
@@ -651,7 +657,7 @@ parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareRea
 voteCorrections, wordZoneId,
 independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
 
-## Appendix C. `T3PUB` exports in full (80)
+## Appendix C. `T3PUB` exports in full (83)
 
 From `js/thread3-publish.js` (parts in `js/publish/`).
 
@@ -663,5 +669,5 @@ hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, read
 madePage, namesPage, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
 teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,
 slotStore, versionsPage, lexiconPage, insightsPage, reviewQueuePage, searchablePDF, suggestScript,
-readSchemes, refFind, refSpan, referencesTSV, citationTree,
+readSchemes, refFind, refSpan, referencesTSV, citationTree, notesScript, notesPage, notesFrom,
 indexLocorum, indexVerborum, indexesPage, corpusFiles

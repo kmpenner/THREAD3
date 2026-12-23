@@ -491,7 +491,7 @@
 			+ cite.block
 			+ '<footer>' + (st.license ? esc(st.license) + '. ' : '') + 'Generated from the TEI edition by THREAD3' + (opts.date ? ' on ' + esc(opts.date) : '') + '. Readings in square brackets are supplied; […] marks a gap.</footer>\n'
 			+ (hasWords ? '<script>' + SCRIPT + '</script>\n' : '')
-			+ '<script>' + viewerJS + '</script>\n' + (print ? '' : P.refsScript(P.refSchemes(root, text1C.map(function(v) { return { n: v.n, ids: [v.id].concat(v.ids || []), row: v.n ? 'v' + v.n : v.id }; }), normDiv, diplDivRaw), title) + (appHTML ? P.apparatusScript(root, div('apparatus')) : '') + P.suggestScript(opts.suggestTo || (opts.project && opts.project.suggestTo), title)) + cite.script
+			+ '<script>' + viewerJS + '</script>\n' + (print ? '' : P.refsScript(P.refSchemes(root, text1C.map(function(v) { return { n: v.n, ids: [v.id].concat(v.ids || []), row: v.n ? 'v' + v.n : v.id }; }), normDiv, diplDivRaw), title) + (appHTML ? P.apparatusScript(root, div('apparatus')) : '') + P.suggestScript(opts.suggestTo || (opts.project && opts.project.suggestTo), title) + P.notesScript(opts.suggestTo || (opts.project && opts.project.suggestTo), title)) + cite.script
 			+ '</body></html>\n';
 	}
 

@@ -41,6 +41,7 @@ Word, LaTeX or PDF (through the browser's print dialog). The web page has
 [interlinear and reverse interlinear views](MANUAL.md#interlinear-and-reverse-interlinear), and its readers
 can [choose the witnesses and base text of its apparatus](MANUAL.md#readers-choose-the-apparatus) and find, cite and
 link a passage under [several reference systems](MANUAL.md#several-reference-systems), such as chapter and verse or page and line.
+Readers can also [keep private notes on it and share the ones they choose](MANUAL.md#notes-readers-keep).
 
 ## Not yet available
 
