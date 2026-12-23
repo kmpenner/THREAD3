@@ -1,15 +1,17 @@
 # THREAD3: an overview for reviewers and new users
 
-This page says what THREAD3 is for, what it does not do, how it handles data and
+This page says what THREAD3 is for, what is not yet available, how it handles data and
 AI-drafted text, and how to try it in a short session. The [User Manual](MANUAL.md)
 has the detail.
+
+THREAD3 is a free, open platform for making digital editions of ancient texts, from cataloguing and images through transcription, collation, linguistic annotation and translation to publication. Automated drafting and human curation work together at every phase, a project uses only the phases it needs, and each phase's output is reusable TEI data.
 
 ## At a glance
 
 | | |
 | --- | --- |
 | **Purpose** | Making a TEI P5 edition of one section of one written witness (manuscript, papyrus, inscription or print), from identifying the witness to publishing the edition |
-| **Intended users** | Scholarly editors working alone or passing files to a colleague; teachers and students of editing |
+| **Intended users** | Scholarly editors, alone or sharing a project through GitHub; teachers and students of editing |
 | **Author** | Ken M. Penner |
 | **Version** | 0.2.0, 21 December 2026, the first public release ([changelog](../CHANGELOG.md)) |
 | **Stage** | Early. The features described here work, but interfaces and file details may still change |
@@ -37,9 +39,11 @@ an edition does not need can be switched off. The manual lists
 The result can be downloaded as TEI XML, a web page, a complete static website,
 Word, LaTeX or PDF (through the browser's print dialog).
 
-## What it does not do
+## Not yet available
 
-- **It is not a shared online workspace.** There are no user accounts, roles or simultaneous editing. Colleagues exchange project or phase files and merge them.
+The platform is still being built. These parts of its design are missing or incomplete:
+
+- **Roles and simultaneous editing.** Editors share a project through a GitHub repository, taking turns and reviewing each other's phases ([how](MANUAL.md#working-together-through-github)). THREAD3 itself has no user accounts or assigned roles, and two people cannot type in one text at once.
 - **It does not manage a corpus.** A project covers one section of one main witness, with comparison witnesses for collation. There is no search across projects, and no support for several parallel reference systems for one text.
 - **It has no OCR or handwriting recognition engine.** A vision-capable language model can draft a transcription, or output from Transkribus, eScriptorium, Kraken or Tesseract can be imported.
 - **It does not establish a critical text automatically.** Constitute proposes readings with reasons, and the editor decides.
@@ -85,9 +89,11 @@ See [Witnesses and Interoperability](MANUAL.md#6-witnesses-and-interoperability)
 ## Sustainability
 
 A published edition is a set of static files that does not depend on THREAD3 or
-on a language model. The workbench is static too: anyone can
+on a language model. The platform is static too: anyone can
 [run a copy](../README.md#running-it) from the repository. It is maintained by one
 person, and no long-term support is promised.
+
+THREAD3 is supported by the Social Sciences and Humanities Research Council of Canada through Insight Development Grant 430-2026-01662.
 
 ## Trying it in a short session
 

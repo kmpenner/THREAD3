@@ -1,10 +1,14 @@
 # THREAD3
 
-A workbench for making TEI editions of manuscripts and other written witnesses, inspired by VMR CRE (the Virtual Manuscript Room collaborative research environment). It is a static, server-free site (IndexedDB storage, GitHub Pages hosting) built around a **guided edition** in which human and language model share the work.
+THREAD3 is a free, open platform for making digital editions of ancient texts, from cataloguing and images through transcription, collation, linguistic annotation and translation to publication. Automated drafting and human curation work together at every phase, a project uses only the phases it needs, and each phase's output is reusable TEI data.
+
+It runs in the browser as a static, server-free site (IndexedDB storage, GitHub Pages hosting), built around a **guided edition** in which human and language model share the work. Editors share a project through a GitHub repository. It was inspired by VMR CRE (the Virtual Manuscript Room collaborative research environment).
 
 Use it at <https://kmpenner.github.io/THREAD3/>. New here, or reviewing it? Start with the [overview](docs/OVERVIEW.md): purpose, limits, data handling and how to try it. The [User Manual](docs/MANUAL.md) explains how to make an edition.
 
 For the projects, standards, data and people THREAD3 has drawn on — from its NTVMR/VMR starting point onward — see [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+
+THREAD3 is supported by the Social Sciences and Humanities Research Council of Canada through Insight Development Grant 430-2026-01662.
 
 ## Guided edition: human and LLM, phase by phase
 

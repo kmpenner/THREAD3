@@ -137,7 +137,7 @@ var T3 = (function() {
 		bar.innerHTML =
 			'<a class="t3-brand" href="' + root + 'modules/edition/index.html">' + LOGO
 				+ '<span>THREAD<span style="color:var(--t3-accent)">3</span></span>'
-				+ '<small>manuscript workbench</small></a>'
+				+ '<small>digital editions platform</small></a>'
 			+ '<nav class="t3-nav" aria-label="Modules">' + nav + '</nav>'
 			+ '<div class="t3-tools">'
 				+ '<span class="t3-pill empty" id="t3-count"><i></i><span>…</span></span>'

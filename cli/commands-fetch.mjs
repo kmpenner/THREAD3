@@ -254,7 +254,7 @@ export const fetchCommands = {
 	// Origin header is ever spoofed; fetches send an honest THREAD3 User-Agent.
 	async midrash(dir, o) {
 		if (typeof T3TOOLS === 'undefined' || !T3TOOLS.midrashWorks) for (const f of scripts(['thread3-tools'])) vm.runInThisContext(fs.readFileSync(f, 'utf8'), { filename: f });
-		const UA = { 'User-Agent': 'THREAD3 (scholarly edition workbench)' };
+		const UA = { 'User-Agent': 'THREAD3 (digital editions platform)' };
 		const sub = o._[0];
 		if (sub === 'index') {
 			const from = o.from || (T3TOOLS.MIDRASH_VIEWER + '/data');

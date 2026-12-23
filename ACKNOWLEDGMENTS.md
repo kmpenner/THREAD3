@@ -8,6 +8,8 @@ THREAD3 met them. Where a debt is specific (a vendored library, a ported
 table, a check), the code and the documents named below say so at the point
 of use; this page is the map, not the ledger.
 
+THREAD3 is supported by the Social Sciences and Humanities Research Council of Canada through Insight Development Grant 430-2026-01662.
+
 ## The beginning: NTVMR and VMR CRE
 
 THREAD3 started as a single-user, server-free rewrite of **NTVMR** (the New

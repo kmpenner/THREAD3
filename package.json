@@ -3,7 +3,7 @@
 	"version": "0.2.0",
 	"private": true,
 	"license": "MIT",
-	"description": "Manuscript workbench inspired by VMR CRE: guided human/LLM scholarly editing, transcription and collation",
+	"description": "Open platform for digital editions of ancient texts: guided human/LLM scholarly editing, from cataloguing to publication",
 	"scripts": {
 		"test": "node --test 'test/*.test.mjs'",
 		"serve": "python3 -m http.server 8000",
