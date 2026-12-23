@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
 	scripts/build-sw.mjs - generate a hash-versioned Service Worker (sw.js)
-	for offline-first THREAD3 PWA use (inspired by proclus381/folio).
+	for offline use of THREAD3 (inspired by proclus381/folio).
 */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -9,7 +9,9 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
-const ROOTS = ['index.html', 'manifest.webmanifest', 'favicon.svg', 'css', 'js', 'modules/edition'];
+const ROOTS = ['index.html', 'manifest.webmanifest', 'favicon.svg', 'css', 'js', 'modules/edition',
+	// what the edition page reads as it starts, so that one visit is enough
+	'data/skill/SKILL.md', 'data/sigla.json', 'data/schema/tei-spec.js', 'data/schema/tei_all.rng', 'data/sample/marchalianus-p175.json'];
 const SKIP_RE = /(?:^|\/)(?:tesseract|node_modules|\.git|test)(?:\/|$)|\.map$/i;
 
 function walk(rel) {
@@ -44,7 +46,7 @@ const CACHE = 'thread3-' + VERSION;
 const FILES = ${JSON.stringify(files)};
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -56,19 +58,17 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const req = e.request, here = self.location.origin + '/';
+  if (req.method !== 'GET' || !req.url.startsWith(here)) return;
+  // the network first, so that a new version is seen at once; the saved copy only when there is no network
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        if (res.ok && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      }).catch(() => (req.mode === 'navigate' ? caches.match('./') : Response.error()));
-    })
+    fetch(req).then((res) => {
+      if (res.status === 200 && res.type === 'basic') {
+        const copy = res.clone();
+        e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}));
+      }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./') : Response.error())))
   );
 });
 `;

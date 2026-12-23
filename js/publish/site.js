@@ -165,7 +165,7 @@
 		});
 		files.push({ name: 'llms.txt', data: P.llmsTxt(xml, Object.assign({}, opts, { reading: reading }), files) });
 		files.push({ name: 'credit.json', data: JSON.stringify(creditRecord(xml, opts), null, 2) });
-		files.push({ name: 'index.md', data: editionMarkdown(xml, opts) });
+		files.push({ name: 'index.md', data: editionMarkdown(xml, Object.assign({}, opts, { reading: reading })) });
 		files.push({ name: 'ro-crate-metadata.json', data: roCrate(files, xml, opts) });
 		files.push({ name: 'README.txt', data: (st.title || 'Edition') + '\n\nA static website made by THREAD3. Upload this folder to any web host; index.html is the reading edition, edition.xml its TEI source'
 			+ (search ? ', search.html a search of the text, translation, marginal notes and lemmas that needs no server' : '')
@@ -234,17 +234,17 @@
 		of a published THREAD3 edition, so assistants and scripts can cite and read
 		the edition without HTML scraping.
 	*/
+	// it says only what the edition says: no licence, editor or review is supplied for one that states none
+	var QUALITY = { unreviewed: 'unreviewed-machine-draft', 'partly reviewed': 'partly-reviewed', approved: 'curator-approved', unknown: 'not-recorded' };
 	function creditRecord(xml, opts) {
 		opts = opts || {};
-		var st = settingsOf(opts);
-		var unreviewed = /<revisionDesc\b[^>]*status="unreviewed"/.test(String(xml || ''));
+		var st = settingsOf(opts), rev = P.reviewOf(xml);
 		var title = st.title || opts.title || 'Digital Edition';
-		var editor = st.editor || opts.editor || 'THREAD3';
-		var license = st.license || opts.license || 'CC BY 4.0';
-		var licenseUrl = st.licenseUrl || (/CC BY 4\.0/i.test(license) ? 'https://creativecommons.org/licenses/by/4.0/' : '');
+		var editor = P.editorsOf(String(xml || ''), { editor: st.editor || opts.editor }).join('; ');
+		var license = st.license || opts.license || '';
+		var licenseUrl = st.licenseUrl || (/^\s*CC BY 4\.0/i.test(license) ? 'https://creativecommons.org/licenses/by/4.0/' : '');
 		var source = st.source || opts.source || 'edition.xml';
-		var changes = opts.changes || 'Encoded in TEI P5 via THREAD3 guided workflow (diplomatic transcription, normalization, annotation, and publication).';
-		var quality = unreviewed ? 'unreviewed-machine-draft' : 'curator-approved';
+		var changes = opts.changes || 'Encoded in TEI P5 with THREAD3.';
 		return {
 			edition: title,
 			editor: editor,
@@ -252,26 +252,25 @@
 			license: license,
 			licenseUrl: licenseUrl,
 			changes: changes,
-			quality: quality,
-			text: title + ' (' + editor + '). Source: ' + source + '. ' + changes + ' Licence: ' + license + '.'
+			quality: QUALITY[rev.status],
+			review: rev.parts,
+			text: title + (editor ? ' (' + editor + ')' : '') + '. Source: ' + source + '. ' + changes + ' Licence: ' + (license || 'none stated') + '.' + (rev.head ? ' ' + rev.head + ' ' + rev.say : '')
 		};
 	}
 
+	// the reading text and translation of each passage, as the web page has them; opts.reading is that page, when it is made
 	function editionMarkdown(xml, opts) {
 		opts = opts || {};
-		var cr = creditRecord(xml, opts);
-		var lines = ['# ' + cr.edition, '', '> ' + cr.text, ''];
-		var clean = function(s) { return String(s || '').replace(/<note\b[\s\S]*?<\/note>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); };
-		var units = [];
-		String(xml || '').replace(/<ab\b([^>]*)>([\s\S]*?)<\/ab>/g, function(m, a, inner) {
-			var n = (/\bn="([^"]+)"/.exec(a) || [])[1] || '';
-			var t = clean(inner);
-			if (t) units.push((n ? '**' + n + '** ' : '') + t);
-			return m;
+		var cr = creditRecord(xml, opts), md = function(s) { return String(s).replace(/([\\`*_[\]<>])/g, '\\$1'); };
+		var lines = ['# ' + md(cr.edition), '', '> ' + md(cr.text), ''];
+		var units = P.searchIndex(opts.reading || html(xml, opts));
+		// a file whose text is in no edition div has no rows on the page
+		if (!units.length) (String(xml || '').match(/<ab\b[^>]*>[\s\S]*?<\/ab>/g) || []).forEach(function(a) { units.push({ n: (/\sn="([^"]*)"/.exec(a) || [])[1] || '', id: '', text: P.plain(a) }); });
+		units.forEach(function(u) {
+			lines.push((u.n || u.id ? '**' + md(u.n || u.id) + '** ' : '') + md(u.text), '');
+			if (u.trans) lines.push('> ' + md(u.trans), '');
 		});
-		if (units.length) lines.push(units.join('\n\n'));
-		else lines.push(clean(xml));
-		lines.push('', '---', 'Quality: `' + cr.quality + '` | Licence: ' + cr.license + (cr.licenseUrl ? ' (' + cr.licenseUrl + ')' : ''));
+		lines.push('---', 'Quality: `' + cr.quality + '` | Licence: ' + md(cr.license || 'none stated') + (cr.licenseUrl ? ' (' + cr.licenseUrl + ')' : ''));
 		return lines.join('\n') + '\n';
 	}
 

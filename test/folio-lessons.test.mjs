@@ -18,7 +18,11 @@ describe('Folio lesson #1: generated offline PWA service worker', () => {
 		assert.ok(res.files.includes('manifest.webmanifest'));
 		assert.ok(res.files.includes('modules/edition/js/loupe.js'));
 		assert.ok(res.files.includes('modules/edition/js/finder.js'));
-		assert.ok(fs.existsSync('sw.js'));
+		for (const f of ['data/skill/SKILL.md', 'data/sigla.json', 'data/schema/tei-spec.js']) assert.ok(res.files.includes(f), f);
+		// one missing file and the whole saved copy fails, so the list must be the present one
+		const sw = fs.readFileSync('sw.js', 'utf8');
+		assert.deepStrictEqual(JSON.parse(/const FILES = (\[.*\]);/.exec(sw)[1]), res.files, 'run: node scripts/build-sw.mjs');
+		assert.strictEqual(sw.replace(/VERSION = '\w+'/, ''), res.code.replace(/VERSION = '\w+'/, ''));
 	});
 });
 
