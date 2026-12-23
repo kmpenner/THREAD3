@@ -430,7 +430,8 @@
 	function checksKey(project, stage, cyc) {
 		var i = STAGES.indexOf(stage), t = CHECKS_VERSION + '|' + JSON.stringify(cyc.curated || {}) + '|'
 			+ STAGES.slice(0, i).map(function(s) { return stampOf(project.phases[s]) || '-'; }).join(',') + '|'
-			+ (project.materials || []).map(function(m) { return m.id; }).join(',');
+			+ (project.materials || []).map(function(m) { return m.id; }).join(',')
+			+ (stage === 'annotate' && project.senseList ? '|' + JSON.stringify(project.senseList) : ''); // the senses check reads the list
 		var h = 5381;
 		for (var k = 0; k < t.length; k++) h = (h * 33 + t.charCodeAt(k)) >>> 0;
 		return h.toString(36) + ':' + t.length;

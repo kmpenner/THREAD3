@@ -103,6 +103,11 @@ test('a redraft keeps the senses of unchanged words, and a changed list is repor
 	T3ED.setSenses(p, x);
 	assert.match(T3ED.check(p, 'annotate', p.phases.annotate.approved).find(c => c.code === "sense_orphan").msg, /not in the project’s list of senses: 20\.1/);
 	assert.doesNotMatch(T3ED.publication(p).xml, /sem-20/);
+	// the saved check result follows the list, not only the tags
+	const cyc = { curated: { ...p.phases.annotate.approved } }, codes = () => T3ED.freshChecks(p, 'annotate', cyc).map(c => c.code).filter(c => /^sense/.test(c));
+	assert.deepEqual(codes(), ['sense_orphan']);
+	p.senseList.entries = T3ED.senseList(LIST).entries;
+	assert.deepEqual(codes(), ['sense_count']);
 	T3ED.reopen(p, 'annotate');
 	const c = T3ED.startCycle(p, 'annotate', '');
 	T3ED.receiveDraft(p, 'annotate', c, '=== WORK ===\n' + work.replace(new RegExp(`(xml:id="${us[0].words[0].id}"[^>]*>)`), '$1Χ') + '\n\n=== STATUS ===\ndone', {});
