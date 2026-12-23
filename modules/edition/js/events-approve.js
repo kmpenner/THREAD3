@@ -73,12 +73,17 @@ $(document).on('click', '#reapproveAll', function() {
 		try { T3ED.reapprove(P, left[i]); done.push(info(left[i]).label); }
 		catch (e) { save(); render(); T3.toast((done.length ? 'Re-approved ' + done.join(', ') + '. ' : '') + info(left[i]).label + ' not re-approved: ' + e.message, 7000); location.hash = left[i]; return; }
 	}
-	save(); render(); T3.toast('Re-approved ' + (done.join(', ') || 'nothing') + ' as they stand.', 5000);
+	save(); render(); T3.toast('Re-approved ' + (done.join(', ') || 'nothing') + ' as they stand.' + (T3ED.isUnreviewed(P) ? ' Machine-approved phases still need an editor to read them.' : ''), 5000);
 });
 $(document).on('click', '#reapprove', function() {
-	var s = view;
-	try { var next = T3ED.reapprove(P, s); save(); goNext(s, next, info(s).label + ' re-approved as it stands.'); }
-	catch (e) { T3.toast(e.message, 5000); }
+	var s = view, $b = $(this), label = $b.text();
+	// as with Approve, the validator runs first; the editor has this one phase open, so it counts as reviewed
+	$b.prop('disabled', true).text('Checking…');
+	validatePhase(s).catch(function() { return null; }).then(function() {
+		$b.prop('disabled', false).text(label);
+		try { var next = T3ED.reapprove(P, s, { reviewed: true }); save(); goNext(s, next, info(s).label + ' approved as it stands.'); }
+		catch (e) { T3.toast(e.message, 5000); }
+	});
 });
 
 $(document).on('click', '#skipPhase', function() {

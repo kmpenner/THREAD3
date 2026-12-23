@@ -45,7 +45,9 @@ function ensureInkLines() {
 	var todo = [];
 	proj.materials.forEach(function(m) { (m.images || []).forEach(function(im) {
 		var k = m.id + '/' + im.name;
-		if (im.url && !proj.inkLines[k]) todo.push({ k: k, m: m, im: im });
+		var had = proj.inkLines[k];
+		// a count made by an older rule is made again, unless the editor has set it aside
+		if (im.url && (!had || (had.rule !== T3LINES.RULE && !had.rejected))) todo.push({ k: k, m: m, im: im });
 	}); });
 	if (!todo.length) return;
 	inkRunning = true;
@@ -65,9 +67,9 @@ function ensureInkLines() {
 			return;
 		}
 		T3LINES.measure(t.im.url).then(function(r) {
-			proj.inkLines[t.k] = { page: T3ED.inkPage(t.m, t.im), lines: r.lines, spacing: Math.round(r.spacing / r.scale), confidence: r.confidence, at: new Date().toISOString() };
+			proj.inkLines[t.k] = { page: T3ED.inkPage(t.m, t.im), rule: T3LINES.RULE, lines: r.lines, spacing: Math.round(r.spacing / r.scale), confidence: r.confidence, at: new Date().toISOString() };
 		}).catch(function(e) {
-			proj.inkLines[t.k] = { page: T3ED.inkPage(t.m, t.im), lines: 0, error: e.message, at: new Date().toISOString() };
+			proj.inkLines[t.k] = { page: T3ED.inkPage(t.m, t.im), rule: T3LINES.RULE, lines: 0, error: e.message, at: new Date().toISOString() };
 		}).then(next);
 	})();
 }

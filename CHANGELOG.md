@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A machine-approved phase has an **Approve as it stands** button, and approving
+  or re-approving it by hand now marks it as reviewed. "Re-approve all" does not.
+- The automatic line count no longer loses most of a page when the scan has a
+  white background. A large difference now asks for the editor's decision instead
+  of blocking approval; it still stops Autopilot.
+- **Write it yourself** shows in the simple view as well as the advanced one.
+
 ## 0.3.0 — 2026-12-23
 
 THREAD3 is now presented as a platform: editors can share a project, readers can

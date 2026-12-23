@@ -234,15 +234,27 @@
 		}
 		return null;
 	}
-	// re-approve a phase that is out of date, keeping its work: its checks run again on the earlier phases as they now are
-	function reapprove(project, stage) {
+	/*
+		Re-approve a phase, keeping its work: its checks run again on the earlier
+		phases as they now are. With opts.reviewed an editor has read this phase,
+		so a machine approval becomes theirs; without it (re-approving several at
+		once) the "not reviewed" mark stays. A phase that is not out of date keeps
+		its stamp, so approving it unchanged puts no later phase out of date.
+	*/
+	function reapprove(project, stage, opts) {
 		var ph = project.phases[stage];
 		if (!ph || ph.status !== 'approved' || !ph.approved) throw new Error('Only an approved phase can be re-approved.');
 		var up = STAGES.slice(0, STAGES.indexOf(stage)).filter(function(s) { return isStale(project, s); });
 		if (up.length) throw new Error('Re-approve ' + up[0] + ' first: this phase rests on it.');
 		var errs = check(project, stage, ph.approved).filter(function(c) { return c.level === 'error'; });
 		if (errs.length) throw new Error('Cannot re-approve as it stands: ' + errs[0].msg + ' Reopen it to fix this.');
-		stampApproval(project, stage);
+		if (opts && opts.reviewed) {
+			delete ph.approvedBy; delete ph.approvedModel;
+			var cyc = ph.cycles[ph.cycles.length - 1];
+			if (cyc) delete cyc.autopilot;
+		}
+		if (isStale(project, stage)) stampApproval(project, stage);
+		project.updated = new Date().toISOString();
 		return nextDue(project);
 	}
 
@@ -426,7 +438,7 @@
 		on and re-run when that key changes: an upstream re-approval (Layout
 		recounted at 89 lines) reaches Transcribe's checks without a redraft.
 	*/
-	var CHECKS_VERSION = 7; // 3: missing_units counts <seg n> as well as <ab n>; 4: reread gains reference_checkable and smoothing-rate reporting; 5: runaway_repeat; 6: parallel_type; 7: bare_text ignores comments
+	var CHECKS_VERSION = 8; // 3: missing_units counts <seg n> as well as <ab n>; 4: reread gains reference_checkable and smoothing-rate reporting; 5: runaway_repeat; 6: parallel_type; 7: bare_text ignores comments; 8: ink_lines_far
 	function checksKey(project, stage, cyc) {
 		var i = STAGES.indexOf(stage), t = CHECKS_VERSION + '|' + JSON.stringify(cyc.curated || {}) + '|'
 			+ STAGES.slice(0, i).map(function(s) { return stampOf(project.phases[s]) || '-'; }).join(',') + '|'

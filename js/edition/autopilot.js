@@ -16,7 +16,7 @@
 	var EXCERPT_MAX = 2000;
 
 	// warnings Autopilot treats as errors: a pointer to nothing, or an element or value the schema cannot hold, ships broken
-	var STRICT = { dangling: 1, odd_elements: 1, odd_missing: 1, odd_required: 1 };
+	var STRICT = { dangling: 1, odd_elements: 1, odd_missing: 1, odd_required: 1, ink_lines_far: 1 };
 	function errorsOf(checks) { return (checks || []).filter(function(c) { return c.level === 'error' || (c.level === 'warn' && STRICT[c.code]); }); }
 
 	// the guidance sent with a redraft: the error checks, one per line

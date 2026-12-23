@@ -160,8 +160,9 @@
 			(grossly(got[pg], ink[pg]) ? gross : small).push(pg + ': ' + got[pg] + ' lines, the ink shows ' + ink[pg]);
 		});
 		var where = function(l) { return l.map(function(o) { var pg = o.split(':')[0]; return { label: pg, find: 'n="' + pg + '"' }; }); };
-		if (gross.length) add('error', 'ink_lines', 'Line count far from the count made from the ink: ' + gross.join('; ')
-			+ '. Lines dropped, merged or invented? If the ink count is wrong for a page, set it aside in Tools.', where(gross));
+		// the rule can misread a page and counts notes written above and below the text, so the editor decides; Autopilot stops on it (STRICT)
+		if (gross.length) add('warn', 'ink_lines_far', 'Line count far from the count made from the ink: ' + gross.join('; ')
+			+ '. Lines dropped, merged or invented? Count them on the image. The ink count includes notes above and below the text; if it is wrong, tick to go on, or choose “Ignore this count” under the page in Materials.', where(gross));
 		if (small.length) add('warn', 'ink_lines', 'Line count differs slightly from the count made from the ink: ' + small.join('; ')
 			+ '. The ink count is approximate; check these pages against the image.', where(small));
 		if (!gross.length && !small.length && Object.keys(ink).some(function(pg) { return pg in got; }))

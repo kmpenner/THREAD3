@@ -105,7 +105,7 @@ To open a project saved earlier, use **Import project…** in the same panel.
 ### Working without AI
 Tick **Work without AI** when you create the project, or later in the **Project** tab. THREAD3 then hides the Model tab and opens each phase for you to write. The checks, visual editors and exports still work.
 
-You can also do this for a single phase: **Write it yourself** skips the model and opens that phase with its blocks ready.
+You can also do this for a single phase: **Write it yourself** skips the model and opens that phase with its blocks ready. In a phase you have reopened, it opens the last draft, so you can correct it by hand.
 
 ### Adding materials
 Open the **Materials** tab in the right-hand panel and click **Add material…**:
@@ -166,7 +166,7 @@ The draft arrives in structured blocks (`WORK`, `NOTES`, and phase-specific bloc
 Checks appear above the blocks (`✓` ok, `⚠` warning, `✕` error):
 - Click any check link (or press `Alt+N` / `Alt+P`) to jump directly to the passage in Source.
 - **Quick fixes:** Where applicable, checks offer one-click actions (e.g., **Wrap in `<p>`** for loose text in element-only elements, **Reopen Schema** when a brief or draft uses a forbidden element, **Supply…** on open material requests, or side-by-side **Line-count** resolution choices).
-- **Mechanical ink line counts:** In Layout, Transcribe, and Reread, THREAD3 counts lines of writing from the image pixels (projection profile, requiring CORS-enabled images) and compares them against the model's `<lb/>` count. If a page has heavy damage or drawings, click **Set aside** under its image in Materials.
+- **Mechanical ink line counts:** In Layout, Transcribe, and Reread, THREAD3 counts lines of writing from the image pixels (projection profile, requiring CORS-enabled images) and compares them against the model's `<lb/>` count. The count is approximate, and it includes notes written above and below the text. A large difference asks for your decision before you approve, and stops Autopilot. If the count is wrong, tick the box to go on, or click **Ignore this count** under the page in Materials.
 - **Recalled-text detection:** Flags transcriptions that match a supplied printed text too closely letter-for-letter.
 - **Background TEI validation:** Validates `WORK` against TEI P5 (`tei_all.rng`) as you edit.
 - **Approval gate:** Before **Approve and continue** is enabled, open issues (errors, unverified claims, open requests, or unresolved reread disagreements) must be resolved or explicitly acknowledged/deferred in the approval sheet.
@@ -199,6 +199,7 @@ A **pinned conventions strip** above `WORK` keeps your approved editorial standa
 - **Redraft** sends the model its previous draft, your edits, any newly supplied materials, and anything you wrote under **Ask the model for changes** (folded until you open it). WORK, NOTES and PLAN CHANGES are folded too; open one to read or edit it. **Before you approve** stays open while anything there needs fixing or ticking.
 - **Flag for review (`⚑`)** marks a phase for a collaborator; the flag travels with exported phase packets.
 - **Reopening & staleness:** Reopening an earlier approved phase marks downstream phases **stale** so you know what depends on the changed output. Stale phases gate final approval until reviewed or re-approved.
+- **Approving Autopilot's work:** A phase marked "machine-approved: not reviewed" shows **Approve as it stands** (**Re-approve as it stands** if it is out of date). Read the phase first: the button records it as checked by an editor. If something is wrong, choose **Reopen phase**, then **Write it yourself**. In the advanced view, the **re-approve all** link in the phase list brings phases up to date but leaves the "not reviewed" marks.
 
 ---
 

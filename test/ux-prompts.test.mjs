@@ -44,6 +44,23 @@ test('reapprove keeps the work, refuses while an earlier phase is out of date, a
 	assert.equal(T3ED.nextDue(p), S[3]);
 });
 
+test('an editor’s re-approval replaces a machine one; re-approving in bulk does not', () => {
+	const p = T3ED.upgrade(JSON.parse(fs.readFileSync(new URL('../data/sample/marchalianus-p175.json', import.meta.url), 'utf8')));
+	for (const s of ['odd', 'catalogue', 'layout']) { p.phases[s].approvedBy = 'autopilot'; assert.equal(T3ED.isStale(p, s), false); }
+	T3ED.reapprove(p, 'odd');
+	assert.equal(T3ED.isMachineApproved(p, 'odd'), true);
+	T3ED.reapprove(p, 'odd', { reviewed: true });
+	assert.equal(T3ED.isMachineApproved(p, 'odd'), false);
+	// nothing changed, so nothing later is out of date
+	assert.equal(T3ED.isStale(p, 'catalogue'), false);
+	p.phases.plan.approvedAt = 'changed';
+	assert.equal(T3ED.isStale(p, 'odd'), true);
+	T3ED.reapprove(p, 'odd', { reviewed: true });
+	T3ED.reapprove(p, 'catalogue', { reviewed: true });
+	T3ED.reapprove(p, 'layout');
+	assert.deepEqual(['odd', 'catalogue', 'layout'].map(s => [T3ED.isStale(p, s), T3ED.isMachineApproved(p, s)]), [[false, false], [false, false], [false, true]]);
+});
+
 test('the approval sheet blocks a phase that rests on one out of date', () => {
 	const p = T3ED.newProject({ witness: 'w', section: 's' });
 	approveThrough(p, 3);
