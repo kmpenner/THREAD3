@@ -68,6 +68,7 @@ Each record is:
   "references": { "lines": "175.1–4" },
   "text": "…", "translation": "…", "notes": ["…"],
   "lemmas": [ { "form": "…", "lemma": "…" } ],
+  "senses": [ { "form": "…", "id": "33.69", "label": "…", "domains": [ { "id": "33", "label": "…" } ] } ],
   "names":  [ { "type": "persName", "name": "…" } ] }
 ```
 
@@ -75,7 +76,9 @@ Each record is:
 `page` the label of the preceding page row (`""` before the first);
 `references` its reference in each further reference system, by system id;
 `text`/`translation` the normalized and translated text; `notes` the
-marginal notes of both; `lemmas` the distinct surface→lemma pairs in the
+marginal notes of both; `senses` the meanings tagged on its words, each with its
+domains, nearest first (`label` is empty where only codes may be published);
+`lemmas` the distinct surface→lemma pairs in the
 unit (`@lemma`, excluding `_`); `names` the distinct named entities
 (`persName`/`placeName`/`orgName`). The per-unit file name is the unit id
 with `encodeURIComponent` applied and `%` replaced by `_`.
@@ -252,7 +255,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (383). Signatures not given there
+Appendix A lists every exported name (394). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -317,11 +320,23 @@ Key entry points by concern:
 - **Interlinear:** Annotate's `GLOSSES` block holds one `<spanGrp type="gloss" n="verse" xml:lang>`
   per verse, with one `<span target="#word-id">gloss</span>` per word; the order of the spans is the
   reading order. `interlinearUnits(work, glosses)` returns `[{ n, moved, words: [{ id, word, lemma,
-  msd, gloss, place }] }]`, `glossesXML(units, lang)` writes the block back, `moveWord(unit, id,
-  place)` and `fillGlosses(units, transXml)` change the units, `setGlosses(project, xml)` and
+  msd, gloss, more, place }] }]` (`more` holds the glosses in further languages, by language code;
+  each has its own `<spanGrp>` after the main one), `glossesXML(units, lang)` writes the block back, `moveWord(unit, id,
+  place)` and `fillGlosses(units, transXml, lang?)` change the units, `setGlosses(project, xml)` and
   `projectGlosses(project)` store and read the block, and `glossTranslation(units, lang)` makes an
   aligned `<div type="translation">` from it. `edition(project)` puts the groups in a `<standOff>`
   before `<text>`.
+- **Senses:** `project.senseList` is `{ name, source, publish, entries: [{ id, label, def?, parent?,
+  lemmas?, auto? }] }`; `senseList(text)` makes `{ entries, problems }` from a table, JSON or a TEI
+  taxonomy. Annotate's `SENSES` block holds one `<spanGrp type="sense" n="verse">` per verse with a
+  `<span target="#word" ana="#sem-33.69"/>` per word; `cert="low"` marks a proposal nobody has
+  checked, which `edition()` leaves out. `senseUnits(work, senses, list)` returns the units of
+  `interlinearUnits`, each word with `senses` (entry ids) and `draft`; `sensesXML(units)` writes the
+  block, and `projectSenses` and `setSenses` read and store it. `senseFind(list, query, lemma)` and
+  `senseEntry(list, id)` look entries up. `senseBatch(units, max)` picks verses with untagged words,
+  `sensePrompt(project, units)` returns `{ text, cut, empty }`, and `readSenses(units, list, reply)`
+  puts the reply in as proposals and returns `{ set, unknown }`. `T3PUB.pageSenses(page)` reads the
+  list a reading page carries, and `senseOf(list, key)` gives one entry with its domains.
 - **Reference systems:** `project.refSchemes` is `[{ id, name, levels, table }]`, where each line of
   `table` is `passage = reference`. `refTable(text)` parses it, `refUnits(xml)` lists the passage
   numbers of the edited text, `refCheck(scheme, units)` returns `{ matched, unknown, uneven,
@@ -387,7 +402,7 @@ Appendix B lists all 110 exports.
   `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
   `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
 
-Appendix C lists all 83 exports.
+Appendix C lists all 85 exports.
 
 ### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
 
@@ -569,7 +584,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (383)
+## Appendix A. `T3ED` exports in full (394)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -633,6 +648,8 @@ orcidOf, readSuggestion, ghSuggestions, suggestionStages, suggestionEdit, accept
 declineSuggestion, suggestionDone, suggestionResp,
 cleanCorpus, corpusAdd, corpusStatus, ghCorpus, ghCorpusSave, ghWorkStatus,
 interlinearUnits, glossesXML, projectGlosses, setGlosses, moveWord, fillGlosses, glossTranslation,
+senseList, senseKey, senseUnits, sensesXML, projectSenses, setSenses, senseFind, senseEntry,
+senseBatch, sensePrompt, readSenses,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 
@@ -657,7 +674,7 @@ parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareRea
 voteCorrections, wordZoneId,
 independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
 
-## Appendix C. `T3PUB` exports in full (83)
+## Appendix C. `T3PUB` exports in full (85)
 
 From `js/thread3-publish.js` (parts in `js/publish/`).
 
@@ -669,5 +686,5 @@ hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, read
 madePage, namesPage, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
 teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,
 slotStore, versionsPage, lexiconPage, insightsPage, reviewQueuePage, searchablePDF, suggestScript,
-readSchemes, refFind, refSpan, referencesTSV, citationTree, notesScript, notesPage, notesFrom,
+pageSenses, senseOf, readSchemes, refFind, refSpan, referencesTSV, citationTree, notesScript, notesPage, notesFrom,
 indexLocorum, indexVerborum, indexesPage, corpusFiles

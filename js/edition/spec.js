@@ -198,7 +198,7 @@
 		cannot narrow for one element without rewriting the classes.
 		Null when the project has no approved ODD.
 	*/
-	var GLOSS_MARKUP = { standOff: 1, spanGrp: 1, span: 1 }; // THREAD3 writes the interlinear with these itself, whatever the ODD says
+	var GLOSS_MARKUP = { standOff: 1, spanGrp: 1, span: 1, classDecl: 1, taxonomy: 1, category: 1, catDesc: 1 }; // THREAD3 writes the interlinear and the senses with these itself, whatever the ODD says
 	var schemaMemo = { key: null, rng: null };
 	function oddSchema(teiRng, project) {
 		var r = rulesOf(project);

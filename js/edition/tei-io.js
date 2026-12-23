@@ -218,9 +218,9 @@
 		if (/^<TEI\b/.test(w)) return decl + w;
 		var it = project.item || {}, label = (INFO[stage] || {}).label || stage;
 		var ms = stage === 'catalogue' ? w : approvedWork(project, 'catalogue');
-		var fac = '', standOff = '';
+		var fac = '', standOff = '', senseDecl = null;
 		if (stage === 'layout') { fac = findElement(w, 'facsimile') || ''; if (fac) w = w.replace(fac, '').trim(); }
-		if (stage === 'annotate' && w === String(approvedWork(project, stage)).trim()) standOff = E.glossStandOff(project);
+		if (stage === 'annotate' && w === String(approvedWork(project, stage)).trim()) { standOff = E.glossStandOff(project); senseDecl = E.senseTEI(project); }
 		if (stage === 'entities') {
 			var lists = [];
 			w = w.replace(/<(listPerson|listPlace|listOrg|listEvent)\b[\s\S]*?<\/\1>/g, function(m) { lists.push(m); return ''; }).trim();
@@ -228,7 +228,7 @@
 		}
 		// the Schema phase: renditions go in the header (encodingDesc/tagsDecl), and notes on
 		// decisions beside the schemaSpec, as <p>: TEI allows neither inside or after it in the body
-		var enc = '';
+		var enc = senseDecl ? '<encodingDesc>' + senseDecl.decl + '</encodingDesc>' : '';
 		if (stage === 'odd') {
 			var tags = w.match(/<tagsDecl\b[\s\S]*?<\/tagsDecl>/g) || [];
 			tags.forEach(function(t) { w = w.replace(t, ''); });

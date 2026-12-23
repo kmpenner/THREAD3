@@ -66,7 +66,7 @@
 			case 'w':
 				var wid = attr(n, 'xml:id'), lem = attr(n, 'lemma'), msd = attr(n, 'msd') || attr(n, 'ana');
 				if (!wid && !lem && !msd) return inner();
-				return '<span class="w"' + (wid ? ' data-id="' + esc(wid) + '"' : '') + (lem ? ' data-lemma="' + esc(lem) + '"' : '') + (msd ? ' data-msd="' + esc(msd) + '"' : '')
+				return '<span class="w"' + (wid ? ' data-id="' + esc(wid) + '"' : '') + (lem ? ' data-lemma="' + esc(lem) + '"' : '') + (msd ? ' data-msd="' + esc(msd) + '"' : '') + P.senseAttr(wid)
 					+ (function(tl) { return tl ? ' data-translit="' + esc(tl) + '"' : ''; })(P.hebrewTranslit ? P.hebrewTranslit(text(n)) : '')
 					+ (lem || msd ? ' tabindex="0" title="' + esc([lem, msd].filter(Boolean).join(' · ')) + '"' : '') + '>' + inner() + '</span>';
 			case 'seg':

@@ -374,6 +374,41 @@ The interlinear can also come first. In **Translate**, **Start from the interlin
 
 In `edition.xml` the glosses are `<spanGrp type="gloss">` elements in a `<standOff>`; the order of the `<span>`s is the reading order. THREAD3 does not read them back when it imports that file, so keep the project file as well. Word, LaTeX and PDF exports do not include the interlinear.
 
+**Glosses in more than one language.** In the Interlinear panel, type a language code in **Also gloss in**. Each word gets one more box, and the interlinear shows every gloss in turn. If the edition has an aligned translation in that language, **Fill** takes the glosses from it. The first language alone sets the reading order.
+
+### Senses and semantic domains
+
+You can tag each word with its meaning in its context, chosen from a list you supply. Readers can then search the edition by meaning as well as by form. No list comes with THREAD3.
+
+**To load a list**
+
+1. Open **Annotate** and find the **Senses** panel. Like the interlinear, it can be used after the phase is approved without reopening it.
+2. Give the list's name, and its source and terms of use.
+3. Paste the list or open a file, then choose **Use this list**.
+
+The list can be a table (tab, comma or semicolon between columns), JSON, or a TEI `<taxonomy>`. In a table, a heading row says what the columns are, in any order:
+
+| Heading | Holds |
+|---|---|
+| `sense` | The meaning. The only column you need. |
+| `code` | The list's own number for it, such as `33.69`. If the list also has `33`, that entry becomes its domain. |
+| `domain`, `subdomain` | The wider meaning it belongs to, by code or by name. |
+| `lemma` | The word or words that have this sense, with commas between. The same code may also be repeated on a line for each lemma. |
+| `definition` | A longer explanation, shown to you and to the model. |
+
+With no heading row, the columns are taken as code, sense, domain, lemma, or as sense, domain, lemma if the first column has no numbers.
+
+**The list's terms.** Tick **The list's terms allow its wording to be published** only if they do. Otherwise the edition carries the codes without their wording, and an entry with no code of its own is left out. The whole list is saved in the project file, so sharing the project, on GitHub for example, shares the list too.
+
+**To tag words**
+
+- **By hand:** click **Choose** on a word. The senses the list gives for its lemma come first, or search by code or meaning. A word can have two senses. **Propose for … more of this lemma** puts the same sense on the lemma's untagged words, for you to check.
+- **With a model:** click **Propose senses**, or **Copy prompt** and paste the reply. The model may choose only from your list and never changes a sense you have set. If the list is too long to send, it chooses among the wider headings and the senses listed for each lemma.
+
+**Proposals are not published until you check them.** They have a dashed border. Click **Right** on each that is, or change it. **Next to check** goes to the next.
+
+**In the published edition,** clicking a word shows its sense and domain, and the website's search finds them typed or ticked under **Sense** and **Semantic domain**. In `edition.xml` the senses used are `<category>` elements in a `<taxonomy>` in the header, and each tagged word has a `<span ana="…">` in the `<standOff>`. `api/units.json` lists them too. THREAD3 does not read the tags back when it imports `edition.xml`, though it can load the `<taxonomy>` as a list. Word, LaTeX and PDF exports leave them out.
+
 ### Readers choose the apparatus
 
 When a published edition cites two or more witnesses, its web page has **Choose witnesses and base text** above the apparatus. Readers can:

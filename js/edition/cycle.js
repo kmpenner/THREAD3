@@ -90,6 +90,11 @@
 			var kept = had && E.keepGlosses(had.curated.WORK, cyc.curated.WORK, had.curated.GLOSSES);
 			if (kept) cyc.curated.GLOSSES = kept;
 		}
+		if (stage === 'annotate' && !cyc.curated.SENSES && cyc.curated.WORK) {
+			var cz = project.phases.annotate.cycles, hs = cz.slice(0, cz.indexOf(cyc) < 0 ? cz.length : cz.indexOf(cyc)).reverse().filter(function(c) { return c.curated && c.curated.SENSES && c.curated.WORK; })[0];
+			var ks = hs && E.keepSenses(hs.curated.WORK, cyc.curated.WORK, hs.curated.SENSES);
+			if (ks) cyc.curated.SENSES = ks;
+		}
 		cyc.checks = check(project, stage, cyc.curated);
 		cyc.drafted = new Date().toISOString();
 		if (meta) { cyc.model = meta.model || ''; cyc.usage = meta.usage || null; cyc.ms = meta.ms || null; }

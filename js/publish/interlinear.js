@@ -32,16 +32,22 @@
 	}
 	function model(normDiv, transDiv, root) {
 		if (!normDiv) return null;
-		var own = {}, n = 0, glossed = false, word = {};
+		var own = {}, n = 0, main = null, glossed = false, word = {};
 		if (root) all(root, 'spanGrp').forEach(function(g) {
 			if (attr(g, 'type') !== 'gloss') return;
-			all(g, 'span').forEach(function(s) { ids(s, 'target').forEach(function(id) { if (!own[id]) own[id] = { gloss: text(s), at: n++ }; if (text(s)) glossed = true; }); });
+			var l = attr(g, 'xml:lang');
+			if (main == null) main = l;
+			all(g, 'span').forEach(function(s) { ids(s, 'target').forEach(function(id) {
+				var t = text(s), o = own[id] || (own[id] = { gloss: '', more: [], at: n++ });
+				if (l !== main) { if (t) o.more.push([l, t]); } else if (!o.gloss) o.gloss = t;
+				if (t) glossed = true;
+			}); });
 		});
 		var rows = units(normDiv, function(c) { return c.localName === 'w' ? { id: attr(c, 'xml:id'), node: c } : null; });
 		rows.forEach(function(r) {
 			r.own = r.items.some(function(w) { return own[w.id]; });
 			var last = -1;
-			r.items.forEach(function(w, i) { var o = own[w.id]; if (o) last = o.at; w.at = o ? o.at : last + (i + 1) / 1e6; w.gloss = o ? o.gloss : ''; if (w.id) word[w.id] = w; });
+			r.items.forEach(function(w, i) { var o = own[w.id]; if (o) last = o.at; w.at = o ? o.at : last + (i + 1) / 1e6; w.gloss = o ? o.gloss : ''; w.more = o ? o.more : []; if (w.id) word[w.id] = w; });
 			r.order = r.items.slice().sort(function(a, b) { return a.at - b.at; });
 			r.order.forEach(function(w, i) { w.place = i + 1; });
 			r.moved = r.items.some(function(w, i) { return w.place !== i + 1; });
@@ -80,13 +86,15 @@
 	function dir(l) { return (l ? ' lang="' + esc(l) + '"' : '') + ' dir="' + (isRTL(l) ? 'rtl' : 'ltr') + '"'; }
 	function form(w) {
 		var c = w.node, t = text(c), tl = P.hebrewTranslit(t);
-		return '<span class="w"' + (w.id ? ' data-id="' + esc(w.id) + '"' : '') + (attr(c, 'lemma') ? ' data-lemma="' + esc(attr(c, 'lemma')) + '"' : '') + (attr(c, 'msd') ? ' data-msd="' + esc(attr(c, 'msd')) + '"' : '') + (tl ? ' data-translit="' + esc(tl) + '"' : '')
+		return '<span class="w"' + (w.id ? ' data-id="' + esc(w.id) + '"' : '') + (attr(c, 'lemma') ? ' data-lemma="' + esc(attr(c, 'lemma')) + '"' : '') + (attr(c, 'msd') ? ' data-msd="' + esc(attr(c, 'msd')) + '"' : '') + P.senseAttr(w.id) + (tl ? ' data-translit="' + esc(tl) + '"' : '')
 			+ ' tabindex="0">' + kids(c).map(function(k) { return inline(k, null, false); }).join('').replace(/\s+/g, ' ').trim() + '</span>';
 	}
 	function parsing(w) {
 		var l = attr(w.node, 'lemma'), m = attr(w.node, 'msd'), r = m && P.readMsd(m);
 		return (l ? '<span class="il">' + esc(l) + '</span>' : '') + (m ? '<span class="im" lang="en" dir="ltr">' + esc(r ? r.text : m) + '</span>' : '');
 	}
+	// its gloss in each further language
+	function also(w) { return w.more.map(function(m) { return '<span class="ig"' + dir(m[0]) + '>' + esc(m[1]) + '</span>'; }).join(''); }
 	function place(w) { return w.moved ? '<span class="io" title="Place in the reading order">' + w.place + '</span>' : ''; }
 	function row(n, cells, d) { return '<div class="v"' + d + '>' + (n ? '<span class="vn">' + esc(n) + '</span>' : '') + cells + '</div>'; }
 
@@ -97,14 +105,14 @@
 		return m.rows.map(function(r) {
 			return row(r.n, r.items.map(function(w) {
 				var g = r.own ? esc(w.gloss) : gl[w.id] ? esc(gl[w.id].join(' … ')) : w.id && gl[w.id] === null ? '″' : '';
-				return '<span class="iw">' + form(w) + '<span class="ig">' + (g || '&#160;') + '</span>' + parsing(w) + place(w) + '</span>';
+				return '<span class="iw">' + form(w) + '<span class="ig">' + (g || '&#160;') + '</span>' + also(w) + parsing(w) + place(w) + '</span>';
 			}).join(' '), m.src);
 		}).join('\n');
 	}
 	function reverseInterlinear(normDiv, transDiv, root) {
 		var m = model(normDiv, transDiv, root);
 		if (!m) return '';
-		function source(w) { return '<span class="iw">' + form(w) + (w.gloss ? '<span class="ig">' + esc(w.gloss) + '</span>' : '') + parsing(w) + place(w) + '</span>'; }
+		function source(w) { return '<span class="iw">' + form(w) + (w.gloss ? '<span class="ig">' + esc(w.gloss) + '</span>' : '') + also(w) + parsing(w) + place(w) + '</span>'; }
 		function cell(head, ws) { return '<span class="iw rv"><span class="rt">' + (head ? esc(head) : '–') + '</span>' + (ws.length ? '<span class="rs"' + m.src + '>' + ws.map(source).join(' ') + '</span>' : '') + '</span>'; }
 		var by = {};
 		m.trans.forEach(function(r) { by['$' + r.n] = by['$' + r.n] || r; });

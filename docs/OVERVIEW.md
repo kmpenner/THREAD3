@@ -38,7 +38,8 @@ an edition does not need can be switched off. The manual lists
 
 The result can be downloaded as TEI XML, a web page, a complete static website,
 Word, LaTeX or PDF (through the browser's print dialog). The web page has
-[interlinear and reverse interlinear views](MANUAL.md#interlinear-and-reverse-interlinear), and its readers
+[interlinear and reverse interlinear views](MANUAL.md#interlinear-and-reverse-interlinear), its words can be
+[tagged and searched by meaning](MANUAL.md#senses-and-semantic-domains) from a list you supply, and its readers
 can [choose the witnesses and base text of its apparatus](MANUAL.md#readers-choose-the-apparatus) and find, cite and
 link a passage under [several reference systems](MANUAL.md#several-reference-systems), such as chapter and verse or page and line.
 Readers can also [keep private notes on it and share the ones they choose](MANUAL.md#notes-readers-keep).
@@ -51,7 +52,7 @@ The platform is still being built. These parts of its design are missing or inco
 - **Corpus tools are basic.** Several editions can be [listed, tracked, published and searched as one corpus](MANUAL.md#several-works-as-one-corpus). Each project still covers one section of one main witness, with comparison witnesses for collation.
 - **It has no OCR or handwriting recognition engine.** A vision-capable language model can draft a transcription, or output from Transkribus, eScriptorium, Kraken or Tesseract can be imported.
 - **It does not establish a critical text automatically.** Constitute proposes readings with reasons, and the editor decides.
-- **Linguistic work is mainly morphological.** Syntactic relations can be recorded and exchanged, but there is no treebank editor, semantic tagging or search by grammatical construction.
+- **Linguistic work is mainly morphological.** Syntactic relations can be recorded and exchanged, but there is no treebank editor or search by grammatical construction. Words can be tagged with senses, but no list of senses is supplied.
 - **It has no palaeographical search**, such as finding every image of a given letter.
 - **It is not a hosted service with a live API.** Published sites carry static JSON files, and there are command-line and JavaScript interfaces ([API.md](API.md)).
 

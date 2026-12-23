@@ -37,6 +37,7 @@
   lines.js       column and line boxes (find, TEI zones, crops for reading)
 	  alignment.js   word alignment, Alpheios, Ugarit, NAACL, TSV and TMX
 	  interlinear.js a gloss and a reading order for each word
+	  senses.js the sense of each word, from a list the project supplies
 	  references.js  several reference systems for one text, as TEI milestones
 	  annotations.js Web Annotation JSON-LD, Hypothes.is, CSL-JSON and Tesserae
 	  script.js      letter checks (look-alikes, Greek NFC, sigma) and lacuna fit
@@ -58,7 +59,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -202,6 +203,18 @@ var T3ED = (function(E) {
 		moveWord: E.moveWord,
 		fillGlosses: E.fillGlosses,
 		glossTranslation: E.glossTranslation,
+		// senses.js
+		senseList: E.senseList,
+		senseKey: E.senseKey,
+		senseUnits: E.senseUnits,
+		sensesXML: E.sensesXML,
+		projectSenses: E.projectSenses,
+		setSenses: E.setSenses,
+		senseFind: E.senseFind,
+		senseEntry: E.senseEntry,
+		senseBatch: E.senseBatch,
+		sensePrompt: E.sensePrompt,
+		readSenses: E.readSenses,
 		// references.js
 		refSchemeId: E.refSchemeId,
 		refTable: E.refTable,

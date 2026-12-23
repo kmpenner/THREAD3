@@ -62,7 +62,7 @@
 		var schemes = P.readSchemes(reading);
 		var unitObjs = idx.map(function(u) {
 			return { id: u.id, n: u.n, page: u.pb, references: P.refsOfRow(schemes, u.id), text: u.text, translation: u.trans, notes: u.notes,
-				lemmas: u.lem.map(function(p) { return { form: p[0], lemma: p[1] }; }), names: u.names.map(function(p) { return { type: p[0], name: p[1] }; }) };
+				lemmas: u.lem.map(function(p) { return { form: p[0], lemma: p[1] }; }), senses: (u.sem || []).map(function(x) { return { form: x.form, id: x.id, label: x.label, domains: x.domains }; }), names: u.names.map(function(p) { return { type: p[0], name: p[1] }; }) };
 		});
 		var files = [
 			{ name: 'api/documents.json', data: JSON.stringify({ title: st.title || 'Edition', format: 'THREAD3 static API 1.0',

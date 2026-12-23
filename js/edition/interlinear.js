@@ -4,17 +4,19 @@
 
 	Kept as the GLOSSES block of Annotate, in TEI: one <spanGrp type="gloss"
 	n="verse"> per verse, one <span target="#word-id"> per word. The order of the
-	spans is the reading order. The words, lemmas and parsing stay in Annotate's
+	spans is the reading order. Glosses in a further language are further groups,
+	one per verse with its own xml:lang; the first group's language is the main one. The words, lemmas and parsing stay in Annotate's
 	WORK. In the edition the groups stand in a <standOff> before the text.
 
-	interlinearUnits(work, glosses) -> [{ n, moved, words: [{ id, word, lemma, msd, gloss, place }] }]
+	interlinearUnits(work, glosses) -> [{ n, moved, words: [{ id, word, lemma, msd, gloss, more: { lang: gloss }, place }] }]
 	                                   words in the order of the text, place counting from 1
 	glossesXML(units, lang)         -> the block; verses with no gloss and no changed order are left out
 	projectGlosses(project)         -> { xml, lang } as approved, or null
 	setGlosses(project, xml)        -> writes the block to the approved phase and to its last cycle
 	moveWord(unit, id, place)       -> moves one word in the reading order; the others close up
-	fillGlosses(units, transXml)    -> how many empty glosses it filled from the aligned translation;
-	                                   verses still in the text's order take the translation's
+	fillGlosses(units, transXml, lang) -> how many empty glosses it filled from the aligned translation;
+	                                   verses still in the text's order take the translation's.
+	                                   lang: a further language to fill instead, which moves nothing
 	glossTranslation(units, lang)   -> a first translation, aligned word by word, from the glosses
 */
 (function(E) {
@@ -24,9 +26,16 @@
 
 	function refs(t) { return String(t || '').split(/\s+/).filter(Boolean).map(function(x) { return x.replace(/^#/, ''); }); }
 	function parse(xml) {
-		var by = {}, n = 0, re = /<span\b([^>]*?)(?:\/>|>([\s\S]*?)<\/span>)/g, m;
-		while ((m = re.exec(String(xml || '')))) refs(attr(m[1], 'target')).forEach(function(id) { if (!by['$' + id]) by['$' + id] = { id: id, gloss: plainText(m[2] || ''), at: n++ }; });
-		return { by: by, count: n, lang: attr((/<spanGrp\b([^>]*)>/.exec(String(xml || '')) || [])[1] || '', 'xml:lang') };
+		var by = {}, n = 0, re = /<spanGrp\b([^>]*)>|<span\b([^>]*?)(?:\/>|>([\s\S]*?)<\/span>)/g, m, main = null, lang = '';
+		while ((m = re.exec(String(xml || '')))) {
+			if (m[1] != null) { lang = attr(m[1], 'xml:lang') || ''; if (main == null) main = lang; continue; }
+			refs(attr(m[2], 'target')).forEach(function(id) {
+				var t = plainText(m[3] || ''), x = by['$' + id], own = main == null || lang === main;
+				if (!x) x = by['$' + id] = { id: id, gloss: '', more: {}, at: n++ };
+				if (!own) { if (t && !x.more[lang]) x.more[lang] = t; } else if (!x.gloss) x.gloss = t;
+			});
+		}
+		return { by: by, count: n, lang: main };
 	}
 	function settle(u) {
 		u.moved = u.words.some(function(w, i) { return w.place !== i + 1; });
@@ -43,7 +52,7 @@
 			var u = units[units.length - 1];
 			if (!u || u.n !== w.n) units.push(u = { n: w.n, words: [] });
 			var x = g['$' + w.id];
-			u.words.push({ id: w.id, word: w.word, lemma: w.lemma, msd: w.msd || w.pos || '', gloss: x ? x.gloss : '', at: x ? x.at : null });
+			u.words.push({ id: w.id, word: w.word, lemma: w.lemma, msd: w.msd || w.pos || '', gloss: x ? x.gloss : '', more: x ? Object.assign({}, x.more) : {}, at: x ? x.at : null });
 		});
 		return units.map(function(u) {
 			// a word the block does not name follows the word before it
@@ -55,10 +64,16 @@
 		});
 	}
 	function glossesXML(units, lang) {
-		return units.filter(function(u) { return u.moved || u.words.some(function(w) { return w.gloss; }); }).map(function(u) {
+		var more = [];
+		units.forEach(function(u) { u.words.forEach(function(w) { Object.keys(w.more || {}).forEach(function(l) { if (w.more[l] && l !== (lang || 'en') && more.indexOf(l) < 0) more.push(l); }); }); });
+		// the main language's group comes first even when it is empty: it holds the order
+		return units.filter(function(u) { return u.moved || u.words.some(function(w) { return w.gloss || more.some(function(l) { return w.more[l]; }); }); }).map(function(u) {
 			return '<spanGrp type="gloss"' + (u.n ? ' n="' + xmlEsc(u.n) + '"' : '') + ' xml:lang="' + xmlEsc(lang || 'en') + '">' + inOrder(u).map(function(w) {
 				return '<span target="#' + xmlEsc(w.id) + '"' + (w.gloss ? '>' + xmlEsc(w.gloss) + '</span>' : '/>');
-			}).join('') + '</spanGrp>';
+			}).join('') + '</spanGrp>' + more.map(function(l) {
+				var ws = inOrder(u).filter(function(w) { return w.more[l]; });
+				return ws.length ? '\n<spanGrp type="gloss"' + (u.n ? ' n="' + xmlEsc(u.n) + '"' : '') + ' xml:lang="' + xmlEsc(l) + '">' + ws.map(function(w) { return '<span target="#' + xmlEsc(w.id) + '">' + xmlEsc(w.more[l]) + '</span>'; }).join('') + '</spanGrp>' : '';
+			}).join('');
 		}).join('\n');
 	}
 	function projectGlosses(project) {
@@ -77,7 +92,7 @@
 		o.forEach(function(x, k) { x.place = k + 1; });
 		return settle(u);
 	}
-	function fillGlosses(units, transXml) {
+	function fillGlosses(units, transXml, lang) {
 		var g = {}, at = {}, n = 0, filled = 0, m, re = /<seg\b([^>]*)>((?:(?!<seg\b)[\s\S])*?)<\/seg>/g;
 		while ((m = re.exec(String(transXml || '')))) {
 			var ids = refs(attr(m[1], 'corresp')), t = plainText(m[2]).replace(/^[\s\p{P}]+|[\s,.;:!?·]+$/gu, '');
@@ -88,8 +103,8 @@
 			n++;
 		}
 		units.forEach(function(u) {
-			u.words.forEach(function(w) { if (!w.gloss && g[w.id]) { w.gloss = g[w.id]; filled++; } });
-			if (u.moved) return;
+			u.words.forEach(function(w) { if (!g[w.id] || (lang ? w.more[lang] : w.gloss)) return; if (lang) w.more[lang] = g[w.id]; else w.gloss = g[w.id]; filled++; });
+			if (u.moved || lang) return;
 			var last = -1;
 			u.words.map(function(w, i) { if (w.id in at) last = at[w.id]; return { w: w, k: last, i: i }; })
 				.sort(function(a, b) { return a.k - b.k || a.i - b.i; }).forEach(function(x, i) { x.w.place = i + 1; });
@@ -111,7 +126,7 @@
 		var units = interlinearUnits(newWork, xml);
 		units.forEach(function(u) {
 			var same = u.words.every(function(w) { return was[w.id] && was[w.id].word === w.word; });
-			u.words.forEach(function(w, i) { if (!was[w.id] || was[w.id].word !== w.word) w.gloss = ''; if (!same) w.place = i + 1; });
+			u.words.forEach(function(w, i) { if (!was[w.id] || was[w.id].word !== w.word) { w.gloss = ''; w.more = {}; } if (!same) w.place = i + 1; });
 			settle(u);
 		});
 		return glossesXML(units, lang);
@@ -127,16 +142,17 @@
 	}
 	function glossStandOff(project) {
 		var g = projectGlosses(project);
-		if (!g) return '';
 		// written afresh, so that only glosses of words in the text reach the edition
-		var x = glossesXML(interlinearUnits(E.approvedWork(project, 'annotate'), g.xml), g.lang);
+		var x = g ? glossesXML(interlinearUnits(E.approvedWork(project, 'annotate'), g.xml), g.lang) : '', s = E.senseTEI(project);
+		if (s) x = [x, s.spans].filter(Boolean).join('\n');
 		return x ? '<standOff>\n' + x + '\n</standOff>\n' : '';
 	}
 	// what the prompts of Annotate and Translate say about it
 	function glossPrompt(project, stage) {
 		if (stage === 'annotate' && project.glossDraft) return '# Also gloss each word\n\nThe editor wants an interlinear. After TAGSET return `=== GLOSSES ===`: for each verse or line one `<spanGrp type="gloss" n="…" xml:lang="' + xmlEsc(project.glossDraft)
 			+ '">` (the @n of its <ab>), holding one `<span target="#word-id">gloss</span>` for each <w>, in WORK’s order unless the target language needs the words read in another: the order of the spans is the reading order. '
-			+ 'Give every <w> an xml:id. A gloss is the short sense of this word here, not a rendering of the phrase; leave a <span/> empty where the target language has no word for it.';
+			+ 'Give every <w> an xml:id. A gloss is the short sense of this word here, not a rendering of the phrase; leave a <span/> empty where the target language has no word for it.'
+			+ ((project.glossLangs || []).length ? ' After each group write another for the same verse in each of these languages, with its own xml:lang: ' + project.glossLangs.map(xmlEsc).join(', ') + '. The first group alone sets the order.' : '');
 		var g = stage === 'translate' && projectGlosses(project);
 		if (!g) return '';
 		return '# The editor’s interlinear (' + (project.phases.annotate.approvedBy === 'autopilot' ? 'not yet reviewed' : 'approved') + ')\n\nWord glosses in reading order, language ' + (g.lang || 'en') + '. Start from them: keep their choice of words unless the sentence needs another, and say in NOTES where you depart from the sense they give.\n\n'

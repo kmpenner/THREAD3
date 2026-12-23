@@ -387,7 +387,7 @@ function renderMain() {
 				return '<div class="panel"><h2>' + esc(b.charAt(0) + b.slice(1).toLowerCase()) + ' <span class="who h">approved</span></h2>'
 					+ '<div class="preview">' + (renderBlock(b, a[b]) || '<div class="pre">' + esc(a[b]) + '</div>') + '</div></div>';
 			}).join('')
-			+ (s === 'annotate' ? Interlinear.panelHTML() : '')
+			+ (s === 'annotate' ? Interlinear.panelHTML() + Senses.panelHTML() : '')
 			+ (s === 'assemble' ? '<div class="panel"><h2>The edition</h2><p>Your edition is complete.</p><div class="act-groups">'
 				+ '<div class="act-grp"><span class="act-lbl">Reading &amp; print</span>'
 				+ '<button class="primary" id="dlEdition">Download edition.xml</button>'
