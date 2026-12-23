@@ -102,7 +102,7 @@
 		'input.vtog { display: none; }',
 		'#vm-dipl:checked ~ .facing .col-dipl { display: block; } #vm-dipl:checked ~ .facing .col-norm { display: none; }',
 		'#vm-both:checked ~ .facing { grid-template-columns: 1fr 1fr 1fr; gap: 0 1.5rem; } #vm-both:checked ~ .facing .col-dipl { display: block; }',
-		'.vbar { font: .8rem system-ui, sans-serif; color: var(--soft); display: flex; gap: .6rem; margin: 0 0 .6rem; }',
+		'.vbar { font: .8rem system-ui, sans-serif; color: var(--soft); display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 .6rem; }',
 		'.vbar label { cursor: pointer; padding: .15rem .5rem; border: 1px solid var(--rule); border-radius: 4px; }',
 		'#vm-norm:checked ~ .vbar label[for="vm-norm"], #vm-dipl:checked ~ .vbar label[for="vm-dipl"], #vm-both:checked ~ .vbar label[for="vm-both"], #vm-inter:checked ~ .vbar label[for="vm-inter"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }',
 		'.v { margin: 0 0 .7rem; } .vn { font: 600 .75rem/1 system-ui, sans-serif; color: var(--accent); margin-right: .35rem; }',
@@ -119,6 +119,8 @@
 		'.col-plates .plate { margin: 0 0 2rem; } .col-plates .plate-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.5rem; align-items: start; } .col-plates img { max-width: 100%; height: auto; border: 1px solid var(--rule); } .col-plates .plate-dipl { padding-left: 2.2em; } .col-plates .plate-dipl .ln { display: inline-block; width: 1.8em; margin: 0 .4em 0 -2.2em; text-align: right; }',
 		'@media (max-width: 760px) { .col-plates .plate-grid { grid-template-columns: 1fr; } }',
 		'.col-inter { display: none; } #vm-inter:checked ~ .facing { grid-template-columns: 1fr; } #vm-inter:checked ~ .facing > .v, #vm-inter:checked ~ .facing > .pbrow { display: none; } #vm-inter:checked ~ .facing .col-inter { display: block; }',
+		'.col-rev { display: none; } #vm-rev:checked ~ .facing { grid-template-columns: 1fr; } #vm-rev:checked ~ .facing > .v, #vm-rev:checked ~ .facing > .pbrow { display: none; } #vm-rev:checked ~ .facing .col-rev { display: block; } #vm-rev:checked ~ .vbar label[for="vm-rev"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }',
+		'.il, .im, .io { font: .7rem/1.3 system-ui, sans-serif; color: var(--soft); max-width: 8.5rem; } .il { font-style: italic; } .io { color: var(--accent); } .rv { border-top: 2px solid var(--rule); padding-top: .15rem; } .rt { font-weight: 600; } .rn { font-size: .85rem; color: var(--soft); }',
 		'.iw { display: inline-flex; flex-direction: column; vertical-align: top; margin: 0 .35rem .5rem 0; } .ig { font: .78rem/1.3 system-ui, sans-serif; color: var(--soft); }',
 		'.persName, .placeName, .orgName, .name { border-bottom: 1px dashed var(--name); }',
 		'.mnote { font-size: .82rem; color: var(--soft); margin: .25rem 0 .25rem 1rem; border-left: 2px solid var(--rule); padding-left: .5rem; }',
@@ -137,62 +139,6 @@
 		'@media print { body { margin: 0; max-width: none; font-size: 11pt; } h2 { break-after: avoid; } .v { break-inside: avoid; } .vbar, .wpop { display: none; } a { color: inherit; text-decoration: none; } }',
 		'@page { margin: 2cm 1.8cm; }'
 	].join('\n');
-
-	/*
-		The interlinear view: each word of the text with the words of the
-		translation aligned to it (<seg corresp="#w…">) set beneath it. A
-		phrase rendering several words stands under the first of them.
-	*/
-	function interlinear(normDiv, transDiv, root) {
-		if (!normDiv || !transDiv) return '';
-		var gloss = {}, any = false;
-		all(transDiv, 'seg').forEach(function(sg) {
-			var ids = wits(attr(sg, 'corresp')).split(' ').filter(Boolean);
-			if (!ids.length) return;
-			any = true;
-			(gloss[ids[0]] = gloss[ids[0]] || []).push(text(sg));
-			ids.slice(1).forEach(function(id) { if (!gloss[id]) gloss[id] = null; });
-		});
-		if (!any && root) {
-			var srcIds = {};
-			all(normDiv, 'w').forEach(function(w) { var id = attr(w, 'xml:id'); if (id) srcIds[id] = 1; });
-			var tgtWords = {};
-			all(transDiv, 'w').forEach(function(w) { var id = attr(w, 'xml:id'); if (id) tgtWords[id] = text(w); });
-			all(root, 'linkGrp').forEach(function(lg) {
-				if (attr(lg, 'type') !== 'translation-alignment') return;
-				all(lg, 'link').forEach(function(lk) {
-					var refs = wits(attr(lk, 'target')).split(' ').filter(Boolean);
-					var sIds = refs.filter(function(id) { return srcIds[id]; });
-					var tIds = refs.filter(function(id) { return id in tgtWords; });
-					if (!sIds.length || !tIds.length) return;
-					any = true;
-					var phrase = tIds.map(function(id) { return tgtWords[id]; }).join(' ');
-					if (phrase) (gloss[sIds[0]] = gloss[sIds[0]] || []).push(phrase);
-					sIds.slice(1).forEach(function(id) { if (!gloss[id]) gloss[id] = null; });
-				});
-			});
-		}
-		if (!any) return '';
-		var rows = [], cur = null;
-		(function walk(x) {
-			els(x).forEach(function(c) {
-				var k = c.localName;
-				if ((k === 'ab' || k === 'l' || k === 'p') && (attr(c, 'n') || k === 'p')) { cur = { n: attr(c, 'n'), words: [] }; rows.push(cur); }
-				else if (k === 'milestone' && attr(c, 'unit') === 'verse' && attr(c, 'n')) { cur = { n: attr(c, 'n'), words: [] }; rows.push(cur); }
-				if (k === 'w') {
-					if (!cur) { cur = { n: '', words: [] }; rows.push(cur); }
-					var id = attr(c, 'xml:id'), g = id ? gloss[id] : undefined;
-					cur.words.push('<span class="iw"><span class="w"' + (id ? ' data-id="' + esc(id) + '"' : '') + (attr(c, 'lemma') ? ' data-lemma="' + esc(attr(c, 'lemma')) + '"' : '') + (attr(c, 'msd') ? ' data-msd="' + esc(attr(c, 'msd')) + '"' : '') + (function(t) { var tl = P.hebrewTranslit(t); return tl ? ' data-translit="' + esc(tl) + '"' : ''; })(text(c)) + ' tabindex="0">' + esc(text(c)) + '</span>'
-						+ '<span class="ig">' + (g ? esc(g.join(' … ')) : g === null ? '″' : '&#160;') + '</span></span>');
-					return;
-				}
-				if (k !== 'note') walk(c);
-			});
-		})(normDiv);
-		return rows.filter(function(r) { return r.words.length; }).map(function(r) {
-			return '<div class="v">' + (r.n ? '<span class="vn">' + esc(r.n) + '</span>' : '') + r.words.join(' ') + '</div>';
-		}).join('\n');
-	}
 
 	/*
 		Morphology in plain words (the gntreader lesson): a word's @msd read
@@ -443,18 +389,19 @@
 			return diplCol + left + right + fnRow;
 		}).join('\n');
 		if (diplBlock) rows = '<div class="v col-dipl dipl-block"' + diplDir + ' style="grid-column: 1 / -1">' + diplBlock + '</div>\n' + rows;
-		var inter = interlinear(normDiv, transDiv, root);
+		var inter = P.interlinear(normDiv, transDiv, root), rev = inter && P.reverseInterlinear(normDiv, transDiv, root);
 		if (inter) rows += '\n<div class="col-inter" style="grid-column: 1 / -1">' + inter + '</div>';
+		if (rev) rows += '\n<div class="col-rev" style="grid-column: 1 / -1">' + rev + '</div>';
 		if (webPlates) rows += '\n<div class="col-plates" style="grid-column: 1 / -1">' + webPlates + '</div>';
 		var viewBar = hasDipl || inter || webPlates
 			? '<input type="radio" name="t3vm" id="vm-norm" class="vtog" checked>'
 				+ (hasDipl ? '<input type="radio" name="t3vm" id="vm-dipl" class="vtog">'
 				+ '<input type="radio" name="t3vm" id="vm-both" class="vtog">' : '')
-				+ (inter ? '<input type="radio" name="t3vm" id="vm-inter" class="vtog">' : '')
+				+ (inter ? '<input type="radio" name="t3vm" id="vm-inter" class="vtog">' : '') + (rev ? '<input type="radio" name="t3vm" id="vm-rev" class="vtog">' : '')
 				+ (webPlates ? '<input type="radio" name="t3vm" id="vm-plate" class="vtog">' : '')
 				+ '<div class="vbar"><span>View:</span><label for="vm-norm">' + (hasDipl ? 'Normalized' : 'Text' + (single ? '' : ' and translation')) + '</label>'
 				+ (hasDipl ? '<label for="vm-dipl">Diplomatic</label><label for="vm-both">Diplomatic + Normalized' + (single ? '' : ' + Translation') + '</label>' : '')
-				+ (inter ? '<label for="vm-inter">Interlinear</label>' : '') + (webPlates ? '<label for="vm-plate" title="Each page image beside its diplomatic text">Page images</label>' : '') + '</div>\n'
+				+ (inter ? '<label for="vm-inter">Interlinear</label>' : '') + (rev ? '<label for="vm-rev" title="In the translation’s order, each phrase with the words it renders">Reverse interlinear</label>' : '') + (webPlates ? '<label for="vm-plate" title="Each page image beside its diplomatic text">Page images</label>' : '') + '</div>\n'
 			: '';
 		var hasWords = /class="w"/.test(rows);
 
@@ -503,7 +450,7 @@
 			+ 'body.t3-no-trans .col-trans{display:none}body.t3-no-trans .facing{grid-template-columns:1fr}'
 			+ 'body.t3-pres-structure .fn-row,body.t3-pres-content .fn-row{display:none}'
 			+ 'body.t3-pres-content .pbrow,body.t3-pres-content .mnote{display:none}'
-			+ '.v.sync-hi{background:#fef9c3;border-radius:3px}'
+			+ '.v.sync-hi{background:#fef9c3;border-radius:3px}.col-inter .v.sync-hi,.col-rev .v.sync-hi{background:none}'
 			+ '.plate-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:1.5rem;align-items:start}.plate figure{margin:0}.plate img{max-width:100%;height:auto;border:1px solid #ddd}.plate-dipl{font-size:.92rem;padding-left:2.2em}.plate-dipl .ln{display:inline-block;width:1.8em;margin:0 .4em 0 -2.2em;text-align:right;font-size:.75em}.plate-dipl *{border:0!important;text-decoration:none!important;background:none!important;color:inherit!important}.plate-dipl .ln{color:#888!important}'
 			+ '.fn-row{border-top:1px solid #ddd;margin:.2rem 0 .8rem;font-size:.8rem}.fn-row p{margin:.15rem 0}.fn-row p.app sup{font-style:italic}.fn-row p.app+p:not(.app){margin-top:.35rem}sup.fnref{font-size:.7em;margin-left:.1em}'
 			+ '@media print{.cite details{display:none}h2.text-h{break-before:page}.plate:not(.first){break-before:page}.plate h3{break-after:avoid}.plate{break-after:page}.plate img{max-height:18cm}.plate-grid{grid-template-columns:1fr 1.15fr;gap:1rem}.plate-dipl{font-size:.76rem;line-height:1.25}.fn-row{break-before:avoid}h2{break-after:avoid}'

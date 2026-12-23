@@ -208,7 +208,7 @@ A **pinned conventions strip** above `WORK` keeps your approved editorial standa
 | 6 | **Transcribe** | Diplomatic transcription (`<lb>`, `<pb>`, abbreviations, hands) | Letters against the image; unclear vs. supplied; line-count agreement with Layout. |
 | 7 | **Reread** | Blind second reading adjudicated against Transcribe | Every disputed line must be resolved in `DECISIONS` and `WORK`. |
 | 8 | **Normalize** | Regularizations, expansions, word division, accents | Every change explicitly encoded (`<choice>`), not silently altered. |
-| 9 | **Annotate** | Structural, grammatical, or interpretive markup | Avoid over-interpretation; exportable as CoNLL-U or AGLDT treebank (Arethusa). |
+| 9 | **Annotate** | Structural, grammatical, or interpretive markup | Avoid over-interpretation; add glosses for the [interlinear](#interlinear-and-reverse-interlinear); exportable as CoNLL-U or AGLDT treebank (Arethusa). |
 | 10 | **Entities** | `<persName>`, `<placeName>`, `<date>`, authority links | Verify each Wikidata/authority URI resolves to the right entity. |
 | 11 | **Collate** | Deterministic Needleman–Wunsch alignment + variant classification | Confirm no reading is attributed to a witness that lacks it; skip Collate+Apparatus if single-witness. |
 | 12 | **Constitute** | The chosen reading at each variation unit, with the reason | Each choice against the evidence given for it; every emendation marked as one. |
@@ -328,6 +328,27 @@ Each verse or line then has a ✎ button, and the toolbar has **Tell the editor 
 3. Reply to the reader and close the issue on GitHub. THREAD3 does not post there for you.
 
 THREAD3 makes a correction only when it can tell exactly which words are meant and no markup has to change. Otherwise it says why. Make the change yourself in the phase, then click **I made this change** to credit the reader.
+
+### Interlinear and reverse interlinear
+
+The published web page has two word-by-word views:
+
+- **Interlinear** follows the text. Under each word stand its gloss, lemma and parsing.
+- **Reverse interlinear** follows the translation. Under each phrase stand the words it renders, and words with no rendering are listed at the end of the verse.
+
+Both appear without extra work once Annotate is approved and the translation is aligned to it; the glosses then come from the translation. To write your own:
+
+1. Open **Annotate** and find the **Interlinear** panel. It is there while you curate and after you approve, and changing it does not reopen the phase.
+2. Type a short gloss for each word, or choose **Fill empty glosses from the translation**.
+3. Where the translation reads the words in another order, change a word's **Place**. The line under the verse shows how the glosses now read.
+
+In a verse you have glossed, your glosses replace those taken from the translation. Where you changed the order, both views number the words. To correct a lemma or its parsing, reopen Annotate and edit the annotated text.
+
+To have the model draft the glosses, tick **Also draft an interlinear** before drafting Annotate. If you draft Annotate again without that, the glosses of unchanged words are kept.
+
+The interlinear can also come first. In **Translate**, **Start from the interlinear** makes a first draft from your glosses in their reading order, already aligned word by word, for you to turn into a translation. A model that drafts Translate is given your glosses too.
+
+In `edition.xml` the glosses are `<spanGrp type="gloss">` elements in a `<standOff>`; the order of the `<span>`s is the reading order. THREAD3 does not read them back when it imports that file, so keep the project file as well. Word, LaTeX and PDF exports do not include the interlinear.
 
 ### Readers choose the apparatus
 

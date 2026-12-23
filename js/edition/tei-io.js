@@ -220,6 +220,7 @@
 		var ms = stage === 'catalogue' ? w : approvedWork(project, 'catalogue');
 		var fac = '', standOff = '';
 		if (stage === 'layout') { fac = findElement(w, 'facsimile') || ''; if (fac) w = w.replace(fac, '').trim(); }
+		if (stage === 'annotate' && w === String(approvedWork(project, stage)).trim()) standOff = E.glossStandOff(project);
 		if (stage === 'entities') {
 			var lists = [];
 			w = w.replace(/<(listPerson|listPlace|listOrg|listEvent)\b[\s\S]*?<\/\1>/g, function(m) { lists.push(m); return ''; }).trim();

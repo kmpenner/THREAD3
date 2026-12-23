@@ -41,7 +41,7 @@ function curatePanel(s, c) {
 	// every block the phase needs gets an editor, so one the reply left out can be written here instead of redrafted
 	// the identification grid is long: the rules (standards, notes) it sits beside come first
 	var shown = blocks.filter(function(b) { return b !== 'IDENTIFICATION'; }).concat(blocks.indexOf('IDENTIFICATION') >= 0 ? ['IDENTIFICATION'] : []);
-	var extra = Object.keys(c.curated).filter(function(k) { return blocks.indexOf(k) < 0 && ['REQUESTS', 'STATUS'].indexOf(k) < 0; });
+	var extra = Object.keys(c.curated).filter(function(k) { return blocks.indexOf(k) < 0 && ['REQUESTS', 'STATUS'].indexOf(k) < 0 && !(k === 'GLOSSES' && s === 'annotate'); });
 	var html = '<div class="panel"><h2><span class="who h">you</span> Curate the draft<span class="sp"></span>'
 		+ '<span class="hint">' + (c.self ? 'Written by ' + esc(c.by || 'the editor') : esc(c.model || 'pasted')) + (c.self && c.startedFrom && c.startedFrom !== 'empty' ? ' · from ' + esc(c.startedFrom) : '') + (c.ms ? ' · ' + (c.ms / 1000).toFixed(0) + ' s' : '')
 		+ (c.usage && c.usage.cost ? ' · $' + (+c.usage.cost).toFixed(4) : '') + ' · ' + esc(statusWords(T3ED.status(c.curated))) + '</span></h2>'
@@ -76,6 +76,7 @@ function curatePanel(s, c) {
 	// open requests are listed, with Supply and Decline, in the approval sheet below
 	if (s === 'reread' && P.phases.transcribe.status === 'approved')
 		html += '<p class="hint">If this reread shows the approved transcription is wrong at source, fix it there: <button id="reopenTranscribe" class="link">Reopen Transcribe</button> (this phase and later ones are then out of date until re-approved).</p>';
+	if (s === 'annotate') html += Interlinear.panelHTML();
 	html += samplePanel(s, c);
 	html += lowConfPanel(s, c);
 	if (typeof Boxes !== 'undefined') html += Boxes.panelHTML(s);

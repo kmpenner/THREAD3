@@ -25,6 +25,8 @@
 		if (team) x = x.replace(/<\/titleStmt>/, function() { return team + '</titleStmt>'; });
 		// provenance: one <change> per approved cycle, unless the edition has its own
 		if (!/<revisionDesc\b/.test(x)) { var rd = revisionDesc(project); if (rd) x = x.replace(/<\/teiHeader>/, rd + '</teiHeader>'); }
+		var gl = E.glossStandOff(project);
+		if (gl) x = x.replace(/<text\b/, function(m) { return gl + m; });
 		return '<?xml version="1.0" encoding="UTF-8"?>\n' + x;
 	}
 

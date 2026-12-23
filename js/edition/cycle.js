@@ -84,6 +84,12 @@
 			cyc.record = cyc.curated.WORK;
 			cyc.curated.WORK = E.layoutRecordToTEI(cyc.record);
 		}
+		// glosses the editor wrote outlive a redraft that brings none, for the words that are unchanged
+		if (stage === 'annotate' && !cyc.curated.GLOSSES && cyc.curated.WORK) {
+			var cs = project.phases.annotate.cycles, had = cs.slice(0, cs.indexOf(cyc) < 0 ? cs.length : cs.indexOf(cyc)).reverse().filter(function(c) { return c.curated && c.curated.GLOSSES && c.curated.WORK; })[0];
+			var kept = had && E.keepGlosses(had.curated.WORK, cyc.curated.WORK, had.curated.GLOSSES);
+			if (kept) cyc.curated.GLOSSES = kept;
+		}
 		cyc.checks = check(project, stage, cyc.curated);
 		cyc.drafted = new Date().toISOString();
 		if (meta) { cyc.model = meta.model || ''; cyc.usage = meta.usage || null; cyc.ms = meta.ms || null; }

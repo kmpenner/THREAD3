@@ -387,6 +387,7 @@ function renderMain() {
 				return '<div class="panel"><h2>' + esc(b.charAt(0) + b.slice(1).toLowerCase()) + ' <span class="who h">approved</span></h2>'
 					+ '<div class="preview">' + (renderBlock(b, a[b]) || '<div class="pre">' + esc(a[b]) + '</div>') + '</div></div>';
 			}).join('')
+			+ (s === 'annotate' ? Interlinear.panelHTML() : '')
 			+ (s === 'assemble' ? '<div class="panel"><h2>The edition</h2><p>Your edition is complete.</p><div class="act-groups">'
 				+ '<div class="act-grp"><span class="act-lbl">Reading &amp; print</span>'
 				+ '<button class="primary" id="dlEdition">Download edition.xml</button>'
@@ -432,6 +433,7 @@ function renderMain() {
 			+ (s === 'collate' ? '<p class="hint" id="baselineNote">' + (baselineNote() || 'Aligning with the witnesses THREAD3 holds…') + '</p>' : '')
 			+ '<label for="guidance">Your guidance for the model (sent with the next draft)</label><textarea class="guide" id="guidance" placeholder="' + esc(guidancePlaceholder(s)) + '">' + esc(P.phases[s].draftGuidance || '') + '</textarea>'
 			+ (T3ED.pages(P, s).length > 1 ? '<label class="hint" style="display:block;margin:.4rem 0"><input type="checkbox" id="byPage"' + (P.phases[s].byPage === false ? '' : ' checked') + '/> Draft page by page: ' + T3ED.pages(P, s).length + ' pages, one reply each, joined into one draft for you to curate</label>' : '')
+			+ (s === 'annotate' ? Interlinear.guideHTML() : '')
 			+ briefConflictHTML(s)
 			+ '<div class="actions">' + draftButtons() + '<span class="sp"></span>'
 			+ (s !== 'orient' && s !== 'plan' && s !== 'assemble' ? '<button id="skipPhase">' + (oneWitnessCollate(s) ? 'Skip Collate and Apparatus' : 'Skip this phase') + '</button>' : '') + '</div>'
@@ -518,6 +520,8 @@ function draftButtons() {
 		? '<button id="draftAlign" title="Align this witness with the witnesses THREAD3 holds, by algorithm alone: no model, the same result every time">Align algorithmically</button>'
 		: view === 'apparatus' && T3ED.approvedWork(P, 'collate')
 		? '<button id="draftApparatus" title="Build the apparatus from the approved collation, by rule alone">Build from the collation</button>'
+		: view === 'translate' && T3ED.projectGlosses(P)
+		? '<button id="draftGlosses" title="A first draft from the glosses in Annotate, in their reading order and aligned word by word. No model is used">Start from the interlinear</button>'
 		: '';
 	var c = lastCycle(view), hasPrev = !!(c && c.redrafted);
 	var mf = T3ED.modelFor ? T3ED.modelFor(P, view, '') : { cls: '', tier: '' }, ownModel = (P.models || {})[view] || '';

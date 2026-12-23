@@ -327,6 +327,7 @@
 		names.forEach(function(k) {
 			var vals = blocks.map(function(b) { return b[k]; });
 			if (k === 'WORK') { out.WORK = mergeWork(vals.map(function(v) { return v || ''; })); return; }
+			if (k === 'GLOSSES') { out.GLOSSES = vals.filter(Boolean).join('\n'); return; }
 			if (k === 'STATUS') {
 				var bad = vals.filter(function(v) { return v && !/^done\b/i.test(v.trim()); });
 				out.STATUS = bad.length ? bad[0] : 'done';

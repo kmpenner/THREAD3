@@ -179,6 +179,8 @@
 			text('# Output of stage ' + s + ' (' + approverOf(project, s) + ')\n\n' + body);
 		});
 
+		var gp = E.glossPrompt(project, stage);
+		if (gp) text(gp);
 		var reqs = project.requests;
 		if (reqs.length) {
 			text('# Your requests so far\n\nDo not ask again for anything listed here, in any wording: an open request is still pending, a declined one will not be supplied (work from what you have and say in NOTES what that leaves uncertain), a fulfilled one is among the materials.\n\n' + reqs.map(function(r) {

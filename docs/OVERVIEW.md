@@ -37,7 +37,8 @@ an edition does not need can be switched off. The manual lists
 [all nineteen phases](MANUAL.md#5-the-nineteen-phases).
 
 The result can be downloaded as TEI XML, a web page, a complete static website,
-Word, LaTeX or PDF (through the browser's print dialog). Readers of the web page
+Word, LaTeX or PDF (through the browser's print dialog). The web page has
+[interlinear and reverse interlinear views](MANUAL.md#interlinear-and-reverse-interlinear), and its readers
 can [choose the witnesses and base text of its apparatus](MANUAL.md#readers-choose-the-apparatus).
 
 ## Not yet available

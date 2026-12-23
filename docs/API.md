@@ -238,7 +238,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (366). Signatures not given there
+Appendix A lists every exported name (373). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -292,6 +292,14 @@ Key entry points by concern:
   `phase`. `assignedTo(project, stage)`, `memberDuty(member)`, `cleanTeam(list)`,
   `mergeTeam(base, mine, theirs)` → `{ team, changes, conflicts }`, `codeowners(project)`,
   `teamResp(project, header)`, `TEAM_ROLES`, `githubName(text)`, `orcidOf(text)`, all on `T3ED`.
+- **Interlinear:** Annotate's `GLOSSES` block holds one `<spanGrp type="gloss" n="verse" xml:lang>`
+  per verse, with one `<span target="#word-id">gloss</span>` per word; the order of the spans is the
+  reading order. `interlinearUnits(work, glosses)` returns `[{ n, moved, words: [{ id, word, lemma,
+  msd, gloss, place }] }]`, `glossesXML(units, lang)` writes the block back, `moveWord(unit, id,
+  place)` and `fillGlosses(units, transXml)` change the units, `setGlosses(project, xml)` and
+  `projectGlosses(project)` store and read the block, and `glossTranslation(units, lang)` makes an
+  aligned `<div type="translation">` from it. `edition(project)` puts the groups in a `<standOff>`
+  before `<text>`.
 - **Corpus:** a list of works, `{ thread3Corpus: 1, title, description, works: [{ id, slug, title,
   witness, section, language, repo, branch }] }`, kept as `corpus.json`. `cleanCorpus(x)` returns a
   well-formed one or null; `corpusAdd(corpus, project, gh)` adds or updates a work;
@@ -517,7 +525,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (366)
+## Appendix A. `T3ED` exports in full (373)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -579,7 +587,8 @@ PARALLEL_TYPES, parallelNotes, setParallelType,
 TEAM_ROLES, cleanTeam, assignedTo, memberDuty, mergeTeam, codeowners, teamResp, githubName,
 orcidOf, readSuggestion, ghSuggestions, suggestionStages, suggestionEdit, acceptSuggestion,
 declineSuggestion, suggestionDone, suggestionResp,
-cleanCorpus, corpusAdd, corpusStatus, ghCorpus, ghCorpusSave, ghWorkStatus
+cleanCorpus, corpusAdd, corpusStatus, ghCorpus, ghCorpusSave, ghWorkStatus,
+interlinearUnits, glossesXML, projectGlosses, setGlosses, moveWord, fillGlosses, glossTranslation
 
 ## Appendix B. `T3TOOLS` exports in full (113)
 

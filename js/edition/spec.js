@@ -198,6 +198,7 @@
 		cannot narrow for one element without rewriting the classes.
 		Null when the project has no approved ODD.
 	*/
+	var GLOSS_MARKUP = { standOff: 1, spanGrp: 1, span: 1 }; // THREAD3 writes the interlinear with these itself, whatever the ODD says
 	var schemaMemo = { key: null, rng: null };
 	function oddSchema(teiRng, project) {
 		var r = rulesOf(project);
@@ -206,7 +207,7 @@
 		if (schemaMemo.key === key && schemaMemo.odd === rulesMemo.odd) return schemaMemo.rng;
 		var out = 0;
 		var rng = String(teiRng).replace(/(<define name="([^"]+)">)\s*<element name="([^"]+)">[\s\S]*?<\/element>\s*(<\/define>)/g, function(all, open, def, el, close) {
-			if (def !== el || specAllowed(el, project) || !specElement(el)) return all;
+			if (def !== el || GLOSS_MARKUP[el] || specAllowed(el, project) || !specElement(el)) return all;
 			out++;
 			return open + '<notAllowed/>' + close;
 		}).replace(/(<!--\nSchema generated)/, '<!-- THREAD3: narrowed to the ODD "' + (r.ident || '') + '" (' + '%OUT% elements left out) -->$1');
@@ -225,7 +226,7 @@
 			var re = /<([A-Za-z][\w.-]*)[\s/>]/g, m;
 			while ((m = re.exec(l))) {
 				var el = m[1];
-				if (seen[el] || !specElement(el) || specAllowed(el, project)) continue;
+				if (seen[el] || GLOSS_MARKUP[el] || !specElement(el) || specAllowed(el, project)) continue;
 				seen[el] = 1;
 				out.push({ line: i + 1, message: '<' + el + '> is not in this edition\'s ODD' });
 			}
