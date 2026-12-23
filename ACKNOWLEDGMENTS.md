@@ -12,12 +12,13 @@ of use; this page is the map, not the ledger.
 
 THREAD3 started as a single-user, server-free rewrite of **NTVMR** (the New
 Testament Virtual Manuscript Room) and **VMR CRE** (the Virtual Manuscript
-Room collaborative research environment), the codebase THREAD3 initially ported: its data model, its module shapes
-(`modules/catalog`, `documentdetails`, `workspace`, `collate`, …), and the
-`vmr-*` layers (IndexedDB storage, the in-page API shim, versification, TEI
-reading) all descend from it. The versification logic comes from CrossWire's
-**JSword** (the `org.crosswire.*` verse-key machinery), and the
-regularization-rule model from the NA28 global rules that system shipped.
+Room collaborative research environment). The first, private version followed that
+system's data model and its catalogue, page-viewer, transcription and collation
+modules, with versification logic from CrossWire's **JSword**. Those library
+modules are not part of the public release, which is the guided edition alone.
+What remains from that beginning is the word alignment in `js/vmr-collate.js`
+and the regularization-rule model, which follows the NA28 global rules that
+system shipped.
 Everything multi-user — accounts, roles, forums, LTI — was dropped on
 purpose; the collaboration model that replaced it is files in git.
 
@@ -29,7 +30,7 @@ those tools can read them.
 
 ## The method: guided edition, editio-bench, and TEI scoring
 
-The seventeen phases, the Guide–Draft–Curate cycle, and the automatic checks
+The nineteen phases, the Guide–Draft–Curate cycle, and the automatic checks
 that reject unearned confidence are drawn from the **editio-bench** v2/v3
 benchmarks (the IDG project), whose skill file (`data/skill/SKILL.md`) is
 still the single source for what each phase must produce. Checks are grouped
@@ -128,19 +129,23 @@ FAIR packaging standards it emits — **RO-Crate**, **CITATION.cff**, and
 schema.org/Wikidata identifiers for people and places.
 
 The tool-by-tool survey behind much of this is the DHSI-East 2022 keynote
-*A Toolkit for Humanities Research and Editing Ancient Documents*, catalogued
-file-by-file in `docs/keynote-tools/`; the wider map is the DSETools 2.1
-catalogue (doi:10.5281/zenodo.24085262), compared in `docs/RELATED_WORK.md`.
+*A Toolkit for Humanities Research and Editing Ancient Documents*; the wider
+map is the DSETools 2.1 catalogue (doi:10.5281/zenodo.24085262).
 
 ## Data, corpora and reference resources
 
 - **Biblioteca Apostolica Vaticana**: the sample edition's page images
-  (Codex Marchalianus, Vat. gr. 2125, and Codex Vaticanus, Vat. gr. 1209) are
-  © Biblioteca Apostolica Vaticana, linked from its IIIF server and never
+  (Codex Marchalianus, Vat. gr. 2125) are © Biblioteca Apostolica Vaticana, linked from its IIIF server and never
   copied into this repo.
 - **MorphGNT** (James K. Tauber): the lemma-spelling mapping bundled as
   `js/lib/greek-lemma-mappings/` (CC BY-SA 4.0), and the Greek
   normalisation/accentuation rules behind THREAD3's Unicode checks.
+- **MiDRASH** (Daniel Stoekl Ben Ezra, Luigi Bambaci, Vered Raziel Kretzmer and
+  Moshe Lavee): *MiDRASH conventions for the transcription of Medieval Hebrew
+  manuscripts* (2025, doi:10.5281/zenodo.17931140, CC BY 4.0), bundled
+  unmodified as `data/third-party/midrash/conventions.csv` and the basis of
+  THREAD3's crosswalk between those conventions and TEI
+  (`js/tools/midrash.js`).
 - **Charles Loder**: havarotjs and hebrew-transliteration (MIT), vendored as
   `js/lib/hebrew-translit/` for the Hebrew reading layer.
 - **ETCBC/dss** (Martin G. Abegg Jr.'s transcriptions, via Text-Fabric) and
@@ -166,8 +171,7 @@ Vendored in `js/lib/`, with their licences beside them: **CETEIcean**
 **jQuery UI**, **xmllint-wasm** (libxml2 port, MIT), the Hebrew transliteration
 packages above, and the lemma mapping above; fonts from `js/lib/fonts/`
 (Gentium Plus and Noto Naskh Arabic under the SIL Open Font License 1.1,
-with licence and copyright texts kept beside them in that directory; SBL
-Hebrew under the Tiro Typeworks/SBL licence likewise kept beside it) are
+with licence and copyright texts kept beside them in that directory) are
 bundled for the reading edition. Three fonts whose licences do not grant
 redistribution in a general software distribution (Bukyvede, Antinoou,
 Estre) were removed from the repo rather than kept.

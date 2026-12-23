@@ -28,7 +28,11 @@ URI.js (MIT), the Hebrew transliteration packages in js/lib/hebrew-translit/
 (MIT), and the Greek lemma-spelling mapping in js/lib/greek-lemma-mappings/
 (CC BY-SA 4.0, (c) James K. Tauber, adapted from
 https://github.com/jtauber/greek-lemma-mappings; that file keeps its
-ShareAlike terms). Fonts in js/lib/fonts/ keep theirs: Gentium Plus and Noto
+ShareAlike terms). The MiDRASH transcription conventions in
+data/third-party/midrash/conventions.csv are CC BY 4.0, (c) Daniel Stoekl Ben
+Ezra, Luigi Bambaci, Vered Raziel Kretzmer and Moshe Lavee
+(https://doi.org/10.5281/zenodo.17931140); see ATTRIBUTION.md beside that file.
+Fonts in js/lib/fonts/ keep theirs: Gentium Plus and Noto
 Naskh Arabic under the SIL Open Font License 1.1 (see js/lib/fonts/OFL.txt
 and COPYRIGHTS.txt). Editions made with
 THREAD3 are not covered: each project sets its own content licence.

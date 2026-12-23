@@ -12,7 +12,7 @@ var PRESETS = [
 function renderStart() {
 	$('#main').html('<div class="start">'
 		+ '<div class="t3-kicker">Guided edition</div><h1>Make an edition with a model at your side</h1>'
-		+ '<p class="lede">THREAD3 takes one section of one witness from identification to a finished TEI edition in seventeen phases. '
+		+ '<p class="lede">THREAD3 takes one section of one witness from identification to a finished TEI edition in nineteen phases. '
 		+ 'In every phase you steer, the language model drafts, and you curate — as many cycles as it takes. Nothing moves on until you approve it.</p>'
 		+ '<div class="loop">'
 		+ '<div class="s"><span class="who h">you</span><h3>1 · Guide</h3><p>Say what matters in this phase: conventions, traps, the sources to trust.</p></div>'

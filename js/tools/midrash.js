@@ -421,6 +421,8 @@
 		return lisSeq;
 	}
 
+	// Unfinished: its two tests in test/midrash.test.mjs are marked todo and
+	// no phase calls it yet. Do not rely on its output.
 	function refAlign(copyTokens, refTokens, opts) {
 		opts = opts || {};
 		var diagTolerance = opts.diagonalTolerance || 0.3; // fraction of length

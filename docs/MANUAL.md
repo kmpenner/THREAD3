@@ -1,8 +1,10 @@
 # THREAD3 User Manual
 
-THREAD3 is a static, browser-based scholarly manuscript workbench inspired by VMR CRE (the Virtual Manuscript Room collaborative research environment), hosted at <https://kmpenner.github.io/THREAD3/>. Its centre is the **Guided Edition**, which takes one section of one written witness — a manuscript page, papyrus, inscription, or print — through seventeen structured phases to a finished TEI P5 digital edition. In every phase, a language model drafts and you decide.
+THREAD3 is a static, browser-based workbench for scholarly editing, inspired by VMR CRE (the Virtual Manuscript Room collaborative research environment), hosted at <https://kmpenner.github.io/THREAD3/>. It is built around the **Guided Edition**, which takes one section of one written witness — a manuscript page, papyrus, inscription, or print — through nineteen structured phases to a finished TEI P5 digital edition. In every phase, a language model drafts and you decide.
 
-Nothing is uploaded to a THREAD3 server, because there is none. Projects, library records, and settings live in your browser's IndexedDB storage. Manuscript images are referenced by URL and never copied to a server. Your API key is sent only to the model endpoint you choose.
+No THREAD3 server holds your work. Projects and settings live in your browser's storage. Prompts, materials and page images go to the model endpoint you choose, along with your API key. Some buttons contact other services; the [overview](OVERVIEW.md#data-privacy-and-outside-services) lists them.
+
+For what THREAD3 is for, what it does not do and how to evaluate it, see the [overview](OVERVIEW.md).
 
 For deployment, hosting, testing, and system administration, see the [Operator's Instruction Manual](OPERATORS_MANUAL.md).
 
@@ -11,7 +13,7 @@ For deployment, hosting, testing, and system administration, see the [Operator's
 ## 1. Before You Start
 
 ### Connecting a language model
-Open **Edition**, then select the **Model** tab in the right-hand panel:
+Open the **Model** tab in the right-hand panel. Before a project is open, the model settings are shown there on their own.
 
 - **Provider picker & Endpoint:** Choose a preset from the provider picker (including free-tier providers with direct links to obtain an API key) or enter any OpenAI-compatible API endpoint. OpenRouter (`https://openrouter.ai/api/v1`) provides access to most models with a single key.
 - **API key:**
@@ -41,25 +43,69 @@ Because projects live in browser storage, clearing site data deletes them:
 
 ## 2. First Run: Explore the Sample Edition
 
-On the Edition start screen, click **Open the finished sample**. It loads a completed edition of Isaiah 1:16b–24a on p. 175 of Codex Marchalianus (`data/sample/marchalianus-p175.json`). Click through the phases in the left rail to inspect prompts, drafts, automatic checks, curation edits, and published outputs. Click **Close sample** to return to the start screen.
+The sample is Isaiah 1:16b–24a on p. 175 of Codex Marchalianus. You need no account and no model key. The page images load from the Vatican Library's server, so you do need to be online.
+
+**It is mostly unreviewed machine work.** An editor approved Orient and Plan. The other thirteen phases with work in them were approved automatically and are marked "machine-approved: not reviewed". Use the sample to see how THREAD3 works, not as a checked edition. (Its opening banner speaks of the editor's corrections; there are few.)
+
+1. **Open it.** In the project menu at the top of the page, choose **Sample edition (Isaiah, Marchalianus)**. This makes your own copy, so nothing you do can damage the original.
+2. **Look at the phase list on the left.** It shows each phase's state. Collate and Apparatus have no draft because there is only one witness. Constitute and Review are outside this edition's scope.
+3. **Open Orient, then Plan.** Orient identifies the witness and states how sure each claim is. Plan holds the brief that guides each later phase.
+4. **Open Transcribe.** Compare the transcription with the page image. Read the checks, then open the cycle history at the foot of the page to see the model, the guidance and the draft.
+5. **Open Normalize and Translate.** These show the regularised text, and the translation linked to it.
+6. **Open the tabs on the right.** **Materials** lists the ten sources the model was given. **Requests** shows what it asked for.
+7. **Open Publish.** Download the web page or the Word file, or choose **Preview website**. Then open **Assemble**, choose **Download edition.xml**, and find `<revisionDesc>` in its header, which records how each phase was made.
+8. **Try a change (optional).** Choose **Reopen phase** on any phase and edit it. Later phases that depend on it are marked stale.
+
+To leave the sample, choose **+ New project…** in the project menu.
+
+### A first small edition
+
+Use one clear page and the **Diplomatic transcription** scope, which has the fewest phases.
+
+1. Choose **+ New project…**. Open **Manual project settings**, fill in the witness and section, choose **Diplomatic transcription**, and click **Create project and begin**.
+2. In the **Materials** tab, add the page image from a IIIF manifest, an image address or a file.
+3. Work through each phase by one of these routes:
+   - **With a model key:** set up the **Model** tab ([§1](#1-before-you-start)), add guidance if you wish, and click **Draft**.
+   - **Without a key:** copy the prompt into any chat model that can read images, attach the page image there, and paste the reply back ([§1](#working-without-an-api-key-copy-paste-mode)).
+   - **Without AI:** tick **Work without AI** and write each phase yourself ([below](#working-without-ai)).
+4. In Curate, check the draft against the image, correct it, and deal with the issues listed under **Before you approve**. Then click **Approve and continue**.
+5. In Publish, download the edition. Export the project as well, because it exists only in your browser.
 
 ---
 
 ## 3. Creating a Project
 
-On the Edition start screen:
+The start screen appears when no project is open, or when you choose **+ New project…**. It offers three ways to begin.
 
-1. **Describe your project (optional):** Describe what you want to edit in plain prose and click **Suggest the settings**. The model proposes the scope, phases, witness, section, title, languages, and notes, listing any uncertainties. Nothing is created until you review the form and click **Create project and begin**.
-2. **Witness:** Name the object as precisely as possible (e.g., *Codex Marchalianus (Vatican City, Biblioteca Apostolica Vaticana, Vat. gr. 2125)*).
-3. **Section:** Specify the passage or folios to edit (e.g., *p. 175 (Isaiah 1:16b–24a)*). See [§9](#9-how-much-to-take-at-once) on sizing.
-4. **Title, language, translation language, and notes** (optional).
-5. **Scope preset:**
+### Describe your project
+Describe what you want to edit in plain prose and click **Suggest the settings**. The model proposes the scope, phases, witness, section, title, languages and notes, and lists what it is not sure of. With no model connected, THREAD3 gives you a prompt to copy into a chat model and a box for the reply.
+
+Check every field before you click **Create project and begin**. Creating a project this way approves Orient, so the cycle begins at Plan. If the settings fail a check, the project opens at Orient instead.
+
+### Quick transcription
+Use this to turn a page into text without making a project. Paste image links or upload photos, click **Transcribe page(s)**, and correct the result beside the image. Save it as plain text, TEI, a Word file with the image, or a web page with image and text. It does not go through the guided phases, so proofread it against the image.
+
+### Manual project settings
+Open this folded panel to fill in the settings yourself:
+
+1. **Work without AI** (optional): see [below](#working-without-ai).
+2. **Scope preset**, under *What are you making?*:
    - **Full edition:** all 19 phases.
    - **Critical text with apparatus:** switches off Annotate, Entities, Translate, Parallels, and Commentary.
-   - **Text and translation:** switches off Annotate, Entities, Collate, Apparatus, Parallels, and Commentary.
-   - **Diplomatic transcription:** switches off Normalize, Annotate, Entities, Collate, Apparatus, Translate, Parallels, and Commentary.
+   - **Text and translation:** switches off Annotate, Entities, Collate, Constitute, Apparatus, Parallels, and Commentary.
+   - **Diplomatic transcription:** switches off Normalize, Annotate, Entities, Collate, Constitute, Apparatus, Translate, Parallels, and Commentary.
    - Expand **Choose the phases yourself** to toggle individual optional phases (Orient, Plan, and Assemble always run). If the text's language matches the target translation language, Translate is unticked automatically. The scope stays editable after creation: the **Project** tab's **Scope** list toggles any phase not yet approved off (with the reason recorded) or back on, and a skipped phase can always be reopened. Excluding a phase is also possible by setting its brief's `applicable` to false at Plan (or in a later `PLAN CHANGES`), and by **Skip this phase** on the phase itself.
+3. **Witness:** Name the object as precisely as possible (e.g., *Codex Marchalianus (Vatican City, Biblioteca Apostolica Vaticana, Vat. gr. 2125)*).
+4. **Section:** Specify the passage or folios to edit (e.g., *p. 175 (Isaiah 1:16b–24a)*). See [§9](#9-how-much-to-take-at-once--cost-guidelines) on sizing.
+5. **Title, language, translation language, editorial standards and notes for the model** (optional).
 6. Click **Create project and begin**.
+
+To open a project saved earlier, use **Import project…** in the same panel.
+
+### Working without AI
+Tick **Work without AI** when you create the project, or later in the **Project** tab. THREAD3 then hides the Model tab and opens each phase for you to write. The checks, visual editors and exports still work.
+
+You can also do this for a single phase: **Write it yourself** skips the model and opens that phase with its blocks ready.
 
 ### Adding materials
 Open the **Materials** tab in the right-hand panel and click **Add material…**:
@@ -68,7 +114,10 @@ Open the **Materials** tab in the right-hand panel and click **Add material…**
 - **Text or files:** Paste text (e.g., a printed edition, catalogue entry, or prior transcription) or attach text files.
 - **OCR/HTR output:** THREAD3 has no OCR of its own. Read pages with Kraken, eScriptorium, Transkribus or Tesseract and import the PAGE XML, ALTO or hOCR.
 
-The model cites materials by ID (`R1`, `R2`, …). Anything not grounded in supplied materials must be marked as recalled from memory.
+The model cites materials by ID (`R1`, `R2`, …). It is told to mark anything not grounded in supplied materials as recalled from memory, and the checks flag some cases where it does not.
+
+### Answering the model's requests
+A draft can ask for something it lacks, such as a sharper image or a printed edition. The **Requests** tab lists these, and its badge counts those still open or deferred. Supply the material, or decline and say why; the model is told the reason.
 
 ### Importing existing work (TEI, PAGE XML, ALTO, hOCR)
 In **Project → Import other formats…** (open it, then drop a file or click to browse), you can import TEI files from Transkribus, FromThePage, eScriptorium, oXygen, or elsewhere, as well as PAGE XML, ALTO, and hOCR layout/transcription files:
@@ -147,7 +196,7 @@ A **pinned conventions strip** above `WORK` keeps your approved editorial standa
 
 ---
 
-## 5. The Seventeen Phases
+## 5. The Nineteen Phases
 
 | # | Phase | Output | What to check while curating |
 | --- | --- | --- | --- |
@@ -162,16 +211,18 @@ A **pinned conventions strip** above `WORK` keeps your approved editorial standa
 | 9 | **Annotate** | Structural, grammatical, or interpretive markup | Avoid over-interpretation; exportable as CoNLL-U or AGLDT treebank (Arethusa). |
 | 10 | **Entities** | `<persName>`, `<placeName>`, `<date>`, authority links | Verify each Wikidata/authority URI resolves to the right entity. |
 | 11 | **Collate** | Deterministic Needleman–Wunsch alignment + variant classification | Confirm no reading is attributed to a witness that lacks it; skip Collate+Apparatus if single-witness. |
-| 12 | **Apparatus** | Critical `<listApp>` | Lemmata, witness sigla, and variant types (orthographic, substantive, transposition). |
-| 13 | **Translate** | Unit-aligned translation | Check proportion warnings (added/dropped text) and word-level alignments. |
-| 14 | **Parallels** | Text-reuse and parallel passages | Review candidates found in your materials and other projects; check unverified flags. |
-| 15 | **Commentary** | Scholarly notes on readings, language, and translation | Verify sources, `<quote>` lemmata, and `@target` anchors. |
-| 16 | **Assemble** | Complete TEI P5 document (`<include stage="…"/>` spliced) | Dangling pointers and full `tei_all.rng` RELAX NG validation. |
-| 17 | **Publish** | `<front>` matter (introduction, sigla) & publication settings | Claims in the introduction, licence, reading views, and target export formats. |
+| 12 | **Constitute** | The chosen reading at each variation unit, with the reason | Each choice against the evidence given for it; every emendation marked as one. |
+| 13 | **Apparatus** | Critical `<listApp>` | Lemmata, witness sigla, and variant types (orthographic, substantive, transposition). |
+| 14 | **Translate** | Unit-aligned translation | Check proportion warnings (added/dropped text) and word-level alignments. |
+| 15 | **Parallels** | Text-reuse and parallel passages | Review candidates found in your materials and other projects; check unverified flags. |
+| 16 | **Commentary** | Scholarly notes on readings, language, and translation | Verify sources, `<quote>` lemmata, and `@target` anchors. |
+| 17 | **Assemble** | Complete TEI P5 document (`<include stage="…"/>` spliced) | Dangling pointers and full `tei_all.rng` RELAX NG validation. |
+| 18 | **Review** | Findings from reading the assembled edition whole | Fix each finding in the phase it names, or accept it with a reason. |
+| 19 | **Publish** | `<front>` matter (introduction, sigla) & publication settings | Claims in the introduction, licence, reading views, and target export formats. |
 
 ---
 
-## 6. Witnesses, Interoperability, and the Library
+## 6. Witnesses and Interoperability
 
 ### Adding comparison witnesses (Collate)
 Collation draws only on your project's materials (never a hidden corpus). In Collate, click **Add a witness**, enter a siglum, and either:
@@ -180,32 +231,25 @@ Collation draws only on your project's materials (never a hidden corpus). In Col
 - Import OCR/HTR output (PAGE XML, ALTO, hOCR) from an outside tool such as Kraken or Tesseract.
 
 ### Interoperability formats
-- **Translate:** Word popups link lemmas to Logeion/LSJ; export alignments as **NAACL**, **TMX**, **Alpheios JSON**, or **translation-pairs TSV**; score alignments against a gold standard.
+- **Translate:** Word popups link lemmas to Logeion/LSJ; export alignments as **NAACL**, **TMX**, **Alpheios JSON**, **translation-pairs TSV**, **Hexapla**, or **Scripture Burrito** JSON with source and target token tables; score alignments against a gold standard.
+- **Transcribe and Reread:** Export a **searchable facsimile PDF**. First use **Line boxes** to place the transcription on the image.
 - **Annotate:** Export **CoNLL-U** and **AGLDT treebank XML** (for Arethusa).
-- **Parallels:** Export normalized text as **Tesserae `.tess`**.
+- **Parallels:** Export normalized text as **Tesserae `.tess`**. For Greek, Latin and English, **Query Tesserae v6 API** in the Parallels phase sends the approved normalized text to Tesserae through a proxy; it asks you to confirm the proxy address first.
 - **Commentary:** Import/export **W3C Web Annotation JSON-LD** (Recogito, CATMA, Digital Mappa), import **Hypothes.is** API JSON (with automatic quote-to-`<w xml:id>` anchoring), and convert **Zotero CSL JSON** to TEI `<listBibl>`.
 - **Collate:** Export **CollateX JSON**.
 - **IIIF:** Import IIIF Presentation v2/v3 manifests; export **W3C/IIIF Open Annotation Lists** and **IIIF Presentation 3 manifests**.
-
-### Site navigation
-The top navigation bar provides:
-- **Edition** (`modules/edition/`) — the 17-phase Guided Edition workspace.
-- **Library search** (`modules/catalog/`) — faceted search across manuscripts in your browser's local library (including published editions and demo data).
-- **Collation** (`modules/collate/`) — standalone word-alignment, variant, and agreement-matrix tool.
-- **Library tools** (`modules/library/`) — links to **Records** (`modules/documentdetails/`, plus Features, Indexing, Shelf instances, Institutions), **Library transcription** (`modules/transcriptedit/`), and **Page viewer** (`modules/workspace/`).
 
 ---
 
 ## 7. Outputs, Reports, and Collaboration
 
 ### Edition exports
-From **Assemble** or **Publish**:
+From **Assemble** or **Publish** (Assemble has the `edition.xml` button and, under **More formats**, EPUB):
 - **`edition.xml`** — validated TEI P5 XML (and **`odd.xml`** from the approved Schema phase).
 - **Website (`.zip`)** — self-contained static site (`index.html`, `tei.html` CETEIcean view, `edition.xml`, `odd.xml`, `README`), ready for GitHub Pages or any web host. It also carries `versions.html` (variation units comparatively and as pure per-version texts), a static JSON API under `api/` (`documents`, `units`, `entities`, `factoids`, `versions`, `manifest`; specified in [`API.md`](API.md) §1), `edition.ttl` (an RDF dump), and `evt/` (a generated EVT 3 configuration pack).
 - **Web page (`edition.html`)** — single-file reading edition with CSS-only view switching (*Normalized*, *Diplomatic*, *Diplomatic + Normalized + Translation*), interlinear alignment, word popups, apparatus, and commentary. Its toolbar's **Presentation** select (*Form* / *Structure* / *Content*) hides apparatus rows, marginal notes and page furniture as you go further from the encoded form.
 - **PDF** — opens the reading edition in print view for *Save as PDF*.
 - **Word (`.docx` / `.doc`)** and **LaTeX (`.tex`, XeLaTeX)** — formatted for publication or typesetting.
-- **Publish to workbench** — writes the finished edition into your browser's local library for Library search, Page viewer, and Collation.
 
 ### Reports and collaboration without accounts
 In the **Project** tab:
@@ -286,4 +330,3 @@ node cli/thread3.mjs status DIR                             # show project progr
 | Approve button disabled | Open errors, unverified claims, open requests, or stale upstream phases remain. Open the approval sheet to resolve or acknowledge them. |
 | No image beside the editor | Add page images in **Materials** (check that image URLs load without CORS/404 errors). |
 | Projects disappeared | Browser storage was cleared. Restore from your last **Back up all projects** JSON file. |
-| Library search is empty | Open the home **Overview** page and click **Load demo data** (or publish an edition to the workbench). |

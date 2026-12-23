@@ -14,6 +14,7 @@ data/third-party/*/
 # except the MiDRASH transcription conventions (CC BY 4.0, Zenodo 17931140)
 !data/third-party/midrash/
 !data/third-party/midrash/conventions.csv
+!data/third-party/midrash/ATTRIBUTION.md
 .thread3/sources.md
 .thread3/models.json
 

@@ -8,8 +8,8 @@ This manual is for operators, instructors, digital-humanities lab managers, and 
 
 THREAD3 is a **zero-backend, static web application** (HTML, CSS, vanilla ES5/ES6 JavaScript, and WebAssembly) with no server-side database or authentication service:
 
-- **Hosting:** Any static HTTP/HTTPS server (GitHub Pages, Nginx, Apache, S3/CloudFront, or local `http.server`). Must be served over `http://` or `https://` — opening `index.html` via `file://` fails because `fetch()` blocks local file loads (e.g., `data/seed/demodata.json`, `data/skill/SKILL.md`, `xmllint-wasm`).
-- **Persistence:** Browser **IndexedDB** (`thread3-editions` for Guided Edition projects; VMR stores managed by `js/vmr-db.js` and `js/vmr-api.js` for the local manuscript library). Optional local-folder autosave via the File System Access API.
+- **Hosting:** Any static HTTP/HTTPS server (GitHub Pages, Nginx, Apache, S3/CloudFront, or local `http.server`). Must be served over `http://` or `https://` — opening `index.html` via `file://` fails because `fetch()` blocks local file loads (e.g., `data/sample/marchalianus-p175.json`, `data/skill/SKILL.md`, `xmllint-wasm`).
+- **Persistence:** Browser **IndexedDB** (`thread3-editions`, holding Guided Edition projects). Optional local-folder autosave via the File System Access API.
 - **Validation:** Run entirely client-side in the browser via vendored WebAssembly/JS libraries (`js/lib/xmllint/` for TEI P5 RELAX NG `tei_all.rng` and `js/lib/openseadragon/` for deep-zoom viewing). There is no in-browser OCR; import OCR/HTR output as PAGE XML, ALTO or hOCR.
 - **LLM connectivity:** Direct browser-to-provider `fetch()` calls to any OpenAI-compatible `/chat/completions` and `/models` endpoint (`js/thread3-llm.js`).
 - **CLI / Agent Harness:** `cli/thread3.mjs` loads the exact same `js/edition/*` core in Node.js (`vm` context + `@xmldom/xmldom`) to operate on exported `project.json` directories.
@@ -35,7 +35,7 @@ git clone https://github.com/kmpenner/THREAD3.git
 cd THREAD3
 npm run serve        # runs: python3 -m http.server 8000
 ```
-Open <http://localhost:8000/>. Click **Load demo data** on the landing page to seed IndexedDB from `data/seed/demodata.json`.
+Open <http://localhost:8000/>. The root address opens the Guided Edition; choose **Sample edition (Isaiah, Marchalianus)** from the project menu at the top to check that it works.
 
 ---
 
@@ -43,7 +43,7 @@ Open <http://localhost:8000/>. Click **Load demo data** on the landing page to s
 
 ### IIIF & Image Servers
 - **Display (OpenSeadragon):** Standard image URLs and IIIF Image API URLs load in `<img>` / OpenSeadragon without CORS.
-- **Pixel-level features (mechanical ink line counting, image enhancement/deskewing, OCR):** Require the image server to send `Access-Control-Allow-Origin: *` (most major IIIF servers such as BAV, BnF Gallica, and British Library do). If a server blocks CORS, THREAD3 gracefully degrades: enhancement falls back to CSS greyscale/contrast in the viewer, and ink line counting is skipped.
+- **Pixel-level features (mechanical ink line counting, image enhancement/deskewing):** Require the image server to send `Access-Control-Allow-Origin: *` (most major IIIF servers such as BAV, BnF Gallica, and British Library do). If a server blocks CORS, THREAD3 gracefully degrades: enhancement falls back to CSS greyscale/contrast in the viewer, and ink line counting is skipped.
 - **IIIF Manifests:** Fetching a manifest URL from the browser requires CORS on the manifest host; if blocked, users can paste the manifest JSON directly into the IIIF loader.
 - **Copyright & storage policy:** Never commit third-party manuscript image binaries into the repository. Reference them by IIIF/HTTPS URL only.
 
@@ -69,8 +69,8 @@ export PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome
 ### Test Commands
 | Command | What it tests |
 | --- | --- |
-| `npm test` | All Node.js unit & integration tests (`test/*.test.mjs`): IndexedDB/VMR API, versification, TEI parsing/checks, ODD schema checks, RELAX NG `tei_all.rng` validation, collation baseline, interoperability exports, and prompt building. |
-| `npm run test:browser` | End-to-end headless Chrome suites: `test/browser.mjs` (all workbench modules), `test/usability.mjs` (Guided Edition workflows, backups, IIIF, model refresh, TEI import/export), and `test/mobile.mjs` (phone viewport & touch targets). |
+| `npm test` | All Node.js unit & integration tests (`test/*.test.mjs`): project storage, TEI parsing/checks, ODD schema checks, RELAX NG `tei_all.rng` validation, collation baseline, interoperability exports, and prompt building. |
+| `npm run test:browser` | End-to-end headless Chrome suites: `test/usability.mjs` (Guided Edition workflows, backups, IIIF, model refresh, TEI import/export), and `test/mobile.mjs` (phone viewport & touch targets). |
 | `npm run test:all` | Runs both `npm test` and `npm run test:browser`. |
 
 Run `npm run test:all` before every merge to `master` and after updating any script in `js/` or `modules/`.
@@ -79,15 +79,11 @@ Run `npm run test:all` before every merge to `master` and after updating any scr
 
 ## 5. Maintaining Sample Data & Skills
 
-### Sample Data (`data/seed/demodata.json` and `data/sample/marchalianus-p175.json`)
-- `data/seed/demodata.json` powers the local library modules (Library search, Collation, Page viewer, Records). Rebuild it from saved edition projects using:
-  ```bash
-  node tools/sample-from-projects.mjs
-  ```
-- `data/sample/marchalianus-p175.json` is the read-only finished sample edition opened from the Edition start screen.
+### Sample Data (`data/sample/marchalianus-p175.json`)
+- `data/sample/marchalianus-p175.json` is the sample edition opened from the project menu. Opening it makes a copy in the browser, so changes made there do not alter the file.
 
 ### Editing Skill (`data/skill/SKILL.md`)
-- `data/skill/SKILL.md` is the single source of truth for all 17 stage prompts and common rules (`T3ED.parseSkill`).
+- `data/skill/SKILL.md` is the single source of truth for all 19 stage prompts and common rules (`T3ED.parseSkill`).
 - Any edits to stage headings or block requirements must be verified against `test/edition.test.mjs` and `test/briefschema.test.mjs`.
 
 ### Script Load Order

@@ -164,9 +164,9 @@ never thrown. If the project cannot be loaded, every tool except
 `get_capabilities` returns `no project could be loaded: …`, and the
 provenance gains a `loadError` field.
 
-The 17 stage ids are `orient plan odd catalogue layout transcribe reread
-normalize annotate entities collate apparatus translate parallels commentary
-assemble publish` (`T3ED.STAGES`).
+The 19 stage ids are `orient plan odd catalogue layout transcribe reread
+normalize annotate entities collate constitute apparatus translate parallels
+commentary assemble review publish` (`T3ED.STAGES`).
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
@@ -380,7 +380,7 @@ they are documented so page code can be understood. Entry points:
 
 | Global | File | Entry points |
 | --- | --- | --- |
-| `T3` | `js/thread3-shell.js` | `{ root, esc, toast, confirm, alert, prompt, formDialog, modal, loadDemo, updateCount, icons }`; also `window.T3THEME` (site/user/project theme). |
+| `T3` | `js/thread3-shell.js` | `{ root, esc, toast, confirm, alert, prompt, formDialog, modal, loadDemo, updateCount, icons }`; also `window.T3THEME` (site/user/project theme). `loadDemo` is left from an earlier version: its data file is not in this repository, so it does not load anything. |
 | `T3TEI` | `js/thread3-teiedit.js` | `mount(el, { xml, tools, onChange, signs?, allowed?, spec? })` → `{ get(), set(xml), root, apply(…), insert(text) }`; `toolsFor(stage)`, `signsHTML(…)`, `TOOLS`, `SETS`. |
 | `T3XML`, `T3COLL`, `T3REG` | `js/thread3-colledit.js` | `T3XML`: XML string helpers (`parse`, `serialize`, `el`, `all`, `text`, `html`, dialogs). `T3COLL.mount(el, { xml, onChange })` (variant-unit editor), `T3REG.mount(el, { xml, onChange })` (regularisation editor); each returns `{ get, set, mount, … }`. |
 | `T3IDENT`, `T3BRIEFS` | `js/thread3-formedit.js` | `mount(host, opts)` form editors for Orient identification JSON and Plan briefs; the mounted editor exposes `get()`/`set(…)`. |

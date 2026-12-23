@@ -1,8 +1,8 @@
 {
  "bench": "editio-bench v2.1",
  "date": "2026-12-14",
- "source": "~/projects/Research/IDG/editio-bench/results/v2_1_*.csv (55 runs with >=24/27 tasks scored; one page, Vat. gr. 2125 p. 175)",
- "note": "Provisional: Gate 1, the ground-truth audit, is still open (IDG LEDGER.md, 2026-12-08 (e)). Quote as provisional; do not treat as settled rankings.",
+ "source": "editio-bench v2.1 results (55 runs with >=24/27 tasks scored; one page, Vat. gr. 2125 p. 175)",
+ "note": "Provisional: the audit of the benchmark's ground truth is still open. Quote as provisional; do not treat as settled rankings.",
  "checkedLive": "2026-12-14 against the OpenRouter /models list (all preset ids live; vision from architecture.modality). Bench ran inkling-2-small on cerebras; the live OpenRouter id is thinkingmachines/inkling-2-small.",
  "presets": {
   "economy": {
@@ -63,7 +63,7 @@
     "model": "google/gemini-4-neon",
     "vision": true,
     "minEffort": "none",
-    "why": "Line-crop tests 2026-12-17 at minimal reasoning (IDG benchmark_results/line_crops_20261217): CER 0.019-0.024 on Greek Q p.11 (best of all tried; gpt-6.2-sol not tried there), 0.021 on Latin f.3v (gemini-3.1-pro 0.017). Was openai/gpt-6.2-sol."
+    "why": "Line-crop tests 2026-12-17 at minimal reasoning: CER 0.019-0.024 on Greek Q p.11 (best of all tried; gpt-6.2-sol not tried there), 0.021 on Latin f.3v (gemini-3.1-pro 0.017). Was openai/gpt-6.2-sol."
    },
    "second": {
     "model": "thinkingmachines/inkling-2-small",

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use THREAD3, please cite it as below."
+type: software
+title: "THREAD3"
+abstract: "A static, browser-based workbench for making TEI editions of manuscripts and other written witnesses, in which a language model drafts each phase and an editor corrects and approves it."
+authors:
+  - family-names: Penner
+    given-names: "Ken M."
+version: 0.2.0
+date-released: 2026-12-21
+license: MIT
+repository-code: "https://github.com/kmpenner/THREAD3"
+url: "https://kmpenner.github.io/THREAD3/"
+keywords:
+  - digital scholarly editing
+  - TEI
+  - manuscripts
+  - collation
+  - large language models
