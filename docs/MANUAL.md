@@ -310,6 +310,25 @@ When you publish to GitHub:
 - **Check GitHub for changes** offers a colleague's changes to the list. **Accept** merges them with yours, person by person. If you both changed the same person, THREAD3 says so and takes their version. **Keep my list** replaces theirs when you next publish.
 - If editors have GitHub names, THREAD3 writes a `CODEOWNERS` file, so that GitHub asks the right editor to review a pull request. GitHub requires those editors to have write access. A `CODEOWNERS` file you made yourself is left alone.
 
+### Suggestions from readers
+
+Readers of a published edition can propose corrections, and you decide what to use. This needs the project connected to a **public** GitHub repository with issues turned on.
+
+**To invite suggestions**
+
+1. In the **Project** tab, open **Suggestions from readers** and tick **Invite suggestions in the published edition**.
+2. Publish the edition again and put the new page or website online.
+
+Each verse or line then has a ✎ button, and the toolbar has **Tell the editor something**. The form asks for the place, the current reading, the proposed reading and the reason. It also takes information about a witness, or what a page image contains. **Continue on GitHub** opens a filled-in issue, which the reader submits with a free GitHub account. What they submit is public.
+
+**To review suggestions**
+
+1. Click **Check for suggestions**. You can change the proposed reading and choose which phase to correct.
+2. **Accept** makes the correction, credits the reader in the edition and its TEI header, and reopens the phase for your approval. Later approved phases will need another look. **Add to materials** keeps information as a material marked as not verified. **Decline** changes nothing.
+3. Reply to the reader and close the issue on GitHub. THREAD3 does not post there for you.
+
+THREAD3 makes a correction only when it can tell exactly which words are meant and no markup has to change. Otherwise it says why. Make the change yourself in the phase, then click **I made this change** to credit the reader.
+
 ### Autopilot: a whole edition with no editor
 In the **Project** tab, **Autopilot** (hidden when *Work without AI* is on or no model key is set) runs every phase you have not approved, in order, with the model set in the model panel. Set a spending cap (default US$5), the redrafts allowed per phase (default 3) and the phase to start from, then **Start**; **Stop** ends the run after the current call. While it runs, the page follows the phase Autopilot is working on (the rail marks it "Autopilot now"); opening another phase stops following, and a **Follow** button in the page head resumes it. A phase Autopilot owns — from drafting through checking to machine-approval or redraft — is view-only until it lets go, and drafting by hand is refused while a run is in progress. When the run ends, the page stays on the last phase it worked on.
 - Each phase is drafted and checked. A draft with errors is redrafted with the errors as guidance; every redraft is logged with the problem that caused it. Still errors after the last redraft: the run stops and leaves the phase as a draft for you.

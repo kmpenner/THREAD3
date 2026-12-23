@@ -279,6 +279,6 @@
 		return (parts.length ? parts.join('; ') : 'Update ' + (project.item.title || project.id)) + ' · THREAD3';
 	}
 
-	E.ghPublish = ghPublish; E.ghFiles = ghFiles; E.ghMessage = ghMessage; E.gitSha = gitSha;
+	E.ghCall = api; E.ghPublish = ghPublish; E.ghFiles = ghFiles; E.ghMessage = ghMessage; E.gitSha = gitSha;
 	E.ghOpen = ghOpen; E.ghChanges = ghChanges; E.ghAddress = ghAddress;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

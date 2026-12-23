@@ -285,4 +285,43 @@ export const blocks = [
 		openProject(projects.filter(p => p.id === b.id)[0] || null); view = b.view; sideTab = b.side; render();
 	}, before);
 	} },
+	{ name: 'a reader suggests a correction on the published page, and the editor accepts it', run: async (ctx) => {
+		const { page, check } = ctx;
+	const before = await page.evaluate(() => ({ id: P && P.id, view, side: sideTab, hash: location.hash }));
+	const html = await page.evaluate(async () => {
+		const p = T3ED.upgrade(await (await fetch('../../data/sample/marchalianus-p175.json')).json());
+		p.id = 'sug-test'; delete p.sample; p.suggestTo = 'me/ed'; window._sugFetch = window.fetch;
+		await Store.put(p); await loadProjects(); openProject(p); view = 'entities'; sideTab = 'project'; render();
+		return T3PUB.html(T3ED.publication(P).xml, { project: P });
+	});
+	const pg = await page.browser().newPage(), errs = [];
+	pg.on('pageerror', e => errs.push(e.message));
+	await pg.setContent(html);
+	await pg.evaluate(() => { HTMLAnchorElement.prototype.click = function() { window._url = this.href; }; });
+	const n = await pg.$$eval('.col-norm .sug', b => b.length);
+	await pg.click('.col-norm .sug');
+	const now = await pg.$eval('#sugNow', e => e.value);
+	await pg.click('#sugForm button[type=submit]');
+	const refused = await pg.$eval('#sugMsg', e => e.textContent);
+	await pg.$eval('#sugNew', e => { e.value = e.value.replace('παύσασθε', 'παύσασθαι'); });
+	await pg.type('#sugWhy', 'The scribe wrote αι'); await pg.type('#sugName', 'Mary');
+	await pg.click('#sugForm button[type=submit]');
+	const url = new URL(await pg.evaluate(() => window._url || 'about:blank'));
+	await pg.close();
+	check('each verse of a published page has a suggestion form that opens a filled-in issue', n > 5 && /παύσασθε/.test(now) && /same as the current/.test(refused) && url.pathname === '/me/ed/issues/new' && !errs.length, JSON.stringify([n, now, refused, url.pathname, errs]));
+	await page.evaluate(body => {
+		window.fetch = (u, i) => /api\.github\.com\/repos\/me\/ed\/issues/.test(u) ? Promise.resolve(new Response(JSON.stringify([{ number: 3, body, user: { login: 'mary-r' }, created_at: '2026-12-22T00:00:00Z' }]))) : window._sugFetch(u, i);
+		$('#sugPanel').prop('open', true);
+	}, url.searchParams.get('body') || '');
+	await page.click('#sugCheck'); await page.waitForSelector('[data-sug="3"]', { timeout: 5000 }).catch(() => {});
+	const card = await page.$eval('#sugList', e => e.textContent);
+	await page.click('[data-sug-do="accept"]').catch(() => {});
+	const got = await page.evaluate(() => ({ st: P.phases.entities.status, work: /παύσασθαι/.test(P.phases.entities.cycles.at(-1).curated.WORK), done: P.contributions, left: $('[data-sug]').length }));
+	check('the suggestion is listed, accepted into the text and credited', /Mary \(@mary-r\)/.test(card) && /The scribe wrote αι/.test(card) && got.st === 'active' && got.work && got.done[0].name === 'Mary' && got.left === 0, card + JSON.stringify(got));
+	await page.evaluate(async b => {
+		window.fetch = window._sugFetch; await Store.del('sug-test'); await loadProjects();
+		if (b.hash) location.hash = b.hash;
+		openProject(projects.filter(p => p.id === b.id)[0] || null); view = b.view; sideTab = b.side; render();
+	}, before);
+	} },
 ];

@@ -240,6 +240,7 @@ function projectPanel() {
 		+ teamPanel()
 		+ backupPanel()
 		+ Repo.panel()
+		+ Suggest.panel()
 		+ collabPanel()
 		+ '<div class="u-mt10 actions"><button id="expProj">Export this project</button><button id="impProj">Import…</button>'
 		+ (T3ED.edition(P) ? '<button class="primary" id="dlEdition">edition.xml</button>' : '') + '</div>'

@@ -170,7 +170,7 @@ export const runCommands = {
 		const pub = T3ED.publication(p);
 		if (!pub) throw new Error('Assemble has no approved edition yet');
 		fs.writeFileSync(html, T3PUB.html(pub.xml, { DOMParser, settings: pub.settings, date: new Date().toISOString().slice(0, 10), images: T3PUB.imagesOf(p), pageImages: T3PUB.pageImagesOf(p),
-			style: p.pubStyle, design: p.pubDesign, look: p.look, medium: o.medium || 'print', index: T3ED.nameIndex(p) }));
+			style: p.pubStyle, design: p.pubDesign, look: p.look, medium: o.medium || 'print', suggestTo: p.suggestTo, index: T3ED.nameIndex(p) }));
 		console.log(`HTML: ${html}`);
 		if (/\.html?$/i.test(out)) return;
 		const { spawnSync } = await import('node:child_process');

@@ -21,7 +21,7 @@
 		if (!w) return null;
 		var x = splice(w, project);
 		// the project's editors and what each is responsible for
-		var head = (/<teiHeader\b[\s\S]*?<\/teiHeader>/.exec(x) || [''])[0], team = E.teamResp(project, head);
+		var head = (/<teiHeader\b[\s\S]*?<\/teiHeader>/.exec(x) || [''])[0], team = E.teamResp(project, head) + E.suggestionResp(project);
 		if (team) x = x.replace(/<\/titleStmt>/, function() { return team + '</titleStmt>'; });
 		// provenance: one <change> per approved cycle, unless the edition has its own
 		if (!/<revisionDesc\b/.test(x)) { var rd = revisionDesc(project); if (rd) x = x.replace(/<\/teiHeader>/, rd + '</teiHeader>'); }

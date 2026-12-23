@@ -311,6 +311,7 @@ var Repo = (function() {
 			var g = gh[P.id], u = location.origin + location.pathname + '?github=' + encodeURIComponent(g.repo) + '&branch=' + encodeURIComponent(g.branch);
 			return navigator.clipboard.writeText(u).then(function() { T3.toast('Link copied. It opens this project from GitHub; for a private repo your colleague also needs a token.'); }, function() { T3.prompt('Copy this link:', { title: 'Link for a colleague', defaultValue: u, okLabel: 'Close' }); });
 		},
+		github: function() { return (P && gh[P.id]) || null; },
 		state: function() {
 			var p = P;
 			return { supported: !!window.showDirectoryPicker, folder: p && dirs[p.id] ? dirs[p.id].name : null, state: p && states[p.id], held: p && states[p.id + ':held'] || [] };

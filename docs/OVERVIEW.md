@@ -43,7 +43,7 @@ Word, LaTeX or PDF (through the browser's print dialog).
 
 The platform is still being built. These parts of its design are missing or incomplete:
 
-- **Accounts and simultaneous editing.** Editors share a project through a GitHub repository, taking turns and reviewing each other's phases ([how](MANUAL.md#working-together-through-github)). A project lists its corpus and phase editors and their assignments, but THREAD3 has no user accounts and does not enforce them; access is controlled on GitHub. Two people cannot type in one text at once.
+- **Accounts and simultaneous editing.** Editors share a project through a GitHub repository, taking turns and reviewing each other's phases ([how](MANUAL.md#working-together-through-github)). A project lists its corpus and phase editors and their assignments, but THREAD3 has no user accounts and does not enforce them; access is controlled on GitHub. Two people cannot type in one text at once. Readers can [suggest corrections](MANUAL.md#suggestions-from-readers) to a published edition, but need a GitHub account to do so.
 - **It does not manage a corpus.** A project covers one section of one main witness, with comparison witnesses for collation. There is no search across projects, and no support for several parallel reference systems for one text.
 - **It has no OCR or handwriting recognition engine.** A vision-capable language model can draft a transcription, or output from Transkribus, eScriptorium, Kraken or Tesseract can be imported.
 - **It does not establish a critical text automatically.** Constitute proposes readings with reasons, and the editor decides.

@@ -279,6 +279,9 @@
 			if (!have) { target.rules = target.rules || []; target.rules.push(clone(r)); rulesAdded++; }
 		});
 		if ((incoming.team || []).length) target.team = E.mergeTeam(null, target.team, incoming.team).team;
+		(incoming.contributions || []).forEach(function(c) {
+			if (c && !E.suggestionDone(target, c)) target.contributions = (target.contributions || []).concat([clone(c)]);
+		});
 		var rank = { pending: 0, skipped: 1, active: 2, approved: 3 };
 		var earliestTaken = STAGES.length;
 		STAGES.forEach(function(s, idx) {
