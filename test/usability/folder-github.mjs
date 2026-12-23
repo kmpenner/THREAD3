@@ -324,4 +324,38 @@ export const blocks = [
 		openProject(projects.filter(p => p.id === b.id)[0] || null); view = b.view; sideTab = b.side; render();
 	}, before);
 	} },
+	{ name: 'two editions as one corpus: state, website and a search across both', run: async (ctx) => {
+		const { page, check, browser } = ctx;
+	const before = await page.evaluate(() => ({ id: P && P.id, view, side: sideTab, hash: location.hash }));
+	await page.evaluate(async () => {
+		const get = async (id, title) => { const p = T3ED.upgrade(await (await fetch('../../data/sample/marchalianus-p175.json')).json()); p.id = id; p.item.title = title; delete p.sample; return p; };
+		const a = await get('corp-a', 'First Isaiah'), b = await get('corp-b', 'Second Isaiah');
+		b.phases.entities.approved.WORK = b.phases.entities.approved.WORK.replace('παύσασθε', 'μοναδικόν');
+		b.team = [{ id: 'k', name: 'Ken', role: 'corpus', phases: [], github: '', orcid: '' }];
+		await Store.put(a); await Store.put(b); await loadProjects(); openProject(null);
+	});
+	await page.select('#projPick', '__corpus'); await page.waitForSelector('#corpusPick', { timeout: 5000 });
+	for (const id of ['corp-a', 'corp-b']) { await page.select('#corpusPick', id); await page.click('#corpusAdd'); await page.waitForSelector(`[data-work="${id}"]`, { timeout: 5000 }); }
+	const t = await page.evaluate(() => ({ rows: $('[data-work]').length, cells: $('[data-work="corp-b"] td.cs').length, who: $('[data-work="corp-b"] td.cs-machine').first().attr('title') }));
+	check('the corpus page shows every phase of each work, with who is responsible', t.rows === 2 && t.cells === await page.evaluate(() => T3ED.STAGES.length) && /not reviewed\. Ken$/.test(t.who), JSON.stringify(t));
+	const site = await page.evaluate(async () => { const r = await Corpus.files(); const g = n => (r.files.find(f => f.name === n) || {}).data; return { index: g('index.html'), search: g('search.html'), names: r.files.map(f => f.name) }; });
+	const pg = await browser.newPage(), errs = [];
+	pg.on('pageerror', e => errs.push(e.message));
+	await pg.setContent(site.index);
+	const works = await pg.$$eval('li h2 a', a => a.map(x => x.getAttribute('href')));
+	await pg.setContent(site.search);
+	const find = q => pg.evaluate(q => { document.getElementById('q').value = q; document.getElementById('q').dispatchEvent(new Event('input')); return [...document.querySelectorAll('#hits a')].map(a => a.textContent + ' ' + a.getAttribute('href')); }, q);
+	const both = await find('πονηριας'), one = await find('μοναδικον');
+	await pg.select('#work', 'First Isaiah'); const chosen = await find('πονηριας');
+	await pg.close();
+	check('one page lists both works and one search covers both', works.join() === 'works/first-isaiah/index.html,works/second-isaiah/index.html' && works.every(w => site.names.includes(w)) && both.length === 2 && one.join() === 'Second Isaiah, Isa.1.16b works/second-isaiah/index.html#vIsa.1.16b' && chosen.length === 1 && !errs.length, JSON.stringify({ works, both, one, chosen, errs }));
+	await page.click('[data-work="corp-a"] [data-corpus-open]');
+	check('a work opens from the corpus page', await page.evaluate(() => P && P.id === 'corp-a'));
+	await page.evaluate(async b => {
+		await Corpus.show(); await Corpus.remove('corp-a'); await Corpus.remove('corp-b'); Corpus.off();
+		await Store.del('corp-a'); await Store.del('corp-b'); await loadProjects();
+		if (b.hash) location.hash = b.hash;
+		openProject(projects.filter(p => p.id === b.id)[0] || null); view = b.view; sideTab = b.side; render();
+	}, before);
+	} },
 ];

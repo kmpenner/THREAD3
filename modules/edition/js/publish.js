@@ -167,7 +167,7 @@ var pubLog = [];
 function pubStatusHTML() { return pubLog.map(function(e) { return '<li class="' + (e.ok ? 'ok' : 'error') + '">' + esc(e.msg)
 	+ (e.href ? ' <a href="' + e.href + '" download="' + esc(e.file) + '">Save ' + esc(e.file) + '</a>' : '') + '</li>'; }).join(''); }
 function pubDone(ok, msg, href, file) { pubLog.unshift({ ok: ok, msg: msg, href: href, file: file }); pubLog = pubLog.slice(0, 6); $('#pubStatus').html(pubStatusHTML()); }
-function pubOpts(pub, medium) { return { date: new Date().toISOString().slice(0, 10), settings: pub.settings, odd: pub.odd, project: P, images: T3PUB.imagesOf(P), pageImages: T3PUB.pageImagesOf(P), style: P.pubStyle || {}, design: P.pubDesign || null, look: P.look || null, medium: medium || 'web', index: T3ED.nameIndex ? T3ED.nameIndex(P) : [] }; }
+function pubOpts(pub, medium, p) { p = p || P; return { date: new Date().toISOString().slice(0, 10), settings: pub.settings, odd: pub.odd, project: p, images: T3PUB.imagesOf(p), pageImages: T3PUB.pageImagesOf(p), style: p.pubStyle || {}, design: p.pubDesign || null, look: p.look || null, medium: medium || 'web', index: T3ED.nameIndex ? T3ED.nameIndex(p) : [] }; }
 $(document).on('click', '[data-pub]', function() {
 	var pub = T3ED.publication(P), f = $(this).data('pub');
 	if (!pub) { T3.toast('There is no assembled edition yet.'); return; }

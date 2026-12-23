@@ -329,6 +329,16 @@ Each verse or line then has a ✎ button, and the toolbar has **Tell the editor 
 
 THREAD3 makes a correction only when it can tell exactly which words are meant and no markup has to change. Otherwise it says why. Make the change yourself in the phase, then click **I made this change** to credit the reader.
 
+### Several works as one corpus
+
+A project holds one edition. The corpus page brings several together. Choose **Corpus: several works…** in the project list, or **Open the corpus page** on the start screen.
+
+- **Works.** Add projects from this browser, or a work from GitHub by its repository. The table shows the state of every phase in each edition; rest the pointer on a mark to see who is responsible. Works on GitHub are read without opening them, as last published.
+- **Website.** **Download the corpus website** makes one .zip to unpack on any web host. Its first page lists the works, its search covers all of them at once (or one you choose), and each edition is included in full. A work with no assembled edition is listed as in preparation. Where you have a work in this browser, your copy is used, not the one on GitHub.
+- **Share the list.** **Save to GitHub** keeps the list as `corpus.json` in a repository, and **Open from GitHub** reads it back. It holds the list only: publish each work from its own Project tab. If a colleague has changed the list since you opened it, THREAD3 refuses to overwrite it.
+
+This browser keeps one corpus at a time. Opening another replaces the list after asking, and never touches your projects. The website is a copy: download it again when an edition changes.
+
 ### Autopilot: a whole edition with no editor
 In the **Project** tab, **Autopilot** (hidden when *Work without AI* is on or no model key is set) runs every phase you have not approved, in order, with the model set in the model panel. Set a spending cap (default US$5), the redrafts allowed per phase (default 3) and the phase to start from, then **Start**; **Stop** ends the run after the current call. While it runs, the page follows the phase Autopilot is working on (the rail marks it "Autopilot now"); opening another phase stops following, and a **Follow** button in the page head resumes it. A phase Autopilot owns — from drafting through checking to machine-approval or redraft — is view-only until it lets go, and drafting by hand is refused while a run is in progress. When the run ends, the page stays on the last phase it worked on.
 - Each phase is drafted and checked. A draft with errors is redrafted with the errors as guidance; every redraft is logged with the problem that caused it. Still errors after the last redraft: the run stops and leaves the phase as a draft for you.

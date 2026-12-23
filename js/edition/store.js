@@ -356,7 +356,7 @@
 				try { theirs = JSON.parse(text(files, p)); if (!Array.isArray(theirs)) throw new Error('not a list of editors'); } catch (e) { out.invalid.push({ path: p, error: e.message }); }
 				if (theirs) out.team = { theirs: E.cleanTeam(theirs), base: mine === null || (man[p] && man[p].sha256 === sha256(mine)) ? project.team || [] : null };
 			}
-			else if (!/^(README\.md|edition\.xml)$/.test(p)) out.tampered.push(p);
+			else if (!/^(README\.md|edition\.xml|corpus\.json)$/.test(p)) out.tampered.push(p);
 		});
 		Object.keys(byStage).sort(function(a, b) { return STAGES.indexOf(a) - STAGES.indexOf(b); }).forEach(function(s) {
 			var paths = byStage[s], blocks, bad = false;

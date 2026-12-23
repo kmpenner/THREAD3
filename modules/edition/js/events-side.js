@@ -465,6 +465,8 @@ $(document).on('click', '#delProj', function() {
 
 $(document).on('change', '#projPick', function() {
 	var v = $(this).val();
+	if (v === '__corpus') { history.replaceState(null, '', location.pathname); Corpus.show(); return; }
+	Corpus.off();
 	if (v === '__sample') { openSample(); return; }
 	if (v === '__new') { history.replaceState(null, '', location.pathname); openProject(null); return; }
 	history.replaceState(null, '', location.pathname);

@@ -133,8 +133,13 @@
 		if (!idx.length) return null;
 		var st = settingsOf(opts), title = st.title || unesc((/<title>([\s\S]*?)<\/title>/.exec(page) || [])[1] || 'Edition');
 		var lang = (/<div class="v col-norm"[^>]*\blang="([^"]*)"/.exec(page) || [])[1] || '';
-		var data = JSON.stringify(idx).replace(/</g, '\\u003c');
-		var greek = /^(grc|el)\b/i.test(lang);
+		return searchHTML(idx, { title: title, lang: lang, greek: /^(grc|el)\b/i.test(lang), home: 'Reading edition' });
+	}
+
+	// the page for an index; in a corpus each entry also has the work it is from, its page and its language
+	function searchHTML(idx, o) {
+		var title = o.title, lang = o.lang, greek = o.greek, data = JSON.stringify(idx).replace(/</g, '\\u003c');
+		var works = idx.map(function(e) { return e.work; }).filter(function(w, i, a) { return w && a.indexOf(w) === i; });
 		var run = '(function() {\n' + fold.toString() + '\n' + (greek ? translit.toString() + '\n' : 'function translit(t) { return ""; }\n')
 			+ 'var idx = JSON.parse(document.getElementById("idx").textContent), q = document.getElementById("q"), hits = document.getElementById("hits"), count = document.getElementById("count");\n'
 			+ 'idx.forEach(function(e) { e.lemOf = {}; e.lem.forEach(function(p) { e.lemOf[fold(p[0])] = (e.lemOf[fold(p[0])] || "") + " " + fold(p[1]); }); e.key = fold(e.text + " " + e.trans + " " + e.notes.join(" ") + " " + e.lem.map(function(p) { return p[1]; }).join(" ")); e.words = e.key.split(/[\\s.,;:·;!?\\u0387\\u05c3]+/).filter(Boolean); });\n'
@@ -154,18 +159,18 @@
 			+ '  try { history.replaceState(null, "", terms.length ? "?q=" + encodeURIComponent(q.value) : location.pathname); } catch (e) {}\n'
 			+ '  if (!terms.length && !checked.length) { hits.innerHTML = ""; count.textContent = ""; return; }\n'
 			+ '  var any = combine && combine.value === "any";\n'
-			+ '  var found = idx.filter(function(e) { return (!terms.length || (any ? terms.some(function(a) { return inUnit(e, a); }) : terms.every(function(a) { return inUnit(e, a); }))) && morphOk(e) && on.every(function(c) { return ((groups[c.getAttribute("data-g")] || {})[c.value] || []).indexOf(e) >= 0; }); });\n'
+			+ '  var work = document.getElementById("work"); var found = idx.filter(function(e) { return (!work || !work.value || e.work === work.value) && (!terms.length || (any ? terms.some(function(a) { return inUnit(e, a); }) : terms.every(function(a) { return inUnit(e, a); }))) && morphOk(e) && on.every(function(c) { return ((groups[c.getAttribute("data-g")] || {})[c.value] || []).indexOf(e) >= 0; }); });\n'
 			+ '  count.textContent = found.length + (found.length === 1 ? " passage" : " passages") + (found.length > 300 ? " (the first 300 shown)" : "");\n'
-			+ '  hits.innerHTML = found.slice(0, 300).map(function(e) { return "<li><a href=\\"index.html#" + esc(e.id).replace(/ /g, "%20") + "\\">" + esc(e.n || e.id) + "</a>" + (e.pb ? " <span class=\\"pb\\">" + esc(e.pb) + "</span>" : "") + "<div class=\\"t\\"' + (lang ? ' lang=\\"' + esc(lang) + '\\"' : '') + '>" + mark(e.text, terms, e) + "</div>" + (e.trans ? "<div class=\\"tr\\">" + mark(e.trans, terms, e) + "</div>" : "") + e.notes.filter(function(x) { var f = fold(x); return terms.some(function(a) { return a.some(function(t) { return f.indexOf(t) >= 0; }); }); }).map(function(x) { return "<div class=\\"nt\\">" + mark(x, terms, e) + "</div>"; }).join("") + "</li>"; }).join("");\n'
+			+ '  hits.innerHTML = found.slice(0, 300).map(function(e) { return "<li><a href=\\"" + esc(e.href || "index.html") + "#" + esc(e.id).replace(/ /g, "%20") + "\\">" + (e.work ? esc(e.work) + ", " : "") + esc(e.n || e.id) + "</a>" + (e.pb ? " <span class=\\"pb\\">" + esc(e.pb) + "</span>" : "") + "<div class=\\"t\\"' + (lang ? ' lang=\\"' + esc(lang) + '\\"' : '') + '" + (e.lang ? " lang=\\"" + esc(e.lang) + "\\"" : "") + ">" + mark(e.text, terms, e) + "</div>" + (e.trans ? "<div class=\\"tr\\">" + mark(e.trans, terms, e) + "</div>" : "") + e.notes.filter(function(x) { var f = fold(x); return terms.some(function(a) { return a.some(function(t) { return f.indexOf(t) >= 0; }); }); }).map(function(x) { return "<div class=\\"nt\\">" + mark(x, terms, e) + "</div>"; }).join("") + "</li>"; }).join("");\n'
 			+ '}\n'
-			+ 'q.addEventListener("input", run); if (mode) mode.addEventListener("change", run); if (combine) combine.addEventListener("change", run);\n'
+			+ 'q.addEventListener("input", run); if (mode) mode.addEventListener("change", run); if (combine) combine.addEventListener("change", run); if (document.getElementById("work")) document.getElementById("work").addEventListener("change", run);\n'
 			+ 'var m = /[?&]q=([^&]*)/.exec(location.search); if (m) { q.value = decodeURIComponent(m[1].replace(/\\+/g, " ")); run(); }\n'
 			+ '})();';
 		return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Search · ' + esc(title) + '</title>'
 			+ '<style>body{font:16px/1.5 Georgia,serif;max-width:46rem;margin:2rem auto;padding:0 1rem}input{font:inherit;width:100%;max-width:30rem;padding:.3rem .5rem}select{font:inherit;padding:.3rem}ol{padding-left:1.4rem}li{margin:.7rem 0}.pb{font:13px sans-serif;color:#666}.t{font-size:1.1em}.tr{color:#444}.nt{font-size:.9em;color:#555;border-left:2px solid #ddd;padding-left:.5rem;margin-top:.2rem}mark{background:#fde68a}fieldset{font:14px sans-serif;border:1px solid #ddd;margin:.6rem 0}fieldset label{display:inline-block;margin-right:.8rem}.n{color:#888}nav{font:14px sans-serif}</style></head><body>\n'
-			+ '<nav><a href="index.html">Reading edition</a> · Search</nav>\n<h1>Search</h1>\n'
+			+ '<nav><a href="index.html">' + esc(o.home) + '</a> · Search</nav>\n<h1>Search</h1>\n'
 			+ '<p>Search the text, its translation, the marginal notes and the dictionary forms (lemmas) of the words. Accents, breathings, vowel points and letter forms are ignored; use <code>*</code> as a wildcard (e.g. <code>log*</code>).' + (greek ? ' Greek can be typed in Latin letters (logos, theos, psychē; beta code w and q work too).' : '') + ' Ticking several morphology boxes finds a passage with one word that has them all.</p>\n'
-			+ '<form role="search" onsubmit="return false"><label for="q">Search ' + esc(title) + '</label><br><input id="q" type="search" autocomplete="off" spellcheck="false" autofocus> <select id="mode" aria-label="Match"><option value="contains">contains</option><option value="starts">starts with</option><option value="ends">ends with</option><option value="exact">whole word</option></select> <select id="combine" aria-label="Combine"><option value="all">all words</option><option value="any">any word</option></select></form>\n'
+			+ '<form role="search" onsubmit="return false"><label for="q">Search ' + esc(title) + '</label><br><input id="q" type="search" autocomplete="off" spellcheck="false" autofocus> <select id="mode" aria-label="Match"><option value="contains">contains</option><option value="starts">starts with</option><option value="ends">ends with</option><option value="exact">whole word</option></select> <select id="combine" aria-label="Combine"><option value="all">all words</option><option value="any">any word</option></select>' + (works.length ? ' <select id="work" aria-label="Work"><option value="">all works</option>' + works.map(function(w) { return '<option>' + esc(w) + '</option>'; }).join('') + '</select>' : '') + '</form>\n'
 			+ '<div id="facets" hidden></div>\n<p id="count" aria-live="polite"></p>\n<ol id="hits"></ol>\n'
 			+ '<script type="application/json" id="idx">' + data + '</script>\n<script>' + run + '</script>\n</body></html>\n';
 	}
@@ -174,6 +179,7 @@
 	P.translit = translit;
 	P.searchIndex = searchIndex;
 	P.searchPage = searchPage;
+	P.searchHTML = searchHTML;
 	P.searchFold = fold;
 	P.unesc = unesc; P.plain = plain;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3PUB_PARTS = globalThis.T3PUB_PARTS || {}) : (window.T3PUB_PARTS = window.T3PUB_PARTS || {}));

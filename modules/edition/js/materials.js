@@ -22,6 +22,7 @@ function renderStart() {
 		+ '<div class="flow">' + T3ED.STAGES.map(function(s, i) { return '<span>' + (i + 1) + ' ' + info(s).label + '</span>'; }).join('') + '</div>'
 		+ '<p class="hint" id="noKeyNote">No model key? Every phase also works by copy and paste: THREAD3 gives you the prompt, you paste it into any chat model (free ones too) and paste the reply back. It costs nothing here; with a key, each draft costs a few cents or less, shown beside the button.</p>'
 		+ '<div class="actions" style="margin-bottom:1.2rem"><button id="openSample">Open the sample edition</button> <span class="hint">Isaiah 1:16b–24a in Codex Marchalianus. No account or model key needed.</span></div>'
+		+ '<div class="actions" style="margin-bottom:1.2rem"><button id="openCorpus">Open the corpus page</button> <span class="hint">Several works as one: the state of each edition, and one website that searches them all.</span></div>'
 		+ '<div class="panel form" id="ghOpenPanel"><h2>Open a shared project</h2>'
 		+ '<p class="hint">Work on an edition a colleague has published to GitHub. You get your own copy; what you publish back is offered to them for review.</p>'
 		+ '<label for="ghOpenAddr">GitHub repository</label><input id="ghOpenAddr" class="gh-open" type="text" placeholder="owner/name or https://github.com/owner/name" autocomplete="off"/>'

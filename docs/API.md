@@ -238,7 +238,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (360). Signatures not given there
+Appendix A lists every exported name (366). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -292,6 +292,13 @@ Key entry points by concern:
   `phase`. `assignedTo(project, stage)`, `memberDuty(member)`, `cleanTeam(list)`,
   `mergeTeam(base, mine, theirs)` → `{ team, changes, conflicts }`, `codeowners(project)`,
   `teamResp(project, header)`, `TEAM_ROLES`, `githubName(text)`, `orcidOf(text)`, all on `T3ED`.
+- **Corpus:** a list of works, `{ thread3Corpus: 1, title, description, works: [{ id, slug, title,
+  witness, section, language, repo, branch }] }`, kept as `corpus.json`. `cleanCorpus(x)` returns a
+  well-formed one or null; `corpusAdd(corpus, project, gh)` adds or updates a work;
+  `corpusStatus(project)` gives `{ done, total, phases: [{ stage, state, who }] }`;
+  `ghCorpus(gh)` and `ghCorpusSave(corpus, gh, sha)` read and save the list on GitHub, refusing to
+  overwrite one not yet seen; `ghWorkStatus(work, gh)` reads a work's state without opening it.
+  `T3PUB.corpusFiles(corpus, { id: { xml, opts } })` builds the website.
 - **Readers' suggestions:** `project.suggestTo` (`owner/name`) puts the form on the published page
   (`T3PUB.suggestScript(repo, title)`). `ghSuggestions(gh)` reads the open GitHub issues it makes,
   each through `readSuggestion(issue)`; `suggestionStages(project, s)` lists the phases holding the
@@ -328,7 +335,7 @@ Appendix B lists all 110 exports.
   `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
   `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
 
-Appendix C lists all 74 exports.
+Appendix C lists all 75 exports.
 
 ### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
 
@@ -510,7 +517,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (360)
+## Appendix A. `T3ED` exports in full (366)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -571,7 +578,8 @@ familyInfo, secondReaderModel, ladderStart,
 PARALLEL_TYPES, parallelNotes, setParallelType,
 TEAM_ROLES, cleanTeam, assignedTo, memberDuty, mergeTeam, codeowners, teamResp, githubName,
 orcidOf, readSuggestion, ghSuggestions, suggestionStages, suggestionEdit, acceptSuggestion,
-declineSuggestion, suggestionDone, suggestionResp
+declineSuggestion, suggestionDone, suggestionResp,
+cleanCorpus, corpusAdd, corpusStatus, ghCorpus, ghCorpusSave, ghWorkStatus
 
 ## Appendix B. `T3TOOLS` exports in full (113)
 
@@ -594,7 +602,7 @@ parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareRea
 voteCorrections, wordZoneId,
 independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
 
-## Appendix C. `T3PUB` exports in full (74)
+## Appendix C. `T3PUB` exports in full (75)
 
 From `js/thread3-publish.js` (parts in `js/publish/`).
 
@@ -606,4 +614,4 @@ hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, read
 madePage, namesPage, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
 teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,
 slotStore, versionsPage, lexiconPage, insightsPage, reviewQueuePage, searchablePDF, suggestScript,
-indexLocorum, indexVerborum, indexesPage
+indexLocorum, indexVerborum, indexesPage, corpusFiles

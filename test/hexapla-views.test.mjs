@@ -150,7 +150,7 @@ describe('Phase 1: hexapla views and bundle', function() {
 	it('the edition publish wiring passes the project and offers Export for Hexapla', function() {
 		const text = fs.readFileSync(path.join(ROOT, 'modules/edition/js/publish.js'), 'utf8');
 		assert.ok(text.includes("id: 'dlHexapla'"), 'Export for Hexapla button registered');
-		assert.ok(/project: P/.test(text), 'pubOpts carries the project into siteFiles');
+		assert.ok(/project: p/.test(text), 'pubOpts carries the project into siteFiles');
 		assert.ok(text.includes('hexaplaExport(src, tr[0].xml, {'), 'button passes title/languages');
 	});
 });

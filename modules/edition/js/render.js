@@ -256,7 +256,8 @@ function projectPicker() {
 		+ projects.map(function(p) {
 			return '<option value="' + p.id + '" title="' + esc(p.item.title || p.item.witness) + '"' + (P && p.id === P.id ? ' selected' : '') + '>' + esc(p.item.title || p.item.witness) + '</option>';
 		}).join('')
-		+ '<option value="__new"' + (!P ? ' selected' : '') + '>+ New project…</option>'
+		+ '<option value="__new"' + (!P && !Corpus.isOn() ? ' selected' : '') + '>+ New project…</option>'
+		+ '<option value="__corpus"' + (!P && Corpus.isOn() ? ' selected' : '') + '>Corpus: several works…</option>'
 		+ (projects.some(function(p) { return p.sample; }) ? '' : '<option value="__sample">Sample edition (Isaiah, Marchalianus)</option>') + '</select>';
 }
 
@@ -350,6 +351,7 @@ function assignedHTML(s) {
 	return '<p class="hint assigned">' + (who.length ? 'Assigned to ' + who.join(', ') : 'Not assigned') + '</p>';
 }
 function renderMain() {
+	if (!P && Corpus.isOn()) { $('#main').html(Corpus.html()); if (typeof syncEdChrome === 'function') syncEdChrome(); return; }
 	if (!P) { renderStart(); if (typeof pickPhases === 'function') pickPhases(); if (typeof syncEdChrome === 'function') syncEdChrome(); return; }
 	var s = view, m = mode(s), ph = P.phases[s], c = lastCycle(s);
 	if (c && c.curated && c.curated.WORK && m !== 'approved') autoValidate(s);
