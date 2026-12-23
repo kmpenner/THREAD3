@@ -57,7 +57,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'annotations.js', 'parallel-types.js', 'script.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'github.js', 'suggestions.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'annotations.js', 'parallel-types.js', 'script.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -233,6 +233,12 @@ var T3ED = (function(E) {
 		ghCorpus: E.ghCorpus,
 		ghCorpusSave: E.ghCorpusSave,
 		ghWorkStatus: E.ghWorkStatus,
+		// proposals.js
+		ghProposable: E.ghProposable,
+		ghPropose: E.ghPropose,
+		ghProposals: E.ghProposals,
+		ghProposalReview: E.ghProposalReview,
+		creditProposal: E.creditProposal,
 		// suggestions.js
 		readSuggestion: E.readSuggestion,
 		ghSuggestions: E.ghSuggestions,

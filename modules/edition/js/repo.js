@@ -215,10 +215,11 @@ var Repo = (function() {
 			var p = P, ed = review.changes.edits.filter(function(e) { return e.stage === stage; })[0];
 			if (!ed) return;
 			var who = editAuthors(ed)[0];
-			var done = T3ED.applyFolderEdits(p, { edits: [ed] }, { by: (who && who.author) || by() || 'editor', force: force ? [stage] : null });
+			var done = T3ED.applyFolderEdits(p, { edits: [ed] }, { by: (who && who.author) || by() || 'editor', commit: review.proposal ? review.proposal.repo + ' pull request ' + review.proposal.number : '', force: force ? [stage] : null });
 			if (done.length) ghReviewed(p, ed);
+			if (done.length && review.proposal) T3ED.creditProposal(p, review.proposal, stage);
 			review.changes.edits = review.changes.edits.filter(function(e) { return e !== ed; });
-			if (done.length) { save(); render(); renderSide(); T3.toast(info(stage).label + ' reopened with the edit from the folder.'); }
+			if (done.length) { save(); render(); renderSide(); T3.toast(info(stage).label + ' reopened with the ' + (review.proposal ? 'proposed work, for your approval.' : 'edit from the folder.')); }
 		},
 		reject: function(stage) {
 			var p = P, ed = review.changes.edits.filter(function(e) { return e.stage === stage; })[0];
@@ -246,10 +247,27 @@ var Repo = (function() {
 			repo = String(repo || '').trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '');
 			if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { T3.toast('Give the repo as owner/name.'); return Promise.resolve(); }
 			gh[p.id] = { repo: repo, branch: String(branch || '').trim() || 'main', token: String(token || '').trim() || old.token || '', last: old.repo === repo ? old.last : null };
+			if (old.repo === repo && old.fork) gh[p.id].fork = old.fork;
 			if (old.repo === repo && old.branch === gh[p.id].branch) gh[p.id].seen = old.seen;
 			else gh[p.id].seen = {};
 			if (!gh[p.id].token) { T3.toast('Paste a token for the repo.'); if (old.repo) gh[p.id] = old; else delete gh[p.id]; return Promise.resolve(); }
 			return kv('readwrite', function(s) { return s.put(gh[p.id], 'gh:' + p.id); }).catch(function() {}).then(function() { renderSide(); });
+		},
+		// the contributor's own fork and its token, kept beside the repo's (proposals.js)
+		ghFork: function(fork, project) {
+			var p = project || P, g = gh[p.id];
+			if (!g) return Promise.resolve();
+			if (fork) g.fork = fork; else delete g.fork;
+			return ghKeep(p).then(function() { renderSide(); });
+		},
+		// a pull request's phases, reviewed like any other change; what this browser has seen of the branch itself stays as it was
+		reviewProposal: function(pr, r) {
+			var p = P;
+			if (!rejected[p.id]) rejected[p.id] = {};
+			review = { id: p.id, files: r.files, changes: r.changes, from: 'pull request ' + pr.number + ', “' + pr.title + '”', authors: r.authors, proposal: pr, others: r.others, partial: r.partial };
+			r.changes.edits = r.changes.edits.filter(function(ed) { return !rejected[p.id][rejKey(ed)]; });
+			sideTab = 'project'; renderSide();
+			var el = document.getElementById('repoReview'); if (el) el.scrollIntoView({ block: 'start' });
 		},
 		ghForget: function() {
 			var p = P; delete gh[p.id];
@@ -302,7 +320,7 @@ var Repo = (function() {
 				return Store.put(np).then(function() { return ghKeep(np); }).then(loadProjects).then(function() {
 					location.hash = np.current && np.phases[np.current] ? np.current : 'orient';
 					openProject(np);
-					T3.toast('Opened “' + (np.item.title || np.id) + '” from ' + r.repo + '. This is your own copy; publish to send changes back.', 7000);
+					T3.toast('Opened “' + (np.item.title || np.id) + '” from ' + r.repo + '. This is your own copy; to send changes back, publish or propose them in the Project tab.', 7000);
 					return np;
 				});
 			});
@@ -338,10 +356,11 @@ var Repo = (function() {
 				+ '<div class="gh-form"><input id="ghRepo" placeholder="owner/name" aria-label="Repo (owner/name)"/><input id="ghBranch" placeholder="main" aria-label="Branch"/>'
 				+ '<input id="ghToken" type="password" autocomplete="off" placeholder="token" aria-label="Token"/></div><div class="actions"><button id="ghSave">Connect</button></div>';
 			else h += '<p class="hint">' + esc(g.repo) + ' · ' + esc(g.branch) + (g.last ? ' · last published ' + esc(g.last.slice(0, 7)) : ' · not yet published from here') + '</p>'
-				+ (g.token ? '' : '<p class="hint">Opened without a token, so you can check for changes but not publish. To publish, get write access to the repo and paste a fine-grained token with <i>Contents: read and write</i>.</p>'
+				+ (g.token ? '' : '<p class="hint">Opened without a token, so you can check for changes but not publish. To publish, get write access to the repo and paste a fine-grained token with <i>Contents: read and write</i>. Without write access, propose your changes instead (below).</p>'
 					+ '<input type="hidden" id="ghRepo" value="' + esc(g.repo) + '"/><input type="hidden" id="ghBranch" value="' + esc(g.branch) + '"/>'
 					+ '<div class="gh-form"><input id="ghToken" type="password" autocomplete="off" placeholder="token" aria-label="Token"/></div><div class="actions"><button id="ghSave">Add token</button></div>')
 				+ '<div class="actions"><button id="ghPublish" class="primary"' + (busy || !g.token ? ' disabled' : '') + '>Publish to GitHub</button><button id="ghCheck"' + (busy ? ' disabled' : '') + '>Check GitHub for changes</button><button id="ghLink" title="A link that opens this project from GitHub in a colleague’s browser">Copy link for a colleague</button><button id="ghForget" title="Removes the repo and token from this browser">Disconnect</button></div>';
+			if (g) h += Proposals.curateHTML() + Proposals.contributeHTML(g);
 			return h + (review && review.id === P.id ? reviewHTML() : '') + '</details>';
 		}
 	};
@@ -349,7 +368,7 @@ var Repo = (function() {
 	function reviewHTML() {
 		if (review.error) return '<div id="repoReview" class="repo-review"><p class="backup-warn">' + esc(review.error) + '</p><button id="repoClose">Close</button></div>';
 		var c = review.changes, h = '<div id="repoReview" class="repo-review"><h4>Changes in ' + (review.authors ? esc(review.from) : 'the folder') + '</h4>';
-		if (!c.edits.length && !c.invalid.length && !c.tampered.length && !c.team) h += '<p class="hint">No changes to review: the folder matches what THREAD3 last wrote.</p>';
+		if (!c.edits.length && !c.invalid.length && !c.tampered.length && !c.team) h += '<p class="hint">' + (review.proposal ? 'Nothing left to review: no phase in this proposal differs from yours, or you have already dealt with it.' : 'No changes to review: the folder matches what THREAD3 last wrote.') + '</p>';
 		if (c.team) {
 			var tm = T3ED.mergeTeam(c.team.base, P.team, c.team.theirs), whoT = editAuthors({ paths: ['team.json'] });
 			h += '<div class="repo-edit" data-team="1"><p><b>Editors and assignments</b></p>' + (whoT.length ? '<p class="hint">' + whoT.map(function(a) { return esc(a.author) + ': “' + esc(String(a.message).split('\n')[0]) + '”'; }).join('; ') + '</p>' : '')
@@ -365,7 +384,7 @@ var Repo = (function() {
 			h += '<div class="repo-edit" data-stage="' + ed.stage + '"><p><b>' + esc(L) + '</b> · ' + ed.paths.map(esc).join(', ') + (ed.from ? ' <span class="hint">(written from ' + esc(ed.from) + ')</span>' : '') + '</p>'
 				+ (editAuthors(ed).length ? '<p class="hint">' + editAuthors(ed).map(function(a) { return esc(a.author) + ': “' + esc(String(a.message).split('\n')[0]) + '”'; }).join('; ') + '</p>' : '')
 				+ ((P.team || []).length ? '<p class="hint">Responsible for this phase: ' + (T3ED.assignedTo(P, ed.stage).map(function(m) { return esc(m.name); }).join(', ') || 'nobody yet') + '</p>' : '')
-				+ (ed.conflict ? '<p class="backup-warn">THREAD3 has also changed this phase since the folder was written. Accepting replaces that work with the folder’s version.</p>' : '')
+				+ (ed.conflict ? '<p class="backup-warn">THREAD3 has also changed this phase since ' + (review.proposal ? 'this proposal was begun. Accepting replaces that work with the proposed version' : 'the folder was written. Accepting replaces that work with the folder’s version') + '.</p>' : '')
 				+ diffHTML(blocksText(ed.before), blocksText(ed.blocks))
 				+ (probs.length ? '<ul class="hint">' + probs.map(function(x) { return '<li>' + esc(x.message || x.msg || String(x)) + '</li>'; }).join('') + '</ul>' : '<p class="hint">The phase checks pass.</p>')
 				+ '<p class="hint">Accepting adds a cycle by ' + esc((editAuthors(ed)[0] || {}).author || by() || 'you') + ' and reopens ' + esc(L) + ' for approval' + (later.length ? '; approved phases after it (' + later.map(function(s) { return esc(info(s).label); }).join(', ') + ') will be marked stale.' : '.') + '</p>'
@@ -374,6 +393,8 @@ var Repo = (function() {
 		});
 		if (c.invalid.length) h += '<p class="backup-warn">Not readable, so not offered: ' + c.invalid.map(function(x) { return esc(x.path) + ' — ' + esc(x.error); }).join('; ') + '</p>';
 		if (c.tampered.length) h += '<p class="backup-warn">Changed in the folder but kept by THREAD3 (history, images and the machine file are not edited there; THREAD3 restores them when it next writes): ' + c.tampered.map(esc).join(', ') + '</p>';
+		if ((review.others || []).length) h += '<p class="backup-warn">This proposal also changes files that THREAD3 does not take in: ' + review.others.slice(0, 12).map(esc).join(', ') + (review.others.length > 12 ? ' and ' + (review.others.length - 12) + ' more' : '') + '. Look at them on GitHub.</p>';
+		if (review.partial) h += '<p class="backup-warn">GitHub lists only the first 300 files, so some phases may be missing here.</p>';
 		return h + '<div class="actions"><button id="repoClose">Close</button></div></div>';
 	}
 })();

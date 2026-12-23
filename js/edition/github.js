@@ -104,7 +104,7 @@
 	// head commit, its tree as {path: blob sha}, and the manifest THREAD3 last wrote there
 	function remote(call, gh, base) {
 		// a branch that does not exist yet (autopilot/<date>) is made from the base branch
-		var ref = call('GET', '/git/ref/heads/' + branch(gh));
+		var ref = gh.sha ? Promise.resolve({ object: { sha: gh.sha } }) : call('GET', '/git/ref/heads/' + branch(gh));
 		if (base) ref = ref.catch(function(e) {
 			if (e.status !== 404) throw e;
 			return call('GET', '/git/ref/heads/' + encodeURIComponent(base)).then(function(b) {
@@ -279,6 +279,8 @@
 		return (parts.length ? parts.join('; ') : 'Update ' + (project.item.title || project.id)) + ' · THREAD3';
 	}
 
+	E.ghRemote = remote; E.ghRead = read;
+	E.ghBlob = function(call, data) { return call('POST', '/git/blobs', { content: b64(bytes(data)), encoding: 'base64' }).then(function(j) { return j.sha; }); };
 	E.ghCall = api; E.ghPublish = ghPublish; E.ghFiles = ghFiles; E.ghMessage = ghMessage; E.gitSha = gitSha;
 	E.ghOpen = ghOpen; E.ghChanges = ghChanges; E.ghAddress = ghAddress;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

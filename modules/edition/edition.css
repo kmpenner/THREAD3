@@ -329,6 +329,7 @@ details.more > summary { display: inline; cursor: pointer; }
 .repo-diff .del { color: #8a1c1c; background: rgba(138,28,28,.08); display: block; text-decoration: line-through; }
 .repo-diff .gap { color: #888; display: block; }
 .gh-form { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0; } .gh-form input { flex: 1 1 8rem; min-width: 0; }
+.prop-list { border: 1px solid var(--t3-border); border-radius: 6px; margin: .5rem 0; min-width: 0; } .prop-list label { display: block; } #propTitle, #propNote { width: 100%; box-sizing: border-box; }
 .gh-open { width: 100%; box-sizing: border-box; padding: .5rem .6rem; font: inherit; border: 1px solid var(--t3-border, #c9b8a0); border-radius: 6px; background: transparent; color: inherit; }
 .sug-text { white-space: pre-wrap; overflow-wrap: anywhere; } .sug-next { width: 100%; box-sizing: border-box; } .sug-stage { margin-left: .4rem; }
 .il-unit h3 { margin: .8rem 0 .3rem; font-size: .95rem; } .il-words { display: flex; flex-wrap: wrap; gap: .5rem; } .il-word { display: flex; flex-direction: column; width: 8.5rem; border: 1px solid var(--t3-border); border-radius: 6px; padding: .35rem .5rem; font-size: .85rem; } .il-word b { font-size: 1.05rem; font-weight: 400; } .il-word .il-g { width: 100%; box-sizing: border-box; margin-top: auto; } .il-word .il-p { width: 3.6rem; } .il-reads { margin: .3rem 0 0; }

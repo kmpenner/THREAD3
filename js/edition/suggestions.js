@@ -232,12 +232,12 @@
 		var by = {};
 		(Array.isArray(project.contributions) ? project.contributions : []).forEach(function(c) {
 			if (!c || c.status !== 'accepted' || !c.name) return;
-			var k = c.login || c.name, x = by[k] = by[k] || { name: c.name, login: E.githubName(c.login), places: [] };
+			var k = (c.proposal ? 'p ' : 's ') + (c.login || c.name), x = by[k] = by[k] || { what: c.proposal ? 'Contributions' : 'Suggestions', name: c.name, login: E.githubName(c.login), places: [] };
 			if (c.place && x.places.indexOf(c.place) < 0) x.places.push(String(c.place));
 		});
 		return Object.keys(by).map(function(k) {
 			var x = by[k];
-			return '<respStmt><resp>Suggestions accepted' + (x.places.length ? ' (' + xmlEsc(x.places.join(', ')) + ')' : '') + '</resp><name' + (x.login ? ' ref="https://github.com/' + x.login + '"' : '') + '>' + xmlEsc(x.name) + '</name></respStmt>';
+			return '<respStmt><resp>' + x.what + ' accepted' + (x.places.length ? ' (' + xmlEsc(x.places.join(', ')) + ')' : '') + '</resp><name' + (x.login ? ' ref="https://github.com/' + x.login + '"' : '') + '>' + xmlEsc(x.name) + '</name></respStmt>';
 		}).join('');
 	}
 

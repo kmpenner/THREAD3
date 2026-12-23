@@ -285,7 +285,7 @@ Several editors can share one project through a GitHub repository. Each works on
 **To join a project**
 
 1. Open the link, or enter the repository under **Open a shared project** on the start screen, and click **Open from GitHub**. A public repository needs no token to open. If you already have the project, your own copy opens and is not overwritten.
-2. To publish your work back, add your own token in the **Project** tab.
+2. To publish your work back, add your own token in the **Project** tab. If you do not have write access to the repository, [propose your changes](#contributing-without-write-access) instead.
 
 **To review a colleague's work**
 
@@ -295,6 +295,30 @@ Several editors can share one project through a GitHub repository. Each works on
 Publishing never overwrites a phase that a colleague has changed and you have not yet reviewed: THREAD3 keeps their version and tells you.
 
 **Limits.** Only the work in the phases and the list of editors are compared. Materials, images, project settings and the record of cycles are not merged, and the last person to publish sets them, so agree who changes those. Two people cannot type in one text at the same time. Everything in a public repository is public, including prompts, notes and images. Open links only from people you know.
+
+### Contributing without write access
+
+Anyone with a GitHub account can offer larger work, such as a transcribed page or a translation, to a project in a **public** repository. For a single correction, [suggest it](#suggestions-from-readers) from the published edition instead.
+
+**To propose changes**
+
+1. Open the project from GitHub, do your work, and approve the phases you want to offer.
+2. In the **Project** tab, open **Share through GitHub or a folder**, then **Propose changes without write access**.
+3. Follow the link to **fork** the repository, which gives you your own copy on GitHub. Make a fine-grained token for **your fork only**, with *Contents: read and write*. Enter the fork and the token.
+4. Click **Propose these changes…**, tick the phases, say what you did and from which images or sources, and click **Send to my fork**.
+5. Click **Open the pull request on GitHub**, check the page and click **Create pull request**. The editors see nothing until you do.
+
+To revise the proposal, change your work and send it again: an open pull request is updated. Once it is closed or merged, the next one starts afresh. If a phase has changed on GitHub since you opened the project, click **Check GitHub for changes** and deal with that first.
+
+**To review a proposal**
+
+1. Click **Check for proposals**, then **Review**. Each phase the proposal changes is shown as a comparison with yours, with THREAD3's checks. Phases it leaves alone are not touched, even if yours have moved on since.
+2. **Accept** makes it a new cycle in the contributor's name and reopens the phase for your approval. **Reject** keeps yours.
+3. Approve the phase and publish. Then close the pull request on GitHub; THREAD3 does not post, merge or close anything there.
+
+People whose work you accept are credited in the edition and its TEI header. The name comes from the contributor, so check it.
+
+**Limits.** Only the work in the phases is sent. Materials, images and settings the contributor added are not, so ask them to say where an image can be found. If your own token cannot read pull requests, THREAD3 reads a public repository without it; for a private one, add *Pull requests: read*.
 
 ### Editors and assignments
 

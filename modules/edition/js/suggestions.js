@@ -26,7 +26,7 @@ var Suggest = (function() {
 	return {
 		panel: function() {
 			if (!P) return '';
-			var g = Repo.github(), repo = P.suggestTo || (g && g.repo), done = (P.contributions || []).filter(function(c) { return c.status === 'accepted'; }).length;
+			var g = Repo.github(), repo = P.suggestTo || (g && g.repo), done = (P.contributions || []).filter(function(c) { return c.status === 'accepted' && !c.proposal; }).length;
 			var h = '<details class="u-mt5" id="sugPanel"' + (got && got.id === P.id ? ' open' : '') + '><summary><b>Suggestions from readers</b>' + (done ? ' (' + done + ' accepted)' : '') + '</summary>';
 			if (!repo) return h + '<p class="hint">Readers of the published edition can suggest corrections through your GitHub repository. Connect one under <b>Share through GitHub or a folder</b> first.</p></details>';
 			// the sample's address is part of the sample
