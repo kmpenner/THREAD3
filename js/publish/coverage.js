@@ -177,15 +177,15 @@
 	}
 
 	/*
-		The search page's search, for a program: ask is { query, match, any,
-		passage, limit, offset }. An empty result says what each word finds alone.
+		The search page's search, for a program: ask is { query, name, match, any,
+		passage, limit, offset }; tei, the edition's XML, has the entries of its names. An empty result says what each word finds alone.
 	*/
-	function searchPassages(reading, ask) {
+	function searchPassages(reading, ask, tei) {
 		ask = ask || {};
 		var schemes = P.readSchemes(reading), idx = P.withRefs(searchIndex(reading), reading), lang = (/<div class="v col-norm"[^>]*\blang="([^"]*)"/.exec(reading) || [])[1] || '';
 		var m = P.searchMatcher(P.searchFold, /^(grc|el)\b/i.test(lang) ? P.translit : function() { return ''; }), how = /^(starts|ends|exact)$/.test(ask.match) ? ask.match : 'contains';
-		var query = squash(ask.query), passage = squash(ask.passage), terms = m.parse(query), pos = terms.filter(function(t) { return !t.not; }), any = ask.any === true && pos.length > 1, note = [], from = idx;
-		if (!query && !passage) return { error: 'give a query, a passage, or both' };
+		var query = squash(ask.query), passage = squash(ask.passage), called = squash(ask.name), named, terms = m.parse(query), pos = terms.filter(function(t) { return !t.not; }), any = ask.any === true && pos.length > 1, note = [], from = idx;
+		if (!query && !passage && !called) return { error: 'give a query, a name, a passage, or several of them' };
 		if (query && !terms.length) return { error: 'the query has no word in it' };
 		if (passage) {
 			var rows = {};
@@ -193,12 +193,19 @@
 			from = idx.filter(function(e) { return rows['$' + e.id]; });
 			if (!from.length) note.push('This edition has no passage ' + passage + '.');
 		}
+		if (called) {
+			var table = P.nameTable([{ units: idx, xml: tei }]), exact = table.filter(function(x) { return x.id === called || x.name === called; });
+			named = exact.length ? exact : P.namesMeant(table, m.toks(called).map(function(w) { var g = /^(grc|el)\b/i.test(lang) ? P.searchFold(P.translit(w)) : ''; return g ? [w, g] : [w]; }), m);
+			from = from.filter(function(e) { return named.some(function(x) { return x.at.indexOf(idx.indexOf(e)) >= 0; }); });
+			if (!named.length) note.push('No tagged name is spelled ' + called + '. The text may still have it: try it as the query.');
+			else if (named.length > 1) note.push('More than one name fits; these are the passages of all of them. Ask again with an id for one alone.');
+		}
 		idx.forEach(m.prep);
 		var fits = function(ts, mode) { return function(e) { return ts.every(function(t) { return !t.not || m.term(e, t, mode); }) && (any ? pos.some(function(t) { return m.term(e, t, mode); }) : ts.every(function(t) { return t.not || m.term(e, t, mode); })); }; };
 		var found = from.filter(fits(terms, how)), alone;
 		if (query && !found.length && from.length) {
 			alone = pos.map(function(t) { return { term: t.typed, passages: from.filter(function(e) { return m.term(e, t, how); }).length }; });
-			note.push('Nothing in ' + (passage ? 'this passage' : 'this edition') + ' matches the whole query. Do not conclude that the work lacks it: see the coverage tool for what the edition leaves out.');
+			note.push('Nothing ' + (called ? 'that names ' + called + ' ' : '') + 'in ' + (passage ? 'this passage' : 'this edition') + ' matches the whole query. Do not conclude that the work lacks it: see the coverage tool for what the edition leaves out.');
 		} else if (found.length && how === 'contains' && pos.some(function(t) { return t.alts; })) {
 			var whole = found.filter(fits(terms, 'exact')).length;
 			if (whole < found.length) note.push('Parts of words count too: ' + whole + ' of ' + found.length + ' have the whole word. Use match "exact" for those alone.');
@@ -212,6 +219,7 @@
 			return o;
 		});
 		if (start + limit < found.length) out.next = start + limit;
+		if (named) out.names = named.map(function(x) { return { id: x.id, name: x.name, type: x.group, spellings: x.forms.map(function(f) { return { form: f[0], passages: f[1] }; }), authority: x.urls }; });
 		if (alone) out.alone = alone;
 		if (note.length) out.note = note.join(' ');
 		return out;

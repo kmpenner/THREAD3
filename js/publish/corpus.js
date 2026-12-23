@@ -13,13 +13,15 @@
 	var esc = late('esc'), siteFiles = late('siteFiles'), searchIndex = late('searchIndex'), searchHTML = late('searchHTML');
 
 	function corpusFiles(corpus, editions) {
-		var files = [], idx = [], made = {}, langs = [];
+		var files = [], idx = [], made = {}, langs = [], named = [], namesOpen = false;
 		corpus.works.forEach(function(w) {
 			var ed = editions[w.id];
 			if (!ed) return;
 			var dir = 'works/' + w.slug + '/', site = siteFiles(ed.xml, ed.opts), page = site[0].data, review = P.reviewNote(ed.xml);
 			var lang = (/<div class="v col-norm"[^>]*\blang="([^"]*)"/.exec(page) || [])[1] || '', units = P.withRefs(searchIndex(page), page);
 			if (lang && langs.indexOf(lang) < 0) langs.push(lang);
+			named.push({ units: units, xml: ed.xml, work: w.title });
+			namesOpen = namesOpen || P.namesOpen(page);
 			units.forEach(function(u) { idx.push(Object.assign(u, { work: w.title, href: dir + 'index.html', lang: lang })); });
 			made[w.id] = { href: dir + 'index.html', units: units.length, review: review };
 			var nav = '<nav class="t3-corpus" style="font:14px system-ui,sans-serif;margin-bottom:.8rem"><a href="../../index.html">' + esc(corpus.title) + '</a> · <a href="../../search.html">Search all works</a></nav>';
@@ -27,7 +29,7 @@
 				files.push({ name: dir + f.name, data: f.name === 'index.html' || f.name === 'search.html' ? f.data.replace(/<body[^>]*>/, function(b) { return b + nav; }) : f.data });
 			});
 		});
-		var search = idx.length ? searchHTML(idx, { title: corpus.title, lang: '', greek: langs.some(function(l) { return /^(grc|el)\b/i.test(l); }), home: 'All works' }) : null;
+		var search = idx.length ? searchHTML(idx, { title: corpus.title, lang: '', greek: langs.some(function(l) { return /^(grc|el)\b/i.test(l); }), home: 'All works', names: P.nameTable(named), namesOpen: namesOpen }) : null;
 		var list = corpus.works.map(function(w) {
 			var m = made[w.id], about = [w.witness, w.section, w.language].filter(Boolean).map(esc).join(' · ');
 			return '<li><h2>' + (m ? '<a href="' + esc(m.href) + '">' + esc(w.title) + '</a>' : esc(w.title)) + '</h2>' + (about ? '<p class="ab">' + about + '</p>' : '')

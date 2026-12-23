@@ -500,19 +500,22 @@ The website's search page needs no server and ignores accents, breathings and vo
 | `-λογος` | passages without this whole word or any form of this lemma; `-"a phrase"` works too |
 
 - **Narrow it.** Open **Narrow by grammar, names or meaning** and tick boxes. Several grammar boxes find a passage with one word that has them all.
+- **Find a name in all its spellings.** Each person, place or group has one box under **Narrow by grammar, names or meaning**, whatever the text calls it there. A reader who types one spelling is offered the others when they would find more passages. The page lists the spellings the text uses and lights them up in the results. The index of names links each name to its passages.
 - **Cite a search.** **Copy a link to this search** gives an address that holds the words, the menus and the boxes ticked, so that a reader can repeat it. If a later version of the edition lacks something the link asks for, the page says so.
 - **Take the results away.** **Download these passages (CSV)** saves every passage found, not only the 300 shown, with a link to each and a note of what no editor has checked.
 - **When nothing is found,** the page counts each word on its own and says what would find something: leaving out a word or a filter, ignoring the order of a phrase, or matching parts of words.
 - **When too much is found,** it says how many of the passages have the whole word and not only part of it.
 
-A corpus website searches the same way across all its works.
+Spellings belong together only when you have tagged them with the same `ref` in Entities; THREAD3 never joins names because they look alike. Give an entry its other names, and readers can type those too: `<persName type="variant">` inside its `<person>`. If no editor has checked Entities, the search page says so.
+
+A corpus website searches the same way across all its works. It treats a name in two works as one person only when both entries have the same authority address, such as a Wikidata or GND link. Otherwise each work's name has its own box.
 
 ### Readers' AI assistants
 
 A reader may put questions about your edition to an AI assistant. THREAD3 adds no chatbot to the website. It gives the assistant what it needs to answer accurately:
 
 - **On the website.** `llms.txt`, linked at the foot of the edition as **For AI assistants**, says what the edition holds, what it lacks, which parts no editor has checked, how to cite it, and which files to read. It asks the assistant to quote from those files, give references, and say when something is not there. An assistant is free to ignore it. Many read it only when the reader gives them its address.
-- **On your computer.** `node cli/thread3.mjs mcp DIR` connects an assistant to a project, read-only. **coverage** gives the same account of the edition, and **search_text** finds passages as the search page does, each with its reference and whether an editor has checked it. Both need an approved Assemble phase.
+- **On your computer.** `node cli/thread3.mjs mcp DIR` connects an assistant to a project, read-only. **coverage** gives the same account of the edition, and **search_text** finds passages as the search page does, each with its reference and whether an editor has checked it. Given a name, it finds every spelling tagged as that person, place or group. Both need an approved Assemble phase.
 
 Both are made from the edition itself, so check the published TEI if they say something wrong. A part counts as approved only when an editor, not Autopilot, approved every phase that made it. Gaps come from the markup: a missing passage nobody marked is not reported.
 

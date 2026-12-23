@@ -63,21 +63,21 @@
 		function term(e, x, how) { return x.not ? !has(e, x) : x.words ? has(e, x) : word(e, x, how); }
 		return { prep: prep, toks: toks, fit: fit, at: at, parse: parse, has: has, term: term };
 	}
-	function searchReader(systems, m) {
+	function searchReader(systems, m, names, namesMeant) {
 		var prep = m.prep, toks = m.toks, fit = m.fit, at = m.at, parse = m.parse, has = m.has, term = m.term;
 		var d = document, $ = function(id) { return d.getElementById(id); };
 		var idx = JSON.parse($("idx").textContent), q = $("q"), hits = $("hits"), count = $("count"), why = $("why"), tools = $("tools"), place = $("place"), mode = $("mode"), combine = $("combine"), work = $("work"), facets = $("facets");
-		var MORPH = ["Tense", "Voice", "Mood", "Case", "Number", "Gender", "Person"], FN = { persName: "Persons", placeName: "Places", orgName: "Organizations" }, groups = {}, found = [], missing = [];
+		var MORPH = ["Tense", "Voice", "Mood", "Case", "Number", "Gender", "Person"], said2 = $("names"), groups = {}, found = [], missing = [];
 		function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 		function sname(y) { return y.label && /\d/.test(y.id) ? y.id + " " + y.label : y.label || y.id; }
 		function put(g, v, e) { g = (groups[g] ||= {}); if ((g[v] ||= []).indexOf(e) < 0) g[v].push(e); }
 		idx.forEach(function(e) {
 			prep(e);
 			(e.pos || []).forEach(function(p) { put("Part of speech", p, e); });
-			(e.names || []).forEach(function(n) { put(FN[n[0]], n[1], e); });
 			(e.sem || []).forEach(function(x) { x.domains.forEach(function(y) { put("Semantic domain", sname(y), e); }); put("Sense", sname(x), e); });
 			(e.wf || []).forEach(function(w) { MORPH.forEach(function(k) { if (w[k]) put(k, w[k], e); }); });
 		});
+		names.forEach(function(x) { x.at.forEach(function(i) { put(x.group, x.name, idx[i]); }); });
 		facets.innerHTML = Object.keys(groups).map(function(g) {
 			var vs = Object.keys(groups[g]), many = vs.length > 20;
 			return "<fieldset><legend>" + esc(g) + "</legend>" + (many ? "<details><summary>" + vs.length + " to choose from</summary>" : "")
@@ -97,6 +97,30 @@
 				var p = /[.,;:·;!?\u0387\u05c3]+$/.exec(w), core = p ? w.slice(0, p.index) : w, f = fold(core), l = e.lemOf[f] || "";
 				return f && (on[i] || terms.some(function(x) { return x.alts && x.alts.some(function(a) { return fit(f, a, how) || l.split(" ").some(function(y) { return y && fit(y, a, how); }); }); })) ? "<mark>" + esc(core) + "</mark>" + esc(p ? p[0] : "") : esc(w);
 			}).join("");
+		}
+		// the names ticked, with the spellings the text has; and an offer of those that a word typed could mean
+		function boxOf(x) { return [].filter.call(facets.querySelectorAll("input"), function(b) { return b.getAttribute("data-g") === x.group && b.value === x.name; })[0]; }
+		function spelled(x) { return x.forms.slice(0, 12).map(function(f) { return "<span class=\"t\">" + esc(f[0]) + "</span> " + f[1]; }).join(", ") + (x.forms.length > 12 ? " and " + (x.forms.length - 12) + " more" : ""); }
+		function wordsOf(x) { return x.alts ? [x.alts] : x.words; }
+		function toNames(ticked, pos, allowed) {
+			if (!said2) return;
+			var lines = ticked.filter(function(x) { return x.ref; }).map(function(x) {
+				return "<p><b>" + esc(x.name) + "</b> in the text: " + spelled(x) + "." + x.urls.map(function(u) { return " <a href=\"" + esc(u) + "\">" + esc(u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "").replace(/\/.*\//, "/").replace("/", " ")) + "</a>"; }).join("") + "</p>";
+			});
+			var words = [].concat.apply([], pos.map(wordsOf)), meant = namesMeant(names, words, m).filter(function(x) { return ticked.indexOf(x) < 0 && x.at.some(function(i) { return found.indexOf(idx[i]) < 0 && allowed(idx[i]); }); });
+			lines = lines.concat(meant.slice(0, 5).map(function(x) {
+				return "<p>The name <b>" + esc(x.name) + "</b> is in passages not found here. It is tagged in " + n(x.at.length) + ": " + spelled(x) + ". <button type=\"button\" data-n=\"" + names.indexOf(x) + "\">Find every spelling</button></p>";
+			}));
+			if (meant.length > 5) lines.push("<p>" + (meant.length - 5) + " more names fit. See the boxes under \u201cNarrow by grammar, names or meaning\u201d.</p>");
+			said2.innerHTML = lines.join("") + (lines.length && said2.getAttribute("data-unchecked") ? "<p>No editor has checked which spellings belong to which name.</p>" : "");
+		}
+		// the name in place of the words that led to it; the rest of the search stays
+		function takeName(x) {
+			var b = boxOf(x); if (!b) return;
+			q.value = parse(q.value).filter(function(t) { return t.not || !wordsOf(t).every(function(w) { return namesMeant([x], [w], m).length || x.forms.concat([[x.name]], x.also.map(function(a) { return [a]; })).some(function(f) { return toks(f[0]).some(function(k) { return w.some(function(a) { return fit(k, a, "exact"); }); }); }); }); })
+				.map(function(t) { return (t.not ? "-" : "") + (t.phrase ? "\"" + t.typed + "\"" : t.typed); }).join(" ");
+			b.checked = true; var fold2 = b.closest("details"); if (fold2) fold2.open = true;
+			changed();
 		}
 		function toPlace() {
 			if (!systems.length || !place) return;
@@ -141,6 +165,9 @@
 			found = conds.length ? having(conds) : [];
 			if (tools) tools.hidden = !found.length;
 			var said = missing.length ? ["This link also asked for " + missing.join(", ") + ", which this edition does not have."] : [];
+			var ticked = names.filter(function(x) { return boxes.some(function(b) { return b.g === x.group && b.v === x.name; }); });
+			toNames(ticked, pos, function(e) { return conds.every(function(c) { return c.typed || c.say === "the words typed" || c.ok(e); }); });
+			var lit = [].concat.apply([], ticked.map(function(x) { return x.forms.map(function(f) { return { words: toks(f[0]).map(function(w) { return [w]; }) }; }); })).filter(function(x) { return x.words.length; });
 			if (!conds.length) { hits.innerHTML = ""; count.textContent = ""; if (why) why.textContent = said.join(" "); return; }
 			count.textContent = n(found.length) + (found.length > 300 ? " (the first 300 shown)" : "");
 			if (!found.length) {
@@ -162,9 +189,9 @@
 			if (why) why.textContent = said.join(" ");
 			hits.innerHTML = found.slice(0, 300).map(function(e) {
 				return "<li><a href=\"" + esc((e.href || "index.html") + "#" + e.id).replace(/ /g, "%20") + "\">" + (e.work ? esc(e.work) + ", " : "") + esc(e.n || e.id) + "</a>" + (e.refs || e.pb ? " <span class=\"pb\">" + esc(e.refs || e.pb) + "</span>" : "") + (e.work && e.unchecked ? " <span class=\"pb\">(" + esc(e.unchecked) + " not checked by an editor)</span>" : "")
-					+ "<div class=\"t\"" + (e.lang || d.documentElement && hits.getAttribute && hits.getAttribute("data-lang") ? " lang=\"" + esc(e.lang || hits.getAttribute("data-lang")) + "\"" : "") + ">" + mark(e.text, terms, e, how) + "</div>"
+					+ "<div class=\"t\"" + (e.lang || d.documentElement && hits.getAttribute && hits.getAttribute("data-lang") ? " lang=\"" + esc(e.lang || hits.getAttribute("data-lang")) + "\"" : "") + ">" + mark(e.text, terms.concat(lit), e, how) + "</div>"
 					+ (e.trans ? "<div class=\"tr\">" + mark(e.trans, terms, e, how) + "</div>" : "")
-					+ e.notes.map(function(x) { return mark(x, terms, { lemOf: {} }, how); }).filter(function(x) { return x.indexOf("<mark>") >= 0; }).map(function(x) { return "<div class=\"nt\">" + x + "</div>"; }).join("") + "</li>";
+					+ e.notes.map(function(x) { return mark(x, terms.concat(lit), { lemOf: {} }, how); }).filter(function(x) { return x.indexOf("<mark>") >= 0; }).map(function(x) { return "<div class=\"nt\">" + x + "</div>"; }).join("") + "</li>";
 			}).join("");
 		}
 		function name2(t) { return /^\u201c/.test(t) ? t : "\u201c" + t + "\u201d"; }
@@ -186,6 +213,7 @@
 		};
 		function changed() { missing = []; if ($("copied")) $("copied").textContent = ""; run(); }
 		q.addEventListener("input", changed);
+		if (said2 && said2.addEventListener) said2.addEventListener("click", function(ev) { var b = ev.target.closest("button[data-n]"); if (b) { takeName(names[+b.getAttribute("data-n")]); q.focus(); } });
 		[mode, combine, work, facets].forEach(function(x) { if (x) x.addEventListener("change", changed); });
 
 		// a link brings its whole search back
@@ -196,8 +224,14 @@
 			else if (p[0] === "match") pick(mode, p[1]);
 			else if (p[0] === "any") pick(combine, p[1] === "1" ? "any" : "all");
 			else if (p[0] === "work") { if (pick(work, p[1])) missing.push("the work " + p[1]); }
+			else if (p[0] === "name") {
+				var tick = names.filter(function(x) { return x.id === p[1] || x.name === p[1]; }).map(boxOf).filter(Boolean)[0];
+				if (tick) { tick.checked = true; var fold3 = tick.closest("details"); if (fold3) fold3.open = true; } else missing.push("the name " + p[1]);
+			}
 			else if (p[0] === "f") {
 				var i = p[1].indexOf(":"), box = [].filter.call(facets.querySelectorAll("input"), function(b) { return b.getAttribute("data-g") === p[1].slice(0, i) && b.value === p[1].slice(i + 1); })[0];
+				// an older link has a spelling where the name now stands
+				if (!box) names.some(function(x) { return x.group === p[1].slice(0, i) && x.forms.some(function(f) { return f[0] === p[1].slice(i + 1); }) && (box = boxOf(x)); });
 				if (box) { box.checked = true; var fold2 = box.closest("details"); if (fold2) fold2.open = true; } else missing.push(p[1].replace(":", ": "));
 			}
 		});

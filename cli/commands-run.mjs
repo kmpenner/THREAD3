@@ -16,6 +16,7 @@ const MCP_TOOLS = [
 	{ name: 'coverage', description: 'What the assembled edition holds, what it lacks, which parts no editor has checked, and how to cite it. Call this before drawing conclusions from the edition, above all from finding nothing.', inputSchema: NONE },
 	{ name: 'search_text', description: 'Find passages in the text, translation, marginal notes and lemmas of the assembled edition, or read a passage by its reference. Accents and vowel points are ignored. Quote from what it returns, give the ref, and say so when its status is unreviewed.', inputSchema: { type: 'object', properties: {
 		query: { type: 'string', description: 'Words, all of which must occur. "a phrase" in quotation marks for whole words in order, -word to leave out passages with a word, * for any letters' },
+		name: { type: 'string', description: 'A person, place or group by any of its spellings, or its id: finds every passage where the editors tagged it, however it is spelled there, and lists the spellings' },
 		passage: { type: 'string', description: 'A reference or range, such as Isa.1.17 or 1.17-1.19, to read or to search within' },
 		match: { type: 'string', enum: ['contains', 'starts', 'ends', 'exact'], description: 'How a word outside quotation marks matches; contains by default' },
 		any: { type: 'boolean', description: 'Find passages with any of the words rather than all' },
@@ -58,7 +59,7 @@ export const runCommands = {
 			if (!pub) return null;
 			const opts = { DOMParser, settings: pub.settings, project: p, index: T3ED.nameIndex(p) };
 			opts.reading = T3PUB.html(pub.xml, opts);
-			return (made = { reading: opts.reading, coverage: T3PUB.coverage(pub.xml, opts) });
+			return (made = { tei: pub.xml, reading: opts.reading, coverage: T3PUB.coverage(pub.xml, opts) });
 		};
 		const call = (name, args) => {
 			args = args || {};
@@ -93,10 +94,10 @@ export const runCommands = {
 					const ed = edition();
 					if (!ed) return { error: 'Assemble has no approved edition yet; read the phases one by one with read_phase', tool: name };
 					if (name === 'coverage') return ed.coverage;
-					const found = T3PUB.searchPassages(ed.reading, args);
+					const found = T3PUB.searchPassages(ed.reading, args, ed.tei);
 					if (found.error) return { ...found, tool: name };
 					const status = {};
-					for (const x of ed.coverage.parts) if (/^(text|translation)$/.test(x.part)) status[x.part] = x.status;
+					for (const x of ed.coverage.parts) if (/^(text|translation)$/.test(x.part) || (found.names && x.part === 'names')) status[x.part] = x.status;
 					return { ...found, status, cite: ed.coverage.cite };
 				}
 				default: return { error: `unknown tool ${name}`, tool: name };

@@ -102,8 +102,8 @@
 
 	function siteFiles(xml, opts) {
 		opts = opts || {};
-		var made = madePage(xml, opts), names = namesPage(opts.index, opts), indexes = indexesPage(opts.project, opts, names), viewer = viewerPage(xml, opts), cff = citationCff(xml, opts);
-		var reading = html(xml, opts), search = searchPage(reading, opts);
+		var reading = html(xml, opts), table = P.nameTable([{ units: P.searchIndex(reading), xml: xml }]), search = searchPage(reading, Object.assign({}, opts, { names: table }));
+		var made = madePage(xml, opts), names = namesPage(opts.index, opts, table), indexes = indexesPage(opts.project, opts, names), viewer = viewerPage(xml, opts), cff = citationCff(xml, opts);
 		// Phase 1: hexapla-style analytical views
 		var project = opts.project;
 		var lexicon = project ? P.lexiconPage(project, opts) : null;

@@ -60,7 +60,7 @@ test('the search page carries its own index and script and calls no other site',
 	const s = file('search.html');
 	assert.doesNotMatch(s, /<script[^>]+src=/);
 	assert.doesNotMatch(s, /<link[^>]+href="https?:/);
-	assert.doesNotMatch(s.replace(/<a [^>]*>/g, ''), /https?:\/\//);
+	assert.doesNotMatch(s.replace(/<a [^>]*>/g, '').replace(/"urls":\[[^\]]*\]/g, ''), /https?:\/\//);
 	const idx = JSON.parse(/<script type="application\/json" id="idx">([\s\S]*?)<\/script>/.exec(s)[1]);
 	assert.deepEqual(idx.map(({ refs, ...e }) => e), T3PUB.searchIndex(file('index.html')));
 	assert.match(s, /<label for="q">Search Isaiah<\/label>/);

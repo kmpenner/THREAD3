@@ -64,7 +64,7 @@
 		var unitReview = function(u) { var o = {}; ['text', 'translation', 'lemmas', 'names'].forEach(function(k) { if (review.parts[k] && (k === 'text' || (k === 'translation' ? u.trans : k === 'lemmas' ? u.lem.length : u.names.length))) o[k] = review.parts[k]; }); return o; };
 		var unitObjs = idx.map(function(u) {
 			return { id: u.id, n: u.n, page: u.pb, references: P.refsOfRow(schemes, u.id), text: u.text, translation: u.trans, notes: u.notes,
-				lemmas: u.lem.map(function(p) { return { form: p[0], lemma: p[1] }; }), senses: (u.sem || []).map(function(x) { return { form: x.form, id: x.id, label: x.label, domains: x.domains }; }), names: u.names.map(function(p) { return { type: p[0], name: p[1] }; }), review: unitReview(u) };
+				lemmas: u.lem.map(function(p) { return { form: p[0], lemma: p[1] }; }), senses: (u.sem || []).map(function(x) { return { form: x.form, id: x.id, label: x.label, domains: x.domains }; }), names: u.names.map(function(p) { return p[2] ? { type: p[0], name: p[1], ref: p[2] } : { type: p[0], name: p[1] }; }), review: unitReview(u) };
 		});
 		var files = [
 			{ name: 'api/documents.json', data: JSON.stringify({ title: st.title || 'Edition', format: 'THREAD3 static API 1.0',

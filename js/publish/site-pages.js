@@ -52,7 +52,8 @@
 
 
 	// index of names and subjects, from T3ED.nameIndex (passed as opts.index)
-	function namesPage(index, opts) {
+	// table is the search page's names, when there is one: each name in it links to a search for all its spellings
+	function namesPage(index, opts, table) {
 		if (!index || !index.length) return null;
 		var esc = function(t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
 		var st = settingsOf(opts), groups = {}, order = [];
@@ -62,7 +63,8 @@
 			return '<h2>' + esc(heads[t] || t) + '</h2><ul>' + groups[t].map(function(e) {
 				var auth = [].concat(e.authority || []).filter(function(u) { return /^https?:/.test(u); }).map(function(u) { return ' <a href="' + esc(u) + '">↗</a>'; }).join('');
 				var forms = (e.forms || []).filter(function(f) { return f !== e.name; });
-				return '<li id="' + esc(e.id) + '"><b>' + esc(e.name) + '</b>' + auth + (forms.length ? ' <i>(' + forms.map(esc).join(', ') + ')</i>' : '') + ((e.pages || []).length ? ': ' + e.pages.map(esc).join(', ') : '') + '</li>';
+				return '<li id="' + esc(e.id) + '"><b>' + esc(e.name) + '</b>' + auth + (forms.length ? ' <i>(' + forms.map(esc).join(', ') + ')</i>' : '') + ((e.pages || []).length ? ': ' + e.pages.map(esc).join(', ') : '')
+					+ (table || []).filter(function(x) { return x.ref && x.id === e.id; }).slice(0, 1).map(function(x) { return ' · <a href="search.html?name=' + esc(encodeURIComponent(e.id)) + '">' + x.at.length + (x.at.length === 1 ? ' passage' : ' passages') + '</a>'; }).join('') + '</li>';
 			}).join('\n') + '</ul>';
 		}).join('\n');
 		return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Index of names</title>'

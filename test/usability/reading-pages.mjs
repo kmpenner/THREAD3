@@ -127,6 +127,16 @@ await hx.close();
 	await cp.evaluate(() => { const q = document.getElementById('q'); q.value = 'souls zzz'; q.dispatchEvent(new Event('input')); });
 	const none = await cp.$eval('#why', e => e.textContent);
 	check('search page: when nothing is found it says which word is to blame', /“souls” [1-9]\d*, “zzz” 0/.test(none), none);
+	// a name by one spelling, then by all: the box, the offer and the lit words
+	const nm = await cp.evaluate(() => {
+		const $ = id => document.getElementById(id), box = [...document.querySelectorAll('#facets input[data-g="Persons"]')].find(b => b.value === 'Κύριος'), q = $('q');
+		document.querySelectorAll('#facets input:checked').forEach(b => { b.checked = false; });
+		q.value = 'ψυχων'; q.dispatchEvent(new Event('input')); const none = $('names').textContent;
+		q.value = 'κυρίου'; q.dispatchEvent(new Event('input')); const offer = $('names').textContent, before = parseInt($('count').textContent);
+		$('names').querySelector('button').click();
+		return { none, offer, before, after: parseInt($('count').textContent), box: box && box.checked, q: q.value, said: $('names').textContent, lit: [...document.querySelectorAll('#hits mark')].map(m => m.textContent).join(' '), url: decodeURIComponent(location.search) };
+	});
+	check('search page: one spelling of a name offers the rest, and finds them all', /The name Κύριος/.test(nm.offer) && nm.after > nm.before && nm.box && nm.q === '' && /Κυρίου/.test(nm.said) && /Κυρίου/.test(nm.lit) && /θεῷ/.test(nm.lit) && nm.none === '' && nm.url === '?match=exact&f=Persons:Κύριος', JSON.stringify(nm));
 	await cp.setViewport({ width: 360, height: 700 });
 	await cp.evaluate(() => { const q = document.getElementById('q'); q.value = 'souls'; q.dispatchEvent(new Event('input')); });
 	check('search page: fits a phone', await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

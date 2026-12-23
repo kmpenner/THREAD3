@@ -375,14 +375,20 @@
 		the Entities phase: each entity once, its authority, the spellings
 		the text uses, and the pages it occurs on.
 	*/
+	// a name as it is read: the expansion or correction and not both, and no gaps where a tag divides a word
+	function nameText(x) {
+		return plainText(String(x || '').replace(/<note\b[\s\S]*?<\/note>/g, ' ')
+			.replace(/<choice\b[^>]*>([\s\S]*?)<\/choice>/g, function(all, c) { return /<(expan|reg|corr)\b/.test(c) ? c.replace(/<(abbr|orig|sic)\b[^>]*>[\s\S]*?<\/\1>/g, '').replace(/>\s+</g, '><') : all; })
+			.replace(/<\/(w|forename|surname|roleName|addName|genName|nameLink)>/g, ' ').replace(/<(?:lb|pb|cb)\b[^>]*\bbreak="no"[^>]*>/g, '').replace(/<(?:lb|pb|cb)\b[^>]*>/g, ' ').replace(/<[^>]+>/g, ''));
+	}
 	function nameIndex(project) {
 		var w = approvedWork(project, 'entities') || '', ents = {}, order = [];
 		var reL = /<(person|place|org|object)\b([^>]*\bxml:id="([^"]+)"[^>]*)>([\s\S]*?)<\/\1>/g, m;
 		while ((m = reL.exec(w))) {
 			var body = m[4], nm = /<(persName|placeName|orgName|objectName|name)\b[^>]*>([\s\S]*?)<\/\1>/.exec(body);
 			var auth = [], ra = /<idno\b[^>]*>([\s\S]*?)<\/idno>/g, a; while ((a = ra.exec(body))) auth.push(plainText(a[1]));
-			var ref = /\bref="([^"]+)"/.exec(m[2]); if (ref) auth = ref[1].split(/\s+/).concat(auth);
-			ents[m[3]] = { id: m[3], type: m[1], name: nm ? plainText(nm[2]) : m[3], authority: auth.filter(function(x, i, l) { return x && l.indexOf(x) === i; }), forms: [], pages: [] };
+			var ref = /\bref="([^"]+)"/.exec(m[2]) || /\bsameAs="(\w+:[^"]+)"/.exec(m[2]); if (ref) auth = ref[1].split(/\s+/).concat(auth);
+			ents[m[3]] = { id: m[3], type: m[1], name: nm ? nameText(nm[2]) : m[3], authority: auth.filter(function(x, i, l) { return x && l.indexOf(x) === i; }), forms: [], pages: [] };
 			order.push(m[3]);
 		}
 		var text = w.replace(/<(listPerson|listPlace|listOrg|listObject)\b[\s\S]*?<\/\1>/g, ''), page = '', reT = /<pb\b[^>]*\bn="([^"]*)"[^>]*>|<(persName|placeName|orgName|name)\b([^>]*)>([\s\S]*?)<\/\2>/g;
@@ -390,8 +396,8 @@
 			if (m[1] != null) { page = m[1]; continue; }
 			var r = /\bref="#?([^"\s]+)/.exec(m[3]); if (!r) continue;
 			var e = ents[r[1]];
-			if (!e) { e = ents[r[1]] = { id: r[1], type: m[2] === 'placeName' ? 'place' : m[2] === 'orgName' ? 'org' : 'person', name: plainText(m[4]), authority: [], forms: [], pages: [] }; order.push(r[1]); }
-			var f = plainText(m[4]); if (f && e.forms.indexOf(f) < 0) e.forms.push(f);
+			if (!e) { e = ents[r[1]] = { id: r[1], type: m[2] === 'placeName' ? 'place' : m[2] === 'orgName' ? 'org' : 'person', name: nameText(m[4]), authority: [], forms: [], pages: [] }; order.push(r[1]); }
+			var f = nameText(m[4]); if (f && e.forms.indexOf(f) < 0) e.forms.push(f);
 			if (page && e.pages.indexOf(page) < 0) e.pages.push(page);
 		}
 		return order.map(function(id) { return ents[id]; }).sort(function(a, b) { return a.type === b.type ? a.name.localeCompare(b.name) : a.type < b.type ? -1 : 1; });

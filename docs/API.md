@@ -77,7 +77,7 @@ Each record is:
   "text": "…", "translation": "…", "notes": ["…"],
   "lemmas": [ { "form": "…", "lemma": "…" } ],
   "senses": [ { "form": "…", "id": "33.69", "label": "…", "domains": [ { "id": "33", "label": "…" } ] } ],
-  "names":  [ { "type": "persName", "name": "…" } ],
+  "names":  [ { "type": "persName", "name": "…", "ref": "#…" } ],
   "review": { "text": "approved", "translation": "unreviewed" } }
 ```
 
@@ -92,6 +92,8 @@ unit (`@lemma`, excluding `_`); `names` the distinct named entities
 (`persName`/`placeName`/`orgName`). The per-unit file name is the unit id
 with `encodeURIComponent` applied and `%` replaced by `_`. `review` has the
 status of the text, translation, lemmas and names the record holds.
+`names[].ref` is the entry the name points to, when it has one; `type` is
+`persName`, `placeName`, `orgName` or, only with a `ref`, `name`.
 
 ### `api/references.json`
 
@@ -226,7 +228,7 @@ commentary assemble review publish` (`T3ED.STAGES`).
 | `export_phase` | `{ stage }` | `{ stage, format: "text", work }`. Error `no approved work to export for …` when there is no work. Note `work` follows `read_phase`: with nothing approved it is the latest curated draft, not an error. |
 | `search_entities` | `{ query? }` | `{ query, matches }`. `matches` are `T3TOOLS.entities(...)` records `{ tag, type, ref, text }` from the approved Entities work (or its latest draft), filtered to those whose `text` contains `query`, case-insensitively; an empty/absent query matches all. |
 | `coverage` | — | What the assembled edition holds and lacks: `{ title, editors, date, license, url, cite, status, passages, first, last, language, witnesses: [{ id, siglum, description }], parts: [{ part, holds, status }], gaps: ["…"] }`. `status` for the whole is `unreviewed`, `partly reviewed`, `approved` or `unknown`; for a part, `unreviewed`, `approved` or `unknown`. A part is `approved` only when an editor approved the latest version of every recorded phase that made it. |
-| `search_text` | `{ query?, passage?, match?, any?, limit?, offset? }` | Passages of the assembled edition, by the rules of the website's search page: `"a phrase"`, `-word`, `*`. `passage` is a reference or range, to read or to search within; give it or `query`. `match` is `contains` (default), `starts`, `ends` or `exact`; `limit` is 20 by default, 100 at most. → `{ query, passage, match, total, offset, passages: [{ ref, link, text, place?, translation?, notes? }], next?, alone?, note?, status: { text, translation }, cite }`. `link` is relative to the published site. When nothing matches, `alone` counts each term by itself. |
+| `search_text` | `{ query?, name?, passage?, match?, any?, limit?, offset? }` | Passages of the assembled edition, by the rules of the website's search page: `"a phrase"`, `-word`, `*`. `passage` is a reference or range, to read or to search within; give it, `query` or `name`. `name` is a person, place or group by any spelling or its id, and finds all its spellings. `match` is `contains` (default), `starts`, `ends` or `exact`; `limit` is 20 by default, 100 at most. → `{ query, passage, match, total, offset, passages: [{ ref, link, text, place?, translation?, notes? }], next?, names?: [{ id, name, type, spellings: [{ form, passages }], authority }], alone?, note?, status: { text, translation, names? }, cite }`. `link` is relative to the published site. When nothing matches, `alone` counts each term by itself. |
 
 `coverage` and `search_text` return an error until Assemble is approved.
 
@@ -438,7 +440,7 @@ Appendix B lists all 110 exports.
   `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
   `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
 
-Appendix C lists all 90 exports.
+Appendix C lists all 91 exports.
 
 ### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
 
@@ -710,7 +712,7 @@ parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareRea
 voteCorrections, wordZoneId,
 independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
 
-## Appendix C. `T3PUB` exports in full (90)
+## Appendix C. `T3PUB` exports in full (91)
 
 From `js/thread3-publish.js` (parts in `js/publish/`).
 
@@ -719,7 +721,7 @@ DESIGN_PRESETS, PAGE_SIZES, designLayer, lenPt, PAGE_PT, oddDocument, parseRules
 displayGaps, displayGapsText, displayRules, displayRulesMarkdown, MEDIA, html, imagesOf,
 pageImagesOf, word, latex, docx, site, siteFiles, roCrate, ctsUrns, dtsFiles, vref, usfm, stamStore, usfmRef,
 hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, readMsd, viewerPage,
-madePage, namesPage, coverage, llmsTxt, reviewNote, reviewOf, searchPassages, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
+madePage, namesPage, nameTable, coverage, llmsTxt, reviewNote, reviewOf, searchPassages, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
 teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,
 slotStore, versionsPage, lexiconPage, insightsPage, reviewQueuePage, searchablePDF, suggestScript,
 pageSenses, senseOf, readSchemes, refFind, refSpan, referencesTSV, citationTree, notesScript, notesPage, notesFrom,
