@@ -183,6 +183,8 @@
 	// the verse a stand-off note is about: "#Isa.1.16b", "1:16b", "#p175"
 	function unitOf(t) {
 		var m = String(t || '').match(/(\d+)[.:](\d+[a-z]?)\s*$/);
+		// an id made from a verse, with or without a word: s1_18, s1_16b-w8
+		if (!m) m = String(t || '').match(/(?:^|\s)#?s(\d+)_(\d+[a-z]?)(?:-w\d+)?\s*$/);
 		return m ? m[1] + ':' + m[2] : '';
 	}
 

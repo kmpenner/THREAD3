@@ -83,3 +83,9 @@ test('the published page labels each kind and lets readers filter', () => {
 	assert.doesNotMatch(plain, /id="t3Kind"/, 'no filter when nothing is classified');
 	assert.deepEqual(globalThis.T3PUB_PARTS.PARALLEL_KINDS, Object.fromEntries(T3ED.PARALLEL_TYPES.map(t => [t.id, t.label])));
 });
+
+test('notes aimed at a verse or a word by id are grouped under the verse', () => {
+	const u = globalThis.T3PUB_PARTS.unitOf;
+	assert.deepEqual(['#s1_18', '#s1_16b-w8', '#s1_18-w2 #s1_18-w3', '#Isa.1.18', 'Isa 1:18'].map(u), ['1:18', '1:16b', '1:18', '1:18', '1:18']);
+	assert.deepEqual(['#p175', '#line-1_2', '#zone1_2', '#s4', ''].map(u), ['', '', '', '', '']);
+});
