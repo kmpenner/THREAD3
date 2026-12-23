@@ -39,14 +39,15 @@ an edition does not need can be switched off. The manual lists
 The result can be downloaded as TEI XML, a web page, a complete static website,
 Word, LaTeX or PDF (through the browser's print dialog). The web page has
 [interlinear and reverse interlinear views](MANUAL.md#interlinear-and-reverse-interlinear), and its readers
-can [choose the witnesses and base text of its apparatus](MANUAL.md#readers-choose-the-apparatus).
+can [choose the witnesses and base text of its apparatus](MANUAL.md#readers-choose-the-apparatus) and find, cite and
+link a passage under [several reference systems](MANUAL.md#several-reference-systems), such as chapter and verse or page and line.
 
 ## Not yet available
 
 The platform is still being built. These parts of its design are missing or incomplete:
 
 - **Accounts and simultaneous editing.** Editors share a project through a GitHub repository, taking turns and reviewing each other's phases ([how](MANUAL.md#working-together-through-github)). People without write access can [propose work from a fork](MANUAL.md#contributing-without-write-access). A project lists its corpus and phase editors and their assignments, but THREAD3 has no user accounts and does not enforce them; access is controlled on GitHub. Two people cannot type in one text at once. Readers can [suggest corrections](MANUAL.md#suggestions-from-readers) to a published edition, but need a GitHub account to do so.
-- **Corpus tools are basic.** Several editions can be [listed, tracked, published and searched as one corpus](MANUAL.md#several-works-as-one-corpus). Each project still covers one section of one main witness, with comparison witnesses for collation, and there is no support for several parallel reference systems for one text.
+- **Corpus tools are basic.** Several editions can be [listed, tracked, published and searched as one corpus](MANUAL.md#several-works-as-one-corpus). Each project still covers one section of one main witness, with comparison witnesses for collation.
 - **It has no OCR or handwriting recognition engine.** A vision-capable language model can draft a transcription, or output from Transkribus, eScriptorium, Kraken or Tesseract can be imported.
 - **It does not establish a critical text automatically.** Constitute proposes readings with reasons, and the editor decides.
 - **Linguistic work is mainly morphological.** Syntactic relations can be recorded and exchanged, but there is no treebank editor, semantic tagging or search by grammatical construction.

@@ -128,49 +128,30 @@
 	}
 
 	/*
-		A static DTS 1.0 snapshot of the edition: one
-		Resource (id = the CTS base URN) whose navigation fragments are the
-		cited units, with the same per-unit URNs cts-urns.tsv carries. DTS
-		is designed for a live API; statically, the four files below are
-		what a DTS client configured with this folder as its endpoint base
-		can fetch: entry.json links the rest, collection.json is the
-		Collection, navigation.json the Navigation, document.xml the
-		Document endpoint's TEI (opts.documentXml, else the reading itself).
-		Null when the edition cites no units.
-
+		A static DTS 1.0 snapshot of the edition: one Resource (its @id the CTS
+		base URN) with a citation tree for each reference system. DTS is made
+		for a live API. These files are what a static host can give: entry.json
+		links the rest by URI template, collection.json is the Collection,
+		navigation.json the whole default tree, navigation.<system>.json each
+		further one (the template's {.tree}), and document.xml the whole TEI
+		(opts.documentXml, else the reading itself). A request for one passage
+		needs a server. Null when the edition cites no units.
 	*/
 	function dtsFiles(reading, opts) {
-		var base = ctsBase(opts), st = settingsOf(opts || {}), title = st.title || 'Edition';
-		var rows = searchIndex(reading).filter(function(e) { return e.n; });
-		if (!rows.length) return null;
-		var seen = {};
-		var frags = rows.map(function(e) {
-			var p = String(e.n).trim().replace(/[\s:,]+/g, '.').replace(/[^\w.\-]/g, '');
-			var u = base + ':' + p + (seen[p] ? '@' + (++seen[p]) : (seen[p] = 1, ''));
-			return { id: u, reference: e.n };
-		});
-		var ctx = function(kind) { return ['https://dtsapi.org/specifications/1.0/' + kind + '.jsonld', { '@vocab': 'https://dtsapi.org/specifications/1.0/ontology/DTS#' }]; };
-		var navId = base + '/navigation';
-		var dc = { title: title, publisher: 'THREAD3' };
-		if (st.language) dc.language = st.language;
-		var collection = {
-			'@context': ctx('collection'), id: base, type: 'Collection', title: title, totalItems: 1, dublinCore: dc,
-			navigation: { '@type': 'Navigation', id: navId, title: title },
-			member: [{ id: base, type: 'Resource', title: title, navigation: { '@type': 'Navigation', id: navId } }]
-		};
-		var navigation = {
-			'@context': ctx('navigation'), id: navId, type: 'Navigation', title: title,
-			citeStructure: [{ citeStructure: [{ level: 0, name: 'unit', pattern: '.+' }] }],
-			member: frags.map(function(f) { return { '@type': 'Fragment', id: f.id, reference: f.reference, title: String(f.reference) }; })
-		};
-		var entry = { '@context': ctx('collection'), id: base, type: 'EntryPoint', title: title, collections: 'collection.json', navigation: 'navigation.json', documents: 'document.xml' };
+		var base = ctsBase(opts), st = settingsOf(opts || {}), title = st.title || 'Edition', schemes = P.readSchemes(reading);
+		if (!schemes.length) return null;
+		var links = { collection: 'collection.json', navigation: 'navigation{.tree}.json', document: 'document.xml' };
+		var made = schemes.map(function(s, i) { return P.citationTree(s, !i); }), ctx = 'https://dtsapi.org/context/v1.0.json';
+		var resource = Object.assign({ '@id': base, '@type': 'Resource', title: title, totalParents: 1, totalChildren: 0 }, links, { mediaTypes: ['application/tei+xml'], citationTrees: made.map(function(m) { return m.tree; }) });
+		if (st.language) resource.dublinCore = { language: st.language };
 		var j = function(o) { return JSON.stringify(o, null, 2) + '\n'; };
 		return [
-			{ name: 'dts/entry.json', data: j(entry) },
-			{ name: 'dts/collection.json', data: j(collection) },
-			{ name: 'dts/navigation.json', data: j(navigation) },
-			{ name: 'dts/document.xml', data: (opts && opts.documentXml) || reading }
-		];
+			{ name: 'dts/entry.json', data: j(Object.assign({ '@context': ctx, dtsVersion: '1.0', '@id': 'entry.json', '@type': 'EntryPoint' }, links)) },
+			{ name: 'dts/collection.json', data: j({ '@context': ctx, dtsVersion: '1.0', '@id': base + ':collection', '@type': 'Collection', title: title, totalParents: 0, totalChildren: 1, collection: links.collection, member: [resource] }) }
+		].concat(made.map(function(m, i) {
+			var file = 'navigation' + (i ? '.' + schemes[i].id : '') + '.json', nav = { '@context': ctx, dtsVersion: '1.0', '@id': file, '@type': 'Navigation', resource: resource, member: m.members };
+			return { name: 'dts/' + file, data: j(nav) };
+		}), [{ name: 'dts/document.xml', data: (opts && opts.documentXml) || reading }]);
 	}
 	/*
 		Verse per line, keyed by USFM reference (the vref convention of the

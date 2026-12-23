@@ -18,7 +18,7 @@
 			var ed = editions[w.id];
 			if (!ed) return;
 			var dir = 'works/' + w.slug + '/', site = siteFiles(ed.xml, ed.opts), page = site[0].data, unreviewed = /<revisionDesc\b[^>]*status="unreviewed"/.test(ed.xml) || page.indexOf('t3-unreviewed') >= 0;
-			var lang = (/<div class="v col-norm"[^>]*\blang="([^"]*)"/.exec(page) || [])[1] || '', units = searchIndex(page);
+			var lang = (/<div class="v col-norm"[^>]*\blang="([^"]*)"/.exec(page) || [])[1] || '', units = P.withRefs(searchIndex(page), page);
 			if (lang && langs.indexOf(lang) < 0) langs.push(lang);
 			units.forEach(function(u) { idx.push(Object.assign(u, { work: w.title, href: dir + 'index.html', lang: lang })); });
 			made[w.id] = { href: dir + 'index.html', units: units.length, unreviewed: unreviewed };

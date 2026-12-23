@@ -16,7 +16,7 @@ function publishPanel() {
 		+ '<h3>Reading text</h3><p class="hint">The normalized text set line for line as the witness has it: running head with page and shelfmark, line numbers, verse numbers, and the apparatus as lettered notes at the foot of each page.</p>'
 		+ '<div class="actions">' + ['readingPdf', 'readingHtml', 'readingDocx'].map(function(x) { return btn(x, 1); }).join('') + '</div>'
 		+ '<p class="hint">The LaTeX file compiles with XeLaTeX or LuaLaTeX. It uses Gentium Plus if installed (free from SIL), else Noto Serif or TeX Gyre Pagella.</p>'
-		+ '<ul class="checks" id="pubStatus">' + pubStatusHTML() + '</ul>' + designEditorHTML(pub) + styleEditorHTML(pub) + '</div>';
+		+ '<ul class="checks" id="pubStatus">' + pubStatusHTML() + '</ul>' + References.panelHTML(pub) + designEditorHTML(pub) + styleEditorHTML(pub) + '</div>';
 }
 // a short file name: the first words of the title and the build date, not the whole description
 function pubName(pub) {

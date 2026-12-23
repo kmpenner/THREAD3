@@ -134,6 +134,8 @@
 		files = files.concat(api);
 		var cts = ctsUrns(reading, opts);
 		if (cts) files.push({ name: 'cts-urns.tsv', data: cts });
+		var refs = P.referencesTSV(P.readSchemes(reading));
+		if (refs) files.push({ name: 'references.tsv', data: refs });
 		var dts = dtsFiles(reading, Object.assign({}, opts, { documentXml: xml }));
 		if (dts) dts.forEach(function(f) { files.push(f); });
 		var book = editionBook(xml, opts), vr = vref(reading, 'text', book), vt = vr && vref(reading, 'trans', book);
@@ -165,7 +167,7 @@
 			+ (search ? ', search.html a search of the text, translation, marginal notes and lemmas that needs no server' : '')
 			+ (variants ? ', variants.html a browser of the variation units, filtered by witness or reading type' : '') + (versions ? ', versions.html the variation units comparatively and as pure per-version texts, with the slot data in api/versions.json' : '')
 			+ ', api/ a static JSON API (documents, units, entities, factoids) for other frontends and agents, edition.ttl an RDF dump of the work, witnesses, entities and units, evt/ a generated EVT 3 configuration pack for viewing edition.xml in EVT'
-			+ (cts ? ', cts-urns.tsv a CTS URN for each cited unit' : '') + (dts ? ', dts/ a static DTS 1.0 snapshot (entry, collection, navigation and the TEI document) for DTS clients' : '') + (vr ? ', vref.tsv the text verse per line by USFM reference' : '') + (uf ? ', edition.usfm the text in USFM with the apparatus as footnotes (Paratext)' : '') + (stam ? ', edition.stam.json the text with its units, lemmas and names as STAM stand-off annotations' : '')
+			+ (cts ? ', cts-urns.tsv a CTS URN for each cited unit' : '') + (refs ? ', references.tsv each unit under every reference system of the edition' : '') + (dts ? ', dts/ a static DTS 1.0 snapshot (entry, collection, navigation and the TEI document) for DTS clients' : '') + (vr ? ', vref.tsv the text verse per line by USFM reference' : '') + (uf ? ', edition.usfm the text in USFM with the apparatus as footnotes (Paratext)' : '') + (stam ? ', edition.stam.json the text with its units, lemmas and names as STAM stand-off annotations' : '')
 			+ (cff ? ', CITATION.cff how to cite the edition (Citation File Format, read by GitHub, Zenodo and Zotero)' : '')
 			+ (viewer ? ', viewer.html the page image, text and translation side by side (MIT licence, (c) 2026 Ken Penner)' + (opts.openseadragon ? ' (openseadragon.min.js: OpenSeadragon, BSD-3-Clause, (c) OpenSeadragon contributors)' : '') : '')
 			+ (opts.ceteicean ? ', tei.html the TEI rendered by CETEIcean (CETEI.js, BSD-2-Clause, (c) Hugh Cayless and Raffaele Viglianti)' : '')

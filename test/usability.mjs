@@ -22,6 +22,7 @@ import { blocks as blocks_approval_themes } from './usability/approval-themes.mj
 import { blocks as blocks_collation_exports } from './usability/collation-exports.mjs';
 import { blocks as blocks_reading_pages } from './usability/reading-pages.mjs';
 import { blocks as blocks_interlinear } from './usability/interlinear.mjs';
+import { blocks as blocks_references } from './usability/references.mjs';
 import { blocks as blocks_proposals } from './usability/proposals.mjs';
 import { blocks as blocks_apparatus_pick } from './usability/apparatus-pick.mjs';
 import { blocks as blocks_autopilot_scope } from './usability/autopilot-scope.mjs';
@@ -92,6 +93,7 @@ try {
 		{ name: 'folder-github', blocks: blocks_folder_github },
 		{ name: 'apparatus-pick', blocks: blocks_apparatus_pick },
 		{ name: 'interlinear', blocks: blocks_interlinear },
+		{ name: 'references', blocks: blocks_references },
 		{ name: 'proposals', blocks: blocks_proposals },
 		{ name: 'approval-themes', blocks: blocks_approval_themes },
 		{ name: 'collation-exports', blocks: blocks_collation_exports },

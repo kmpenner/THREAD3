@@ -451,7 +451,7 @@
 			if (el) {
 				if (close) return m;
 				if (el === 'pb') page = attr(a, 'n') || page;
-				else if (attr(a, 'n') && (el !== 'milestone' || /^(verse|chapter|line|section)$/.test(attr(a, 'unit') || ''))) ref = attr(a, 'n');
+				else if (attr(a, 'n') && !(el === 'milestone' && attr(a, 'ed')) && (el !== 'milestone' || /^(verse|chapter|line|section)$/.test(attr(a, 'unit') || ''))) ref = attr(a, 'n');
 				return m;
 			}
 			var lemma = attr(wa, 'lemma'), form = strip(inner).normalize('NFC');

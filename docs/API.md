@@ -33,6 +33,7 @@ frontend pins itself to that string.
 | `api/documents.json` | yes | Edition metadata + witnesses + counts |
 | `api/units.json` | yes | One record per text unit |
 | `api/units/<id>.json` | only when ≤ 2000 units | The same unit record, one file per unit |
+| `api/references.json` | yes | The edition's reference systems (below) |
 | `api/entities.json` | yes | The name index passed in as `opts.index`, verbatim |
 | `api/factoids.json` | yes | Per-entity assertions (below) |
 | `api/versions.json` | only when the TEI has variant `<app>`s | Slot store for the versions view (below) |
@@ -64,6 +65,7 @@ Each record is:
 
 ```json
 { "id": "…", "n": "1:16b", "page": "p. 175",
+  "references": { "lines": "175.1–4" },
   "text": "…", "translation": "…", "notes": ["…"],
   "lemmas": [ { "form": "…", "lemma": "…" } ],
   "names":  [ { "type": "persName", "name": "…" } ] }
@@ -71,11 +73,23 @@ Each record is:
 
 `id` is the unit's HTML `id` in the reading edition; `n` its verse label;
 `page` the label of the preceding page row (`""` before the first);
+`references` its reference in each further reference system, by system id;
 `text`/`translation` the normalized and translated text; `notes` the
 marginal notes of both; `lemmas` the distinct surface→lemma pairs in the
 unit (`@lemma`, excluding `_`); `names` the distinct named entities
 (`persName`/`placeName`/`orgName`). The per-unit file name is the unit id
 with `encodeURIComponent` applied and `%` replaced by `_`.
+
+### `api/references.json`
+
+One record per reference system, the edition's own numbering first:
+
+```json
+[ { "id": "lines", "name": "Page and line", "levels": ["page", "line"],
+    "references": [ { "ref": "175.5", "label": "p. 175, line 5", "units": ["vIsa.1.17"] } ] } ]
+```
+
+`units` are unit ids; it is empty for a line of the witness outside the edited text.
 
 ### `api/entities.json`
 
@@ -129,7 +143,7 @@ the `names` passed in). The order is load-bearing in the ZIP:
 The same bundle carries the edition as data, for frontends that want the
 source rather than the API: `edition.xml` (assembled TEI), `edition.ttl`
 (RDF Turtle dump of work, witnesses, entities, units — `T3PUB.turtle`),
-`edition.stam.json`, `edition.usfm`/`translation.usfm`, `cts-urns.tsv`,
+`edition.stam.json`, `edition.usfm`/`translation.usfm`, `cts-urns.tsv`, `references.tsv`, `dts/`,
 `vref.tsv`, `evt/` (EVT 3 viewer pack), `CITATION.cff`, and
 `ro-crate-metadata.json`. See `docs/MANUAL.md` §7 (publishing).
 
@@ -238,7 +252,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (378). Signatures not given there
+Appendix A lists every exported name (383). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -308,6 +322,22 @@ Key entry points by concern:
   `projectGlosses(project)` store and read the block, and `glossTranslation(units, lang)` makes an
   aligned `<div type="translation">` from it. `edition(project)` puts the groups in a `<standOff>`
   before `<text>`.
+- **Reference systems:** `project.refSchemes` is `[{ id, name, levels, table }]`, where each line of
+  `table` is `passage = reference`. `refTable(text)` parses it, `refUnits(xml)` lists the passage
+  numbers of the edited text, `refCheck(scheme, units)` returns `{ matched, unknown, uneven,
+  missing }`, and `refSchemeId(name, taken)` makes an id. `edition(project)` calls
+  `addReferences(xml, project)`, which writes `<milestone unit ed n>` elements (`unit="absent"`
+  where a passage has no reference) and a `<refsDecl xml:id="refs-ID" n="name">`. On the
+  publishing side, `T3PUB.readSchemes(reading)` returns the systems a reading page carries,
+  `[{ id, name, levels, units: [[ref, label, [unit ids]]] }]`; the first is always `text`, the
+  edition's own numbering, and `lines` or `pages` is the witness's. `refFind(units, query)` gives
+  the indexes a typed reference means, `refSpan(refs)` shortens a run (`175.1–4`),
+  `referencesTSV(schemes)` writes the table, and `citationTree(scheme, first)` returns a DTS
+  `{ tree, members }`. A page opens at a passage from `#ref=ID:reference`, as in `#ref=lines:175.5`.
+- **DTS files:** `dtsFiles(reading, opts)` writes a static snapshot in the shapes of DTS 1.0, with
+  one citation tree for each reference system: `navigation.json` for the default tree and
+  `navigation.ID.json` for each other. It answers no queries: a request for one passage, or for
+  part of a tree, needs a DTS server.
 - **Corpus:** a list of works, `{ thread3Corpus: 1, title, description, works: [{ id, slug, title,
   witness, section, language, repo, branch }] }`, kept as `corpus.json`. `cleanCorpus(x)` returns a
   well-formed one or null; `corpusAdd(corpus, project, gh)` adds or updates a work;
@@ -351,7 +381,7 @@ Appendix B lists all 110 exports.
   `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
   `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
 
-Appendix C lists all 75 exports.
+Appendix C lists all 80 exports.
 
 ### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
 
@@ -533,7 +563,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (378)
+## Appendix A. `T3ED` exports in full (383)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -597,6 +627,7 @@ orcidOf, readSuggestion, ghSuggestions, suggestionStages, suggestionEdit, accept
 declineSuggestion, suggestionDone, suggestionResp,
 cleanCorpus, corpusAdd, corpusStatus, ghCorpus, ghCorpusSave, ghWorkStatus,
 interlinearUnits, glossesXML, projectGlosses, setGlosses, moveWord, fillGlosses, glossTranslation,
+refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 
 ## Appendix B. `T3TOOLS` exports in full (113)
@@ -620,7 +651,7 @@ parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareRea
 voteCorrections, wordZoneId,
 independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
 
-## Appendix C. `T3PUB` exports in full (75)
+## Appendix C. `T3PUB` exports in full (80)
 
 From `js/thread3-publish.js` (parts in `js/publish/`).
 
@@ -632,4 +663,5 @@ hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, read
 madePage, namesPage, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
 teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,
 slotStore, versionsPage, lexiconPage, insightsPage, reviewQueuePage, searchablePDF, suggestScript,
+readSchemes, refFind, refSpan, referencesTSV, citationTree,
 indexLocorum, indexVerborum, indexesPage, corpusFiles

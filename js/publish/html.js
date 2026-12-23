@@ -468,7 +468,7 @@
 			+ 'var s=c.querySelector(".ptype"),k=s?s.getAttribute("data-kind"):"-";c.hidden=!!kd.value&&k!==kd.value;if(!c.hidden){n++;if(h)h.hidden=false;}});document.getElementById("t3KindN").textContent=kd.value?n+" shown":"";};'
 			+ 'if(typeof IntersectionObserver!=="undefined"){var units=[].slice.call(document.querySelectorAll(".facing .v.col-norm[id]")),seen=new Set(),tm=0;'
 			+ 'if(units.length){var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting)seen.add(x.target);else seen.delete(x.target);});'
-			+ 'clearTimeout(tm);tm=setTimeout(function(){var top=units.find(function(u){return seen.has(u);});if(top&&top.id&&location.hash!=="#"+top.id){try{history.replaceState(null,"","#"+encodeURIComponent(top.id));}catch(e){}}},250);},{rootMargin:"0px 0px -75% 0px"});'
+			+ 'clearTimeout(tm);tm=setTimeout(function(){var top=units.find(function(u){return seen.has(u);});if(top&&top.id&&location.hash!=="#"+top.id&&!/^#ref=/.test(location.hash)){try{history.replaceState(null,"","#"+encodeURIComponent(top.id));}catch(e){}}},250);},{rootMargin:"0px 0px -75% 0px"});'
 			+ 'units.forEach(function(u){io.observe(u);});}}'
 			+ '})();';
 
@@ -491,7 +491,7 @@
 			+ cite.block
 			+ '<footer>' + (st.license ? esc(st.license) + '. ' : '') + 'Generated from the TEI edition by THREAD3' + (opts.date ? ' on ' + esc(opts.date) : '') + '. Readings in square brackets are supplied; […] marks a gap.</footer>\n'
 			+ (hasWords ? '<script>' + SCRIPT + '</script>\n' : '')
-			+ '<script>' + viewerJS + '</script>\n' + (print ? '' : (appHTML ? P.apparatusScript(root, div('apparatus')) : '') + P.suggestScript(opts.suggestTo || (opts.project && opts.project.suggestTo), title)) + cite.script
+			+ '<script>' + viewerJS + '</script>\n' + (print ? '' : P.refsScript(P.refSchemes(root, text1C.map(function(v) { return { n: v.n, ids: [v.id].concat(v.ids || []), row: v.n ? 'v' + v.n : v.id }; }), normDiv, diplDivRaw), title) + (appHTML ? P.apparatusScript(root, div('apparatus')) : '') + P.suggestScript(opts.suggestTo || (opts.project && opts.project.suggestTo), title)) + cite.script
 			+ '</body></html>\n';
 	}
 

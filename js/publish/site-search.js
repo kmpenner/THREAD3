@@ -129,18 +129,28 @@
 
 
 	function searchPage(page, opts) {
-		var idx = searchIndex(page);
+		var idx = withRefs(searchIndex(page), page);
 		if (!idx.length) return null;
 		var st = settingsOf(opts), title = st.title || unesc((/<title>([\s\S]*?)<\/title>/.exec(page) || [])[1] || 'Edition');
 		var lang = (/<div class="v col-norm"[^>]*\blang="([^"]*)"/.exec(page) || [])[1] || '';
-		return searchHTML(idx, { title: title, lang: lang, greek: /^(grc|el)\b/i.test(lang), home: 'Reading edition' });
+		return searchHTML(idx, { title: title, lang: lang, greek: /^(grc|el)\b/i.test(lang), home: 'Reading edition', schemes: P.readSchemes(page) });
+	}
+	// each passage's place in the edition's other reference systems, to show with a result
+	function withRefs(idx, page) {
+		var schemes = P.readSchemes(page);
+		idx.forEach(function(e) {
+			var r = P.refsOfRow(schemes, e.id);
+			if (Object.keys(r).length) e.refs = schemes.filter(function(s) { return r[s.id]; }).map(function(s) { return s.name + ' ' + r[s.id].replace(/_/g, ' '); }).join(' · ');
+		});
+		return idx;
 	}
 
 	// the page for an index; in a corpus each entry also has the work it is from, its page and its language
 	function searchHTML(idx, o) {
 		var title = o.title, lang = o.lang, greek = o.greek, data = JSON.stringify(idx).replace(/</g, '\\u003c');
 		var works = idx.map(function(e) { return e.work; }).filter(function(w, i, a) { return w && a.indexOf(w) === i; });
-		var run = '(function() {\n' + fold.toString() + '\n' + (greek ? translit.toString() + '\n' : 'function translit(t) { return ""; }\n')
+		var schemes = o.schemes || [];
+		var run = '(function() {\n' + (schemes.length ? P.refFind.toString() + '\n' : '') + 'var systems = ' + JSON.stringify(schemes).replace(/</g, '\\u003c') + ', place = document.getElementById("place");\n' + fold.toString() + '\n' + (greek ? translit.toString() + '\n' : 'function translit(t) { return ""; }\n')
 			+ 'var idx = JSON.parse(document.getElementById("idx").textContent), q = document.getElementById("q"), hits = document.getElementById("hits"), count = document.getElementById("count");\n'
 			+ 'idx.forEach(function(e) { e.lemOf = {}; e.lem.forEach(function(p) { e.lemOf[fold(p[0])] = (e.lemOf[fold(p[0])] || "") + " " + fold(p[1]); }); e.key = fold(e.text + " " + e.trans + " " + e.notes.join(" ") + " " + e.lem.map(function(p) { return p[1]; }).join(" ")); e.words = e.key.split(/[\\s.,;:·;!?\\u0387\\u05c3]+/).filter(Boolean); });\n'
 			+ 'var mode = document.getElementById("mode"), combine = document.getElementById("combine"), MORPH = ["Tense", "Voice", "Mood", "Case", "Number", "Gender", "Person"];\n'
@@ -152,7 +162,8 @@
 			+ 'idx.forEach(function(e) { (e.pos || []).forEach(function(p) { ((groups["Part of speech"] ||= {})[p] ||= []).push(e); }); (e.names || []).forEach(function(n) { var g = (groups[FN[n[0]]] ||= {}); if ((g[n[1]] ||= []).indexOf(e) < 0) g[n[1]].push(e); }); (e.wf || []).forEach(function(w) { MORPH.forEach(function(k) { if (w[k]) { var g = (groups[k] ||= {}); if ((g[w[k]] ||= []).indexOf(e) < 0) g[w[k]].push(e); } }); }); });\n'
 			+ 'facets.innerHTML = Object.keys(groups).map(function(g) { return "<fieldset><legend>" + esc(g) + "</legend>" + Object.keys(groups[g]).sort(function(a, b) { return groups[g][b].length - groups[g][a].length || a.localeCompare(b); }).map(function(v) { return "<label><input type=\\"checkbox\\" data-g=\\"" + esc(g) + "\\" value=\\"" + esc(v) + "\\"> " + esc(v) + " <span class=\\"n\\">" + groups[g][v].length + "</span></label>"; }).join(" ") + "</fieldset>"; }).join("");\n'
 			+ 'facets.hidden = !Object.keys(groups).length; facets.addEventListener("change", run);\n'
-			+ 'function run() {\n'
+			+ 'function toPlace() { if (!systems.length || !place) return; var t = q.value.trim(), li = !/\\d/.test(t) ? [] : systems.map(function(s) { var i = refFind(s.units, t); if (!i.length) return ""; var a = s.units[i[0]], b = s.units[i[i.length - 1]]; return "<a href=\\"index.html#ref=" + s.id + ":" + encodeURIComponent(a[0] + (a === b ? "" : "-" + b[0])) + "\\">" + esc(a[1] + (a === b ? "" : " – " + b[1])) + "</a> (" + esc(s.name) + ")"; }).filter(Boolean); place.innerHTML = li.length ? "Go to " + li.join(" or ") : ""; }\n'
+			+ 'function run() {\n  toPlace();\n'
 			+ '  var terms = q.value.split(/\\s+/).filter(Boolean).map(function(t) { var wild = t.indexOf("*") >= 0; var clean = function(x) { return wild ? x.split("*").map(fold).join("*") : fold(x); }; var a = [clean(t)], g = wild ? t.split("*").map(function(p) { return fold(translit(p)); }).join("*") : fold(translit(t)); if (g && g.replace(/\\*/g, "") && a.indexOf(g) < 0) a.push(g); return a.filter(function(x) { return x && x.replace(/\\*/g, ""); }); }).filter(function(a) { return a.length; }), checked = [].slice.call(facets.querySelectorAll("input:checked")), on = checked.filter(function(c) { return MORPH.indexOf(c.getAttribute("data-g")) < 0; }), mo = {};\n'
 			+ '  checked.forEach(function(c) { var g = c.getAttribute("data-g"); if (MORPH.indexOf(g) >= 0) (mo[g] ||= []).push(c.value); });\n'
 			+ '  var mk = Object.keys(mo), morphOk = function(e) { return !mk.length || (e.wf || []).some(function(w) { return mk.every(function(k) { return mo[k].indexOf(w[k]) >= 0; }); }); };\n'
@@ -161,7 +172,7 @@
 			+ '  var any = combine && combine.value === "any";\n'
 			+ '  var work = document.getElementById("work"); var found = idx.filter(function(e) { return (!work || !work.value || e.work === work.value) && (!terms.length || (any ? terms.some(function(a) { return inUnit(e, a); }) : terms.every(function(a) { return inUnit(e, a); }))) && morphOk(e) && on.every(function(c) { return ((groups[c.getAttribute("data-g")] || {})[c.value] || []).indexOf(e) >= 0; }); });\n'
 			+ '  count.textContent = found.length + (found.length === 1 ? " passage" : " passages") + (found.length > 300 ? " (the first 300 shown)" : "");\n'
-			+ '  hits.innerHTML = found.slice(0, 300).map(function(e) { return "<li><a href=\\"" + esc(e.href || "index.html") + "#" + esc(e.id).replace(/ /g, "%20") + "\\">" + (e.work ? esc(e.work) + ", " : "") + esc(e.n || e.id) + "</a>" + (e.pb ? " <span class=\\"pb\\">" + esc(e.pb) + "</span>" : "") + "<div class=\\"t\\"' + (lang ? ' lang=\\"' + esc(lang) + '\\"' : '') + '" + (e.lang ? " lang=\\"" + esc(e.lang) + "\\"" : "") + ">" + mark(e.text, terms, e) + "</div>" + (e.trans ? "<div class=\\"tr\\">" + mark(e.trans, terms, e) + "</div>" : "") + e.notes.filter(function(x) { var f = fold(x); return terms.some(function(a) { return a.some(function(t) { return f.indexOf(t) >= 0; }); }); }).map(function(x) { return "<div class=\\"nt\\">" + mark(x, terms, e) + "</div>"; }).join("") + "</li>"; }).join("");\n'
+			+ '  hits.innerHTML = found.slice(0, 300).map(function(e) { return "<li><a href=\\"" + esc(e.href || "index.html") + "#" + esc(e.id).replace(/ /g, "%20") + "\\">" + (e.work ? esc(e.work) + ", " : "") + esc(e.n || e.id) + "</a>" + (e.refs || e.pb ? " <span class=\\"pb\\">" + esc(e.refs || e.pb) + "</span>" : "") + "<div class=\\"t\\"' + (lang ? ' lang=\\"' + esc(lang) + '\\"' : '') + '" + (e.lang ? " lang=\\"" + esc(e.lang) + "\\"" : "") + ">" + mark(e.text, terms, e) + "</div>" + (e.trans ? "<div class=\\"tr\\">" + mark(e.trans, terms, e) + "</div>" : "") + e.notes.filter(function(x) { var f = fold(x); return terms.some(function(a) { return a.some(function(t) { return f.indexOf(t) >= 0; }); }); }).map(function(x) { return "<div class=\\"nt\\">" + mark(x, terms, e) + "</div>"; }).join("") + "</li>"; }).join("");\n'
 			+ '}\n'
 			+ 'q.addEventListener("input", run); if (mode) mode.addEventListener("change", run); if (combine) combine.addEventListener("change", run); if (document.getElementById("work")) document.getElementById("work").addEventListener("change", run);\n'
 			+ 'var m = /[?&]q=([^&]*)/.exec(location.search); if (m) { q.value = decodeURIComponent(m[1].replace(/\\+/g, " ")); run(); }\n'
@@ -169,9 +180,9 @@
 		return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Search · ' + esc(title) + '</title>'
 			+ '<style>body{font:16px/1.5 Georgia,serif;max-width:46rem;margin:2rem auto;padding:0 1rem}input{font:inherit;width:100%;max-width:30rem;padding:.3rem .5rem}select{font:inherit;padding:.3rem}ol{padding-left:1.4rem}li{margin:.7rem 0}.pb{font:13px sans-serif;color:#666}.t{font-size:1.1em}.tr{color:#444}.nt{font-size:.9em;color:#555;border-left:2px solid #ddd;padding-left:.5rem;margin-top:.2rem}mark{background:#fde68a}fieldset{font:14px sans-serif;border:1px solid #ddd;margin:.6rem 0}fieldset label{display:inline-block;margin-right:.8rem}.n{color:#888}nav{font:14px sans-serif}</style></head><body>\n'
 			+ '<nav><a href="index.html">' + esc(o.home) + '</a> · Search</nav>\n<h1>Search</h1>\n'
-			+ '<p>Search the text, its translation, the marginal notes and the dictionary forms (lemmas) of the words. Accents, breathings, vowel points and letter forms are ignored; use <code>*</code> as a wildcard (e.g. <code>log*</code>).' + (greek ? ' Greek can be typed in Latin letters (logos, theos, psychē; beta code w and q work too).' : '') + ' Ticking several morphology boxes finds a passage with one word that has them all.</p>\n'
+			+ '<p>Search the text, its translation, the marginal notes and the dictionary forms (lemmas) of the words. ' + (schemes.length ? 'A reference (such as ' + schemes.map(function(s) { return '<code>' + esc((s.units.filter(function(u) { return u[2].length; })[0] || s.units[0])[0]) + '</code>'; }).join(' or ') + ') takes you to its passage. ' : '') + 'Accents, breathings, vowel points and letter forms are ignored; use <code>*</code> as a wildcard (e.g. <code>log*</code>).' + (greek ? ' Greek can be typed in Latin letters (logos, theos, psychē; beta code w and q work too).' : '') + ' Ticking several morphology boxes finds a passage with one word that has them all.</p>\n'
 			+ '<form role="search" onsubmit="return false"><label for="q">Search ' + esc(title) + '</label><br><input id="q" type="search" autocomplete="off" spellcheck="false" autofocus> <select id="mode" aria-label="Match"><option value="contains">contains</option><option value="starts">starts with</option><option value="ends">ends with</option><option value="exact">whole word</option></select> <select id="combine" aria-label="Combine"><option value="all">all words</option><option value="any">any word</option></select>' + (works.length ? ' <select id="work" aria-label="Work"><option value="">all works</option>' + works.map(function(w) { return '<option>' + esc(w) + '</option>'; }).join('') + '</select>' : '') + '</form>\n'
-			+ '<div id="facets" hidden></div>\n<p id="count" aria-live="polite"></p>\n<ol id="hits"></ol>\n'
+			+ '<div id="facets" hidden></div>\n<p id="place" aria-live="polite"></p>\n<p id="count" aria-live="polite"></p>\n<ol id="hits"></ol>\n'
 			+ '<script type="application/json" id="idx">' + data + '</script>\n<script>' + run + '</script>\n</body></html>\n';
 	}
 
@@ -179,7 +190,7 @@
 	P.translit = translit;
 	P.searchIndex = searchIndex;
 	P.searchPage = searchPage;
-	P.searchHTML = searchHTML;
+	P.searchHTML = searchHTML; P.withRefs = withRefs;
 	P.searchFold = fold;
 	P.unesc = unesc; P.plain = plain;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3PUB_PARTS = globalThis.T3PUB_PARTS || {}) : (window.T3PUB_PARTS = window.T3PUB_PARTS || {}));

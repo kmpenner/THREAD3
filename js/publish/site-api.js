@@ -59,8 +59,9 @@
 		var st = settingsOf(opts), idx = [];
 		try { idx = searchIndex(reading || ''); } catch (e) { idx = []; }
 		var wits = witnessesOf(xml), index = opts.index || [];
+		var schemes = P.readSchemes(reading);
 		var unitObjs = idx.map(function(u) {
-			return { id: u.id, n: u.n, page: u.pb, text: u.text, translation: u.trans, notes: u.notes,
+			return { id: u.id, n: u.n, page: u.pb, references: P.refsOfRow(schemes, u.id), text: u.text, translation: u.trans, notes: u.notes,
 				lemmas: u.lem.map(function(p) { return { form: p[0], lemma: p[1] }; }), names: u.names.map(function(p) { return { type: p[0], name: p[1] }; }) };
 		});
 		var files = [
@@ -68,6 +69,7 @@
 				generatedBy: 'THREAD3', criticalWitness: wits.length ? wits[0].id : null, witnesses: wits,
 				counts: { units: idx.length, witnesses: wits.length, entities: index.length, perUnitFiles: idx.length <= 2000 } }, null, 2) + '\n' },
 			{ name: 'api/units.json', data: JSON.stringify(unitObjs, null, 2) + '\n' },
+			{ name: 'api/references.json', data: JSON.stringify(schemes.map(function(s) { return { id: s.id, name: s.name, levels: s.levels, references: s.units.map(function(r) { return { ref: r[0], label: r[1], units: r[2] }; }) }; }), null, 2) + '\n' },
 			{ name: 'api/entities.json', data: JSON.stringify(index, null, 2) + '\n' },
 			{ name: 'api/factoids.json', data: factoidStore(xml, opts, idx) }
 		];

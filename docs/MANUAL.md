@@ -261,7 +261,7 @@ Collation draws only on your project's materials (never a hidden corpus). In Col
 ### Edition exports
 From **Assemble** or **Publish** (Assemble has the `edition.xml` button and, under **More formats**, EPUB):
 - **`edition.xml`** — validated TEI P5 XML (and **`odd.xml`** from the approved Schema phase).
-- **Website (`.zip`)** — self-contained static site (`index.html`, `tei.html` CETEIcean view, `edition.xml`, `odd.xml`, `README`), ready for GitHub Pages or any web host. It also carries `versions.html` (variation units comparatively and as pure per-version texts), a static JSON API under `api/` (`documents`, `units`, `entities`, `factoids`, `versions`, `manifest`; specified in [`API.md`](API.md) §1), `edition.ttl` (an RDF dump), and `evt/` (a generated EVT 3 configuration pack).
+- **Website (`.zip`)** — self-contained static site (`index.html`, `tei.html` CETEIcean view, `edition.xml`, `odd.xml`, `README`), ready for GitHub Pages or any web host. It also carries `versions.html` (variation units comparatively and as pure per-version texts), a static JSON API under `api/` (`documents`, `units`, `entities`, `factoids`, `references`, `versions`, `manifest`; specified in [`API.md`](API.md) §1), `edition.ttl` (an RDF dump), and `evt/` (a generated EVT 3 configuration pack).
 - **Web page (`edition.html`)** — single-file reading edition with CSS-only view switching (*Normalized*, *Diplomatic*, *Diplomatic + Normalized + Translation*), interlinear alignment, word popups, apparatus, and commentary. Its toolbar's **Presentation** select (*Form* / *Structure* / *Content*) hides apparatus rows, marginal notes and page furniture as you go further from the encoded form.
 - **PDF** — opens the reading edition in print view for *Save as PDF*.
 - **Word (`.docx` / `.doc`)** and **LaTeX (`.tex`, XeLaTeX)** — formatted for publication or typesetting.
@@ -385,6 +385,32 @@ When a published edition cites two or more witnesses, its web page has **Choose 
 A line above the apparatus says what was chosen, and it prints with the page, so use **Print / PDF** on the page to get the chosen apparatus on paper or as PDF. The choice is remembered in that reader's browser. **Back to the editor’s apparatus** undoes it. The **PDF**, Word and LaTeX files you make in THREAD3 always have your full apparatus.
 
 To offer groups of your own, nest a `<listWit>` with a `<head>` inside the apparatus's `<listWit>`, for example `<listWit><head>f13</head><witness xml:id="m13">…</witness>…</listWit>`.
+
+### Several reference systems
+
+A passage can have more than one reference: chapter and verse, the page and line of the manuscript, the sections of an older edition. A published edition can offer several at once. Two need no work from you:
+
+- **The edition's own numbering**, the numbers of its verses, lines or sections.
+- **The page and line of the witness** (folio and column too, where the transcription marks them), read from the transcription. It appears when the text has page or line breaks and the numbered passages occur in the transcription. A line number missing from the transcription is counted from the one before it.
+
+**To add another system**
+
+1. In **Publish**, open **Reference systems** and choose **Add a reference system**.
+2. Give its name, such as *Whiston*, and its levels with the largest first, such as *chapter, section*.
+3. Fill in the table, one passage to a line: this edition's number, then the other reference, as in `Isa.1.17 = 1.4`. **List the passages** writes the first half of each line for you. A table copied from two spreadsheet columns also works.
+
+THREAD3 says which lines name no passage of the edition and which passages still have no reference. The change is saved as you make it and reopens no phase. A new division can begin only where one of the edition's passages begins. For one that begins inside a passage, put milestones in the edited text yourself, such as `<milestone unit="section" ed="whiston" n="4"/>`; the published edition reads them in the same way.
+
+**What readers can do**
+
+- **Go to a passage.** Above the text, choose a **Reference system** and type a reference: `p. 175, line 5`, `175.5`, `Isa 1:17`, or a run such as `175.5-8`. The passage is marked, with its reference under every system.
+- **Renumber the text.** The numbers beside the text follow the system chosen. Click one to see that passage's other references.
+- **Link and cite.** Each reference shown is a link that opens the page at that passage. **Copy citation** copies the title, all the references and the link.
+- **Search.** A reference typed on the search page of the website leads to its passage, and results show their references.
+
+A passage is marked as a whole: a manuscript line that ends one verse and begins the next marks both. Print, PDF, Word and LaTeX files use the edition's own numbering only.
+
+In `edition.xml` your systems are `<milestone>` elements whose `ed` names the system, each declared in a `<refsDecl>`, so they need a schema that allows `<milestone>`. The website also carries `references.tsv`, a table of every passage under every system, and a citation tree for each system in its DTS files (`dts/`).
 
 ### Several works as one corpus
 

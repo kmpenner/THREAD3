@@ -41,16 +41,16 @@ describe('Phase 8: DTS snapshot and client', function() {
 	it('dtsFiles emits a static DTS 1.0 snapshot keyed to the CTS base URN', function() {
 		const reading = T3PUB.html(pub.xml, OPTS);
 		const files = T3PUB.dtsFiles(reading, { ...OPTS, documentXml: pub.xml });
-		assert.deepEqual(files.map(f => f.name), ['dts/entry.json', 'dts/collection.json', 'dts/navigation.json', 'dts/document.xml']);
-		const coll = JSON.parse(files[1].data);
-		assert.equal(coll.type, 'Collection');
-		assert.equal(coll.id, 'urn:cts:thread3:isaiah.grc');
-		assert.equal(coll.member[0].type, 'Resource');
+		assert.deepEqual(files.map(f => f.name), ['dts/entry.json', 'dts/collection.json', 'dts/navigation.json', 'dts/navigation.lines.json', 'dts/document.xml']);
+		const entry = JSON.parse(files[0].data), coll = JSON.parse(files[1].data);
+		assert.deepEqual([entry['@type'], entry.dtsVersion, entry.navigation], ['EntryPoint', '1.0', 'navigation{.tree}.json']);
+		assert.equal(coll['@type'], 'Collection');
+		assert.deepEqual([coll.member[0]['@type'], coll.member[0]['@id']], ['Resource', 'urn:cts:thread3:isaiah.grc']);
 		const nav = JSON.parse(files[2].data);
-		assert.equal(nav.type, 'Navigation');
+		assert.equal(nav['@type'], 'Navigation');
 		assert.ok(nav.member.length > 5);
-		assert.deepEqual(nav.member[0], { '@type': 'Fragment', id: 'urn:cts:thread3:isaiah.grc:Isa.1.16b', reference: 'Isa.1.16b', title: 'Isa.1.16b' });
-		assert.equal(files[3].data, pub.xml, 'document.xml is the edition TEI');
+		assert.deepEqual(nav.member[2], { '@type': 'CitableUnit', identifier: 'Isa.1.16b', level: 3, parent: 'Isa.1', citeType: 'verse' });
+		assert.equal(files.at(-1).data, pub.xml, 'document.xml is the edition TEI');
 		// no cited units, no snapshot
 		assert.equal(T3PUB.dtsFiles('<p>nothing</p>', OPTS), null);
 	});
