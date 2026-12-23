@@ -38,6 +38,48 @@
 		} };
 	}
 
+	// the parts of an edition: what each is called, the phases that make it, and how to see in the TEI that it is there
+	var PARTS = {
+		text: ['text', ['transcribe', 'reread', 'normalize'], function(b) { return divs(b, 'edition').length || /<(?:ab|p|l)\b/.test(b); }],
+		transcription: ['transcription', ['transcribe', 'reread'], function(b) { return divs(b, 'edition').some(function(d) { return /^<div\b[^>]*\ssubtype="diplomatic"/.test(d); }); }],
+		translation: ['translation', ['translate'], function(b) { return divs(b, 'translation').some(plain); }],
+		lemmas: ['lemmas and grammar', ['annotate'], function(b) { return /<w\b[^>]*\s(?:lemma|msd)="[^"]/.test(b); }],
+		names: ['names', ['entities'], function(b) { return /<(?:persName|placeName|orgName)\b/.test(b); }],
+		variants: ['variant readings', ['collate', 'constitute', 'apparatus'], function(b) { return /<app\b/.test(b); }],
+		parallels: ['parallels', ['parallels'], function(b) { return divs(b, 'parallels').some(plain); }],
+		commentary: ['commentary', ['commentary'], function(b) { return divs(b, 'commentary').some(plain); }]
+	};
+	function overall(statuses, whole) {
+		var un = statuses.filter(function(s) { return s === 'unreviewed'; }).length;
+		return un && un === statuses.length ? 'unreviewed' : un || whole ? 'partly reviewed' : statuses.indexOf('approved') >= 0 ? 'approved' : 'unknown';
+	}
+	function listed(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+
+	/*
+		The review record every output shares: { status, parts: { text: 'unreviewed', … } },
+		with head and say, the words for a reader, when some of it is unchecked.
+	*/
+	function reviewOf(xml) {
+		xml = String(xml || '');
+		var who = statusOf(xml), body = xml.slice(Math.max(0, xml.indexOf('<text'))), parts = {}, keys = Object.keys(PARTS).filter(function(k) { return PARTS[k][2](body); });
+		keys.forEach(function(k) { parts[k] = who.of(PARTS[k][1]); });
+		var named = function(s) { return keys.filter(function(k) { return parts[k] === s; }).map(function(k) { return PARTS[k][0]; }); }, un = named('unreviewed'), ok = named('approved');
+		var out = { status: keys.length ? overall(keys.map(function(k) { return parts[k]; }), who.whole) : who.whole ? 'unreviewed' : 'unknown', parts: parts };
+		if (out.status === 'unreviewed') { out.head = 'Unreviewed machine edition:'; out.say = un.length > 1 ? 'no editor has checked any of its parts (' + listed(un) + ').' : 'no editor has checked this text.'; }
+		else if (un.length) { out.head = 'Partly reviewed edition:'; out.say = 'no editor has checked the machine draft of these parts: ' + listed(un) + '.' + (ok.length ? ' An editor approved these: ' + listed(ok) + '.' : ''); }
+		else if (out.status === 'partly reviewed') { out.head = 'Partly reviewed edition:'; out.say = 'an editor approved each part, but not every step of making the edition.'; }
+		return out;
+	}
+	// the record as data, without the words
+	function reviewData(xml) { var r = reviewOf(xml); return { status: r.status, parts: r.parts }; }
+	// one plain sentence for a file with no page around it, or ''
+	function reviewNote(xml) { var r = reviewOf(xml); return r.head ? r.head + ' ' + r.say : ''; }
+	// data-unchecked lets what is made from the page (the search) know what is unchecked
+	function reviewBanner(xml) {
+		var r = reviewOf(xml);
+		return r.head ? '<div class="t3-unreviewed" role="note" data-unchecked="' + Object.keys(r.parts).filter(function(k) { return r.parts[k] === 'unreviewed'; }).join(' ') + '" style="background:#fef3c7;color:#713f12;border:1px solid #f59e0b;padding:.5rem .8rem;margin:0 0 1rem;font:14px/1.4 sans-serif"><b>' + P.esc(r.head) + '</b> ' + P.esc(r.say) + '</div>\n' : '';
+	}
+
 	// the names to cite: the settings, else the TEI's own editors and authors
 	function editorsOf(xml, st) {
 		var own = String(st.editor || '').split(/\s*;\s*|\s+(?:and|&)\s+/).map(function(s) { return s.trim(); }).filter(Boolean);
@@ -61,15 +103,15 @@
 		var title = st.title || plain((/<titleStmt>[\s\S]*?<title\b[^>]*>([\s\S]*?)<\/title>/.exec(xml) || [])[1] || '') || 'Edition';
 		var lang = (/<div class="v col-norm"[^>]*\blang="([^"]*)"/.exec(reading) || [])[1] || '', tl = attr((divs(body, 'translation')[0] || '').slice(0, 300).split('>')[0], 'xml:lang');
 		var apps = count(/<app\b/g, xml), parts = [], gaps = [];
-		function part(name, there, phases, say) { if (there) parts.push({ part: name, holds: say, status: who.of(phases) }); }
-		part('text', units.length, ['transcribe', 'reread', 'normalize'], many(units.length, 'passage') + (lang ? ' in ' + lang : ''));
-		part('transcription', eds.some(function(d) { return /^<div\b[^>]*\ssubtype="diplomatic"/.test(d); }), ['transcribe', 'reread'], 'the witness as written, line by line');
-		part('translation', trans.length, ['translate'], many(trans.length, 'passage') + (tl ? ' in ' + tl : ''));
-		part('lemmas and grammar', units.some(function(u) { return u.lem.length || u.wf.length; }), ['annotate'], 'dictionary forms and word analysis');
-		part('names', units.some(function(u) { return u.names.length; }), ['entities'], 'persons, places and groups tagged in the text');
-		part('variant readings', apps, ['collate', 'constitute', 'apparatus'], many(apps, 'apparatus entry', 'apparatus entries') + (wit.length ? ' from ' + many(wit.length, 'witness', 'witnesses') : ''));
-		part('parallels', /<(?:note|ref|quote|cit|link|p|item|ab)\b/.test(divs(body, 'parallels').join('')), ['parallels'], 'quotations and parallel passages');
-		part('commentary', divs(body, 'commentary').some(function(d) { return plain(d); }), ['commentary'], 'notes on the text');
+		function part(key, there, say) { if (there) parts.push({ part: PARTS[key][0], holds: say, status: who.of(PARTS[key][1]) }); }
+		part('text', units.length, many(units.length, 'passage') + (lang ? ' in ' + lang : ''));
+		part('transcription', PARTS.transcription[2](body), 'the witness as written, line by line');
+		part('translation', trans.length, many(trans.length, 'passage') + (tl ? ' in ' + tl : ''));
+		part('lemmas', units.some(function(u) { return u.lem.length || u.wf.length; }), 'dictionary forms and word analysis');
+		part('names', units.some(function(u) { return u.names.length; }), 'persons, places and groups tagged in the text');
+		part('variants', apps, many(apps, 'apparatus entry', 'apparatus entries') + (wit.length ? ' from ' + many(wit.length, 'witness', 'witnesses') : ''));
+		part('parallels', PARTS.parallels[2](body), 'quotations and parallel passages');
+		part('commentary', PARTS.commentary[2](body), 'notes on the text');
 
 		var item = (opts.project && opts.project.item) || {};
 		if (item.section) gaps.push('It covers only this section of its witness or work: ' + squash(item.section) + '.');
@@ -81,8 +123,7 @@
 		if (lost) gaps.push('Text is lost or left out in ' + many(lost, 'place') + ' (<gap> in the TEI).');
 		if (sup) gaps.push(many(sup, 'stretch', 'stretches') + ' of the text ' + (sup === 1 ? 'is' : 'are') + ' supplied by the editor, not read in the witness (<supplied>).');
 		if (unc) gaps.push(many(unc, 'reading is', 'readings are') + ' marked uncertain (<unclear>).');
-		var unread = parts.filter(function(p) { return p.status === 'unreviewed'; }), known = parts.filter(function(p) { return p.status !== 'unknown'; });
-		var state = unread.length && unread.length === parts.length ? 'unreviewed' : unread.length || who.whole ? 'partly reviewed' : known.length ? 'approved' : 'unknown';
+		var state = parts.length ? overall(parts.map(function(p) { return p.status; }), who.whole) : who.whole ? 'unreviewed' : 'unknown';
 		if (state === 'approved' && who.review !== 'approved') gaps.push('No reading of the finished edition as a whole is recorded, though each part was approved.');
 		var by = editorsOf(xml, st), date = squash(st.date) || '';
 		return {
@@ -130,7 +171,7 @@
 		var ready = corpus.works.filter(function(w) { return made[w.id]; }), rest = corpus.works.filter(function(w) { return !made[w.id]; });
 		return '# ' + md(corpus.title) + '\n\n> ' + (ready.length === 1 ? 'One digital scholarly edition' : ready.length + ' digital scholarly editions') + ' published together.\n\n'
 			+ 'This file is for AI assistants working for a reader. Each work has an `llms.txt` of its own, which says what it holds, what it lacks, what no editor has checked, and how to cite it. Read that before you use the work.\n'
-			+ (ready.length ? '\n## Works\n\n' + ready.map(function(w) { var m = made[w.id]; return '- [' + md(w.title) + '](' + m.href.replace(/index\.html$/, 'llms.txt') + '): ' + many(m.units, 'passage') + (m.unreviewed ? '. Machine edition, not reviewed by an editor' : '') + '.'; }).join('\n') + '\n' : '')
+			+ (ready.length ? '\n## Works\n\n' + ready.map(function(w) { var m = made[w.id]; return '- [' + md(w.title) + '](' + m.href.replace(/index\.html$/, 'llms.txt') + '): ' + many(m.units, 'passage') + (m.review ? '. ' + md(m.review) : '.'); }).join('\n') + '\n' : '')
 			+ (rest.length ? '\n## In preparation\n\nNo text of these is published here.\n\n' + rest.map(function(w) { return '- ' + md(w.title); }).join('\n') + '\n' : '')
 			+ '\n## Files\n\n- [corpus.json](corpus.json): the list of works as data.\n' + (ready.some(function(w) { return made[w.id].units; }) ? '- [search.html](search.html): a search of every work, for readers.\n' : '');
 	}
@@ -176,5 +217,6 @@
 		return out;
 	}
 
+	P.reviewOf = reviewOf; P.reviewData = reviewData; P.reviewNote = reviewNote; P.reviewBanner = reviewBanner;
 	P.coverage = coverage; P.llmsTxt = llmsTxt; P.searchPassages = searchPassages; P.corpusLlms = corpusLlms;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3PUB_PARTS = globalThis.T3PUB_PARTS || {}) : (window.T3PUB_PARTS = window.T3PUB_PARTS || {}));

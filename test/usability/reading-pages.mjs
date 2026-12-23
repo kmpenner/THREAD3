@@ -123,7 +123,7 @@ await hx.close();
 	await cp.goto('http://search.test/search.html' + one.url);
 	const two = await cp.evaluate(() => ({ hits: document.getElementById('hits').innerHTML, mode: document.getElementById('mode').value, box: document.querySelector('#facets input[data-g="Mood"][value="imperative"]').checked }));
 	check('search page: a link brings back the words, the way of matching and the boxes ticked', parseInt(one.count) > 0 && two.hits === one.hits && two.mode === 'exact' && two.box, JSON.stringify({ url: one.url, count: one.count, mode: two.mode, box: two.box }));
-	check('search page: the passages found download as a table with a link to each', /^\ufeff?passage,place,text,translation,notes,link\r\n/.test(csv.text) && csv.text.trim().split('\r\n').length === parseInt(one.count) + 1 && /http:\/\/search\.test\/index\.html#v/.test(csv.text) && /^search-psychōn\.csv$/.test(csv.name), csv.name + csv.text.slice(0, 300));
+	check('search page: the passages found download as a table with a link to each', /^\ufeff?passage,place,text,translation,notes,link,review\r\n/.test(csv.text) && csv.text.trim().split('\r\n').length === parseInt(one.count) + 1 && /http:\/\/search\.test\/index\.html#v/.test(csv.text) && /^search-psychōn\.csv$/.test(csv.name), csv.name + csv.text.slice(0, 300));
 	await cp.evaluate(() => { const q = document.getElementById('q'); q.value = 'souls zzz'; q.dispatchEvent(new Event('input')); });
 	const none = await cp.$eval('#why', e => e.textContent);
 	check('search page: when nothing is found it says which word is to blame', /“souls” [1-9]\d*, “zzz” 0/.test(none), none);

@@ -158,9 +158,10 @@
 			files.push({ name: 'tei.html', data: teiView(xml, opts) });
 			files.push({ name: 'CETEI.js', data: opts.ceteicean });
 		}
-		// an Autopilot edition no editor has checked says so on every page
-		if (/<revisionDesc\b[^>]*status="unreviewed"/.test(xml)) files.forEach(function(f) {
-			if (/\.html$/.test(f.name) && f.data.indexOf('t3-unreviewed') < 0) f.data = f.data.replace(/(<body[^>]*>)/i, '$1<div class="t3-unreviewed" role="note" style="background:#fef3c7;color:#713f12;border:1px solid #f59e0b;padding:.5rem .8rem;margin:0 0 1rem;font:14px/1.4 sans-serif"><b>Unreviewed machine edition:</b> no editor has checked this text.</div>');
+		// what no editor has checked is named on every page
+		var banner = P.reviewBanner(xml), note = P.reviewNote(xml);
+		if (banner) files.forEach(function(f) {
+			if (/\.html$/.test(f.name) && f.data.indexOf('t3-unreviewed') < 0) f.data = f.data.replace(/<body[^>]*>/i, function(b) { return b + banner; });
 		});
 		files.push({ name: 'llms.txt', data: P.llmsTxt(xml, Object.assign({}, opts, { reading: reading }), files) });
 		files.push({ name: 'ro-crate-metadata.json', data: roCrate(files, xml, opts) });
@@ -173,7 +174,7 @@
 			+ (cff ? ', CITATION.cff how to cite the edition (Citation File Format, read by GitHub, Zenodo and Zotero)' : '')
 			+ (viewer ? ', viewer.html the page image, text and translation side by side (MIT licence, (c) 2026 Ken Penner)' + (opts.openseadragon ? ' (openseadragon.min.js: OpenSeadragon, BSD-3-Clause, (c) OpenSeadragon contributors)' : '') : '')
 			+ (opts.ceteicean ? ', tei.html the TEI rendered by CETEIcean (CETEI.js, BSD-2-Clause, (c) Hugh Cayless and Raffaele Viglianti)' : '')
-			+ (opts.odd ? ', odd.xml the TEI customization it is encoded in' : '') + ', and ro-crate-metadata.json describes the whole folder (RO-Crate 1.1) for a repository such as Zenodo.\n' + (st.license ? '\n' + st.license + '\n' : '')
+			+ (opts.odd ? ', odd.xml the TEI customization it is encoded in' : '') + ', and ro-crate-metadata.json describes the whole folder (RO-Crate 1.1) for a repository such as Zenodo.\n' + (note ? '\n' + note + '\n' : '') + (st.license ? '\n' + st.license + '\n' : '')
 			+ (opts.openseadragon ? '\nOpenSeadragon licence (BSD-3-Clause):\n' + BSD3_TEXT + '\n' : '')
 			+ (opts.ceteicean ? '\nCETEIcean licence (BSD-2-Clause):\n' + BSD2_TEXT + '\n' : '') });
 		return files;

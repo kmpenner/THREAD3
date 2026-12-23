@@ -50,7 +50,7 @@
 			out.push({ '@id': '#' + e.id, type: e.type, label: e.name, assertions: assertions });
 		});
 		return JSON.stringify({ '@context': { schema: 'https://schema.org/' },
-			edition: (opts && settingsOf(opts).title) || 'Edition', factoids: out }, null, 2) + '\n';
+			edition: (opts && settingsOf(opts).title) || 'Edition', review: P.reviewData(xml).parts.names || 'unknown', factoids: out }, null, 2) + '\n';
 	}
 
 
@@ -59,14 +59,16 @@
 		var st = settingsOf(opts), idx = [];
 		try { idx = searchIndex(reading || ''); } catch (e) { idx = []; }
 		var wits = witnessesOf(xml), index = opts.index || [];
-		var schemes = P.readSchemes(reading);
+		var schemes = P.readSchemes(reading), review = P.reviewData(xml);
+		// the status of what a unit record holds, in the record, so that it goes where the record goes
+		var unitReview = function(u) { var o = {}; ['text', 'translation', 'lemmas', 'names'].forEach(function(k) { if (review.parts[k] && (k === 'text' || (k === 'translation' ? u.trans : k === 'lemmas' ? u.lem.length : u.names.length))) o[k] = review.parts[k]; }); return o; };
 		var unitObjs = idx.map(function(u) {
 			return { id: u.id, n: u.n, page: u.pb, references: P.refsOfRow(schemes, u.id), text: u.text, translation: u.trans, notes: u.notes,
-				lemmas: u.lem.map(function(p) { return { form: p[0], lemma: p[1] }; }), senses: (u.sem || []).map(function(x) { return { form: x.form, id: x.id, label: x.label, domains: x.domains }; }), names: u.names.map(function(p) { return { type: p[0], name: p[1] }; }) };
+				lemmas: u.lem.map(function(p) { return { form: p[0], lemma: p[1] }; }), senses: (u.sem || []).map(function(x) { return { form: x.form, id: x.id, label: x.label, domains: x.domains }; }), names: u.names.map(function(p) { return { type: p[0], name: p[1] }; }), review: unitReview(u) };
 		});
 		var files = [
 			{ name: 'api/documents.json', data: JSON.stringify({ title: st.title || 'Edition', format: 'THREAD3 static API 1.0',
-				generatedBy: 'THREAD3', criticalWitness: wits.length ? wits[0].id : null, witnesses: wits,
+				generatedBy: 'THREAD3', review: review, criticalWitness: wits.length ? wits[0].id : null, witnesses: wits,
 				counts: { units: idx.length, witnesses: wits.length, entities: index.length, perUnitFiles: idx.length <= 2000 } }, null, 2) + '\n' },
 			{ name: 'api/units.json', data: JSON.stringify(unitObjs, null, 2) + '\n' },
 			{ name: 'api/references.json', data: JSON.stringify(schemes.map(function(s) { return { id: s.id, name: s.name, levels: s.levels, references: s.units.map(function(r) { return { ref: r[0], label: r[1], units: r[2] }; }) }; }), null, 2) + '\n' },
@@ -78,7 +80,7 @@
 			files.push({ name: 'api/units/' + encodeURIComponent(u.id).replace(/%/g, '_') + '.json', data: JSON.stringify(u, null, 2) + '\n' });
 		});
 		files.push({ name: 'api/manifest.json', data: JSON.stringify({ '@type': 'Dataset', name: st.title || 'Edition',
-			conformsTo: 'THREAD3 static API 1.0', distribution: files.concat(names || []).map(function(f) { return f.name; }) }, null, 2) + '\n' });
+			conformsTo: 'THREAD3 static API 1.0', review: review.status, distribution: files.concat(names || []).map(function(f) { return f.name; }) }, null, 2) + '\n' });
 		return files;
 	}
 
@@ -95,7 +97,8 @@
 		var st = settingsOf(opts), title = st.title || 'Edition';
 		var lit = function(s) { return '"' + String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ') + '"'; };
 		var lines = ['@prefix schema: <https://schema.org/> .', '@prefix dcterms: <http://purl.org/dc/terms/> .', '@prefix : <#> .', '',
-			':work a schema:CreativeWork ; schema:name ' + lit(title) + ' .'];
+			':work a schema:CreativeWork ; schema:name ' + lit(title) + ' ; schema:creativeWorkStatus ' + lit(P.reviewOf(xml).status) + ' .'];
+		if (P.reviewNote(xml)) lines.push(':work schema:abstract ' + lit(P.reviewNote(xml)) + ' .');
 		witnessesOf(xml).forEach(function(w, i) {
 			lines.push(':witness/' + encodeURIComponent(w.id) + ' a schema:Manuscript ; schema:identifier ' + lit(w.siglum) +
 				' ; schema:name ' + lit(w.desc || w.siglum) + (i === 0 ? ' ; dcterms:title "critical text"' : '') + ' .');
@@ -251,7 +254,7 @@
 			if (seg.variants.length) segs.push(seg);
 		});
 		if (!segs.length) return null;
-		return JSON.stringify({ witnesses: order, segments: segs }, null, 2) + '\n';
+		return JSON.stringify({ witnesses: order, review: P.reviewData(xml).parts.variants || 'unknown', segments: segs }, null, 2) + '\n';
 	}
 
 	P.witnessesOf = witnessesOf;

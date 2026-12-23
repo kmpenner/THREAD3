@@ -45,6 +45,7 @@ frontend pins itself to that string.
   "title": "…",
   "format": "THREAD3 static API 1.0",
   "generatedBy": "THREAD3",
+  "review": { "status": "partly reviewed", "parts": { "text": "approved", "translation": "unreviewed" } },
   "criticalWitness": "<id of the first witness, or null>",
   "witnesses": [ { "id": "…", "siglum": "…", "desc": "…", "source": "…" } ],
   "counts": { "units": 0, "witnesses": 0, "entities": 0, "perUnitFiles": true }
@@ -56,6 +57,13 @@ frontend pins itself to that string.
 `desc` (remaining text), and `source` (`@source`). `criticalWitness` is the
 first witness's id. `counts.entities` is the length of `opts.index`;
 `perUnitFiles` reports whether the per-unit files were emitted.
+
+`review` says what an editor has checked. `parts` has a key for each of `text`,
+`transcription`, `translation`, `lemmas`, `names`, `variants`, `parallels` and
+`commentary` that the edition has; each is `unreviewed` (a machine draft no
+editor has approved), `approved`, or `unknown` (the TEI does not record it).
+`status` for the whole is `unreviewed`, `partly reviewed`, `approved` or
+`unknown`. `T3PUB.reviewOf(xml)` gives the same record.
 
 ### `api/units.json` and `api/units/<id>.json`
 
@@ -69,7 +77,8 @@ Each record is:
   "text": "…", "translation": "…", "notes": ["…"],
   "lemmas": [ { "form": "…", "lemma": "…" } ],
   "senses": [ { "form": "…", "id": "33.69", "label": "…", "domains": [ { "id": "33", "label": "…" } ] } ],
-  "names":  [ { "type": "persName", "name": "…" } ] }
+  "names":  [ { "type": "persName", "name": "…" } ],
+  "review": { "text": "approved", "translation": "unreviewed" } }
 ```
 
 `id` is the unit's HTML `id` in the reading edition; `n` its verse label;
@@ -81,7 +90,8 @@ domains, nearest first (`label` is empty where only codes may be published);
 `lemmas` the distinct surface→lemma pairs in the
 unit (`@lemma`, excluding `_`); `names` the distinct named entities
 (`persName`/`placeName`/`orgName`). The per-unit file name is the unit id
-with `encodeURIComponent` applied and `%` replaced by `_`.
+with `encodeURIComponent` applied and `%` replaced by `_`. `review` has the
+status of the text, translation, lemmas and names the record holds.
 
 ### `api/references.json`
 
@@ -105,6 +115,7 @@ rest of the API relies on (see factoids) is an array of
 ```json
 { "@context": { "schema": "https://schema.org/" },
   "edition": "…",
+  "review": "unreviewed",
   "factoids": [ { "@id": "#<entity id>", "type": "…", "label": "…",
                   "assertions": [ { "predicate": "…", "value": "…" } ] } ] }
 ```
@@ -135,13 +146,23 @@ entry gives them; a segment has `notes` for those on the entry as a whole.
 ### `api/manifest.json`
 
 ```json
-{ "@type": "Dataset", "name": "…", "conformsTo": "THREAD3 static API 1.0",
+{ "@type": "Dataset", "name": "…", "conformsTo": "THREAD3 static API 1.0", "review": "unreviewed",
   "distribution": ["index.html", "edition.xml", "…", "api/documents.json", "…"] }
 ```
 
 `distribution` lists every file in the published bundle (the API files plus
 the `names` passed in). The order is load-bearing in the ZIP:
 `index.html`/`edition.xml` first, `README.txt` last.
+
+### Review status in the other files
+
+`api/versions.json` and `api/factoids.json` carry `review` for the variants and
+the names. `edition.ttl` and `ro-crate-metadata.json` have
+`creativeWorkStatus`, `edition.usfm` and `translation.usfm` a `\rem` line, and
+`CITATION.cff` an `abstract`, when some part is unreviewed. These have no
+place for it, so read `api/documents.json` beside them: `api/entities.json`,
+`api/references.json`, `vref*.tsv`, `cts-urns.tsv`, `references.tsv`,
+`edition.stam.json`, `dts/*.json` and `evt/`.
 
 ### `llms.txt`
 
@@ -417,7 +438,7 @@ Appendix B lists all 110 exports.
   `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
   `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
 
-Appendix C lists all 88 exports.
+Appendix C lists all 90 exports.
 
 ### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
 
@@ -689,7 +710,7 @@ parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareRea
 voteCorrections, wordZoneId,
 independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
 
-## Appendix C. `T3PUB` exports in full (88)
+## Appendix C. `T3PUB` exports in full (90)
 
 From `js/thread3-publish.js` (parts in `js/publish/`).
 
@@ -698,7 +719,7 @@ DESIGN_PRESETS, PAGE_SIZES, designLayer, lenPt, PAGE_PT, oddDocument, parseRules
 displayGaps, displayGapsText, displayRules, displayRulesMarkdown, MEDIA, html, imagesOf,
 pageImagesOf, word, latex, docx, site, siteFiles, roCrate, ctsUrns, dtsFiles, vref, usfm, stamStore, usfmRef,
 hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, readMsd, viewerPage,
-madePage, namesPage, coverage, llmsTxt, searchPassages, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
+madePage, namesPage, coverage, llmsTxt, reviewNote, reviewOf, searchPassages, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
 teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,
 slotStore, versionsPage, lexiconPage, insightsPage, reviewQueuePage, searchablePDF, suggestScript,
 pageSenses, senseOf, readSchemes, refFind, refSpan, referencesTSV, citationTree, notesScript, notesPage, notesFrom,

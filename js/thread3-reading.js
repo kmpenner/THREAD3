@@ -163,6 +163,9 @@ var T3READ = (function() {
 		var ms = first(root, 'msIdentifier');
 		var shelf = st.shelfmark || (ms ? text(els(ms, 'idno')[0] || first(ms, 'idno')) : '');
 		var footer = st.license || [st.editor ? '© ' + st.editor : '', st.date || opts.date || ''].filter(Boolean).join(' ');
+		// every page says so when an editor has not checked the whole edition
+		var open = typeof T3PUB !== 'undefined' && T3PUB.reviewOf ? T3PUB.reviewOf(xml).head : '';
+		if (open) footer = [open.replace(/:$/, ''), footer].filter(Boolean).join(' · ');
 		var normDiv = div('edition', 'normalized') || div('edition');
 		var lang = '';
 		for (var c = normDiv; c && c.nodeType === 1 && !lang; c = c.parentNode) lang = attr(c, 'xml:lang');

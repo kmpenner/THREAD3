@@ -66,7 +66,7 @@ function pvBodyHTML(s) {
 		if (PV.show.dipl && views.diplomatic.ok) cols.push('<div class="pv-col">' + pvFrame(doc, 'dipl', PV.page) + '</div>');
 		if (PV.show.full && views.full.ok) cols.push('<div class="pv-col">' + pvFrame(doc, 'full', PV.page) + '</div>');
 	} else if (PV.show.dipl || PV.show.full) cols.push('<div class="pv-col"><p class="hint">No text to preview yet: it arrives with Transcribe.</p></div>');
-	if (T3ED.isUnreviewed(P)) bar = '<div class="t3-unreviewed" role="note"><b>Unreviewed machine edition:</b> no editor has checked this text.</div>' + bar;
+	if (T3ED.isUnreviewed(P)) bar = '<div class="t3-unreviewed" role="note"><b>Not checked by an editor:</b> ' + esc(T3ED.STAGES.filter(function(x) { return P.phases[x] && P.phases[x].status === 'approved' && P.phases[x].approvedBy === 'autopilot'; }).map(function(x) { return (T3ED.INFO[x] || {}).label || x; }).join(', ')) + '.</div>' + bar;
 	return bar + partial + '<div class="pv-cols">' + (cols.join('') || '<p class="hint">Choose a view above.</p>') + '</div>';
 }
 function pvLater(s) {

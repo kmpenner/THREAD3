@@ -143,8 +143,11 @@
 	}
 	// each passage's place in the edition's other reference systems, to show with a result
 	function withRefs(idx, page) {
-		var schemes = P.readSchemes(page);
+		var schemes = P.readSchemes(page), un = (/<div class="t3-unreviewed"[^>]*\sdata-unchecked="([^"]*)"/.exec(page) || ['', ''])[1].split(' ');
 		idx.forEach(function(e) {
+			// what is shown of a passage that no editor has checked
+			var open = ['text', 'translation'].filter(function(k) { return un.indexOf(k) >= 0 && (k === 'text' || e.trans); });
+			if (open.length) e.unchecked = open.join(' and ');
 			var r = P.refsOfRow(schemes, e.id);
 			if (Object.keys(r).length) e.refs = schemes.filter(function(s) { return r[s.id]; }).map(function(s) { return s.name + ' ' + r[s.id].replace(/_/g, ' '); }).join(' · ');
 		});

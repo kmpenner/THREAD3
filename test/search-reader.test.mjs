@@ -20,7 +20,8 @@ function open(search = '', page = PAGE) {
 	el('combine', 'all').options = [{ value: 'all' }, { value: 'any' }];
 	for (const id of ['hits', 'count', 'why', 'tools', 'copy', 'csv', 'copied', 'facets']) el(id);
 	els.idx = { textContent: /id="idx">([\s\S]*?)<\/script>/.exec(s)[1] };
-	vm.runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(s)[1], { document: { getElementById: id => els[id] || null }, location: { search, pathname: '/search.html' }, history: { replaceState: (a, b, u) => { state.url = u; } } });
+	class Address extends URL { static createObjectURL(b) { state.csv = b.text(); return 'blob:x'; } static revokeObjectURL() {} }
+	vm.runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(s)[1], { URL: Address, Blob, setTimeout: () => 0, document: { getElementById: id => els[id] || null, createElement: () => ({ click() {}, remove() {} }), body: { append() {} } }, location: { search, pathname: '/search.html', href: 'http://e.test/search.html' + search }, history: { replaceState: (a, b, u) => { state.url = u; } } });
 	const ids = () => [...els.hits.innerHTML.matchAll(/href="index\.html#([^"]+)"/g)].map(m => m[1]).join();
 	return { els, state, ids, page: s, ask(q, mode, combine) { els.q.value = q; els.mode.value = mode || 'contains'; els.combine.value = combine || 'all'; els.q.on.input(); return ids(); } };
 }
@@ -80,4 +81,11 @@ test('the address holds the whole search and brings it back; an old link still w
 	const lost = open('?q=house&f=Mood%3Aimperative&match=odd');
 	assert.equal(lost.ids(), '2');
 	assert.match(lost.els.why.textContent, /This link also asked for Mood: imperative, which this edition does not have\./);
+});
+test('the table says what no editor has checked, and nothing where the page does not', async () => {
+	const rows = async page => { const p = open('?q=house', page); p.els.csv.onclick(); return (await p.state.csv).trim().split('\r\n'); };
+	const plain = await rows(PAGE), marked = await rows('<div class="t3-unreviewed" role="note" data-unchecked="translation names">x</div>' + PAGE);
+	assert.match(plain[0], /link,review$/);
+	assert.match(plain[1], /,http:\/\/e\.test\/index\.html#2,$/);
+	assert.match(marked[1], /#2,not checked by an editor: translation$/);
 });

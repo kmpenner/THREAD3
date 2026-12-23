@@ -4,6 +4,7 @@
 	verbatim; cross-part calls go through late().
 */
 (function(P) {
+	var P0 = P; // roCrate has a P of its own, the project
 	function late(n) { return function() { return P[n].apply(null, arguments); }; }
 	var esc = late('esc'), settingsOf = late('settingsOf'), styleSheet = late('styleSheet'),
 		oddDocument = late('oddDocument'), html = late('html'), readMsd = late('readMsd');
@@ -53,6 +54,7 @@
 			+ (date ? 'date-released: ' + date + '\n' : '')
 			+ (lic ? 'license: ' + lic + '\n' : '')
 			+ (/^https?:\/\//.test(st.url || '') ? 'url: ' + q(st.url) + '\n' : '')
+			+ (P.reviewNote(xml) ? 'abstract: ' + q(P.reviewNote(xml)) + '\n' : '')
 			+ 'keywords:\n  - "digital scholarly edition"\n  - "TEI"\n';
 	}
 
@@ -85,7 +87,7 @@
 			actions.push({ '@id': '#phase-' + k, '@type': 'CreateAction', name: 'THREAD3 phase: ' + k,
 				endTime: ph.approvedAt ? String(ph.approvedAt).split('#')[0] : undefined, result: { '@id': 'edition.xml' }, instrument: { '@id': '#thread3' } });
 		});
-		var root = { '@id': './', '@type': 'Dataset', name: title, description: 'A digital scholarly edition encoded in TEI, made with THREAD3.',
+		var root = { '@id': './', '@type': 'Dataset', name: title, description: 'A digital scholarly edition encoded in TEI, made with THREAD3.' + (P0.reviewNote(xml) ? ' ' + P0.reviewNote(xml) : ''), creativeWorkStatus: P0.reviewOf(xml).status,
 			datePublished: /^\d{4}-\d{2}-\d{2}$/.test(st.date || '') ? st.date : undefined,
 			license: lic ? { '@id': 'https://spdx.org/licenses/' + lic } : (st.license || undefined),
 			author: authors.map(function(a) { return { '@id': a['@id'] }; }),
@@ -250,7 +252,7 @@
 				row.notes.push('\\f + \\fr ' + row.c + ':' + row.v + ' \\ft ' + (lem ? (para(lem.el) || 'om.') + P.appTail(lem) + '] ' : '') + parts.join('; ').replace(/\\/g, '') + '\\f*');
 			});
 		}
-		var st = settingsOf(opts), out = ['\\id ' + book + ' ' + (st.title || 'THREAD3 edition').replace(/\s+/g, ' '), '\\usfm 3.1', '\\ide UTF-8', '\\h ' + book], c = null;
+		var st = settingsOf(opts), out = ['\\id ' + book + ' ' + (st.title || 'THREAD3 edition').replace(/\s+/g, ' '), '\\usfm 3.1', '\\ide UTF-8'].concat(P.reviewData(xml).parts[field === 'trans' ? 'translation' : 'text'] === 'unreviewed' ? ['\\rem Machine draft: no editor has checked this ' + (field === 'trans' ? 'translation' : 'text') + '.'] : [], ['\\h ' + book]), c = null;
 		rows.forEach(function(r) {
 			if (r.c !== c) { c = r.c; out.push('\\c ' + c, '\\p'); }
 			out.push('\\v ' + r.v + ' ' + r.text.replace(/\\/g, '') + (r.notes.length ? ' ' + r.notes.join(' ') : ''));

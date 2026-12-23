@@ -161,7 +161,7 @@
 			}
 			if (why) why.textContent = said.join(" ");
 			hits.innerHTML = found.slice(0, 300).map(function(e) {
-				return "<li><a href=\"" + esc((e.href || "index.html") + "#" + e.id).replace(/ /g, "%20") + "\">" + (e.work ? esc(e.work) + ", " : "") + esc(e.n || e.id) + "</a>" + (e.refs || e.pb ? " <span class=\"pb\">" + esc(e.refs || e.pb) + "</span>" : "")
+				return "<li><a href=\"" + esc((e.href || "index.html") + "#" + e.id).replace(/ /g, "%20") + "\">" + (e.work ? esc(e.work) + ", " : "") + esc(e.n || e.id) + "</a>" + (e.refs || e.pb ? " <span class=\"pb\">" + esc(e.refs || e.pb) + "</span>" : "") + (e.work && e.unchecked ? " <span class=\"pb\">(" + esc(e.unchecked) + " not checked by an editor)</span>" : "")
 					+ "<div class=\"t\"" + (e.lang || d.documentElement && hits.getAttribute && hits.getAttribute("data-lang") ? " lang=\"" + esc(e.lang || hits.getAttribute("data-lang")) + "\"" : "") + ">" + mark(e.text, terms, e, how) + "</div>"
 					+ (e.trans ? "<div class=\"tr\">" + mark(e.trans, terms, e, how) + "</div>" : "")
 					+ e.notes.map(function(x) { return mark(x, terms, { lemOf: {} }, how); }).filter(function(x) { return x.indexOf("<mark>") >= 0; }).map(function(x) { return "<div class=\"nt\">" + x + "</div>"; }).join("") + "</li>";
@@ -171,8 +171,8 @@
 
 		function table() {
 			var cell = function(t) { t = String(t == null ? "" : t); return /[",\r\n]/.test(t) ? "\"" + t.replace(/"/g, "\"\"") + "\"" : t; };
-			var works = idx.some(function(e) { return e.work; }), rows = [(works ? ["work"] : []).concat(["passage", "place", "text", "translation", "notes", "link"])];
-			found.forEach(function(e) { rows.push((works ? [e.work] : []).concat([e.n || e.id, e.refs || e.pb, e.text, e.trans, e.notes.join(" | "), new URL(href(e), location.href).href])); });
+			var works = idx.some(function(e) { return e.work; }), rows = [(works ? ["work"] : []).concat(["passage", "place", "text", "translation", "notes", "link", "review"])];
+			found.forEach(function(e) { rows.push((works ? [e.work] : []).concat([e.n || e.id, e.refs || e.pb, e.text, e.trans, e.notes.join(" | "), new URL(href(e), location.href).href, e.unchecked ? "not checked by an editor: " + e.unchecked : ""])); });
 			return "\ufeff" + rows.map(function(r) { return r.map(cell).join(","); }).join("\r\n") + "\r\n";
 		}
 		if ($("csv")) $("csv").onclick = function() {

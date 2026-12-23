@@ -127,6 +127,7 @@
 			+ '<head><meta charset="utf-8"><title>' + esc(title) + '</title>'
 			+ '<style>body{font-family:"Gentium Plus","Noto Serif",Georgia,serif;font-size:11pt;line-height:1.45} table{width:100%;border-collapse:collapse} h1{font-size:16pt} h2{font-size:13pt;border-bottom:1pt solid #ccc;margin-top:16pt} .wit{font-style:italic} .supplied,.gap{color:#555} .mnote{font-size:9pt;color:#555;margin-left:12pt}' + (opts.design ? '\n' + docCSS(printDesign(opts)) : '') + '</style></head><body>'
 			+ '<h1>' + esc(title) + '</h1>' + (st.subtitle ? '<p><i>' + esc(st.subtitle) + '</i></p>' : '') + (st.editor ? '<p>Edited by ' + esc(st.editor) + '</p>' : '') + (msLine ? '<p><i>' + esc(msLine) + '</i></p>' : '')
+			+ (P.reviewNote(xml) ? '<p><b>' + esc(P.reviewNote(xml)) + '</b></p>' : '')
 			+ frontHTML(root)
 			+ '<h2>Text and translation</h2><p><i>' + esc(layerNote(div('edition', 'normalized') || div('edition'))) + '</i></p><table>' + rows + '</table>'
 			+ (appHTML ? '<h2>Apparatus</h2><div class="app">' + appHTML + '</div>' : '')
@@ -390,6 +391,7 @@
 			'\\begin{document}',
 			'\\maketitle',
 			msLine ? '\\noindent\\textit{' + texEsc(msLine) + '}\\par\\bigskip' : '',
+			P.reviewNote(xml) ? '\\noindent\\textbf{' + texEsc(P.reviewNote(xml)) + '}\\par\\bigskip' : '',
 			frontTex,
 			'\\section*{Text and Translation}',
 			'\\noindent\\textit{' + texEsc(layerNote(div('edition', 'normalized') || div('edition'))) + '}\\par\\medskip',

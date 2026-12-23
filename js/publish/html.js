@@ -4,7 +4,6 @@
 	Part of T3PUB (thread3-publish.js).
 */
 (function(P) {
-	var UNREVIEWED = /<revisionDesc\b[^>]*status="unreviewed"/, UNREVIEWED_BANNER = '<div class="t3-unreviewed" role="note" style="background:#fef3c7;color:#713f12;border:1px solid #f59e0b;padding:.5rem .8rem;margin:0 0 1rem;font:14px/1.4 sans-serif"><b>Unreviewed machine edition:</b> no editor has checked this text.</div>\n';
 	function late(n) { return function() { return P[n].apply(null, arguments); }; }
 	var esc = late('esc'), kids = late('kids'), els = late('els'), all = late('all'),
 		first = late('first'), attr = late('attr'), text = late('text'), isRTL = late('isRTL'),
@@ -476,7 +475,7 @@
 
 		return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
 			+ '<title>' + esc(title) + '</title>' + cite.meta + '<style>' + CSS + viewerCSS + '\n' + lookCSS(opts) + designCSS(opts && opts.design) + styleSheet(opts, (opts && opts.medium) || 'web', 'class') + '</style></head><body>\n'
-			+ (UNREVIEWED.test(xml) ? UNREVIEWED_BANNER : '')
+			+ P.reviewBanner(xml)
 			+ '<header><h1>' + esc(title) + '</h1>' + (st.subtitle ? '<p class="sub">' + esc(st.subtitle) + '</p>' : '') + '<div class="meta">'
 			+ (st.editor ? '<p>Edited by ' + esc(st.editor) + '</p>' : '')
 			+ (msLine ? '<p>' + esc(msLine) + '</p>' : '')

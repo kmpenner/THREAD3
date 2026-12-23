@@ -51,6 +51,8 @@ var T3PUB = (function(P) {
 		// coverage.js
 		coverage: P.coverage,
 		llmsTxt: P.llmsTxt,
+		reviewNote: P.reviewNote,
+		reviewOf: P.reviewOf,
 		searchPassages: P.searchPassages,
 		// corpus.js
 		corpusFiles: P.corpusFiles,

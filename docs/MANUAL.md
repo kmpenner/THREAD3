@@ -501,7 +501,7 @@ The website's search page needs no server and ignores accents, breathings and vo
 
 - **Narrow it.** Open **Narrow by grammar, names or meaning** and tick boxes. Several grammar boxes find a passage with one word that has them all.
 - **Cite a search.** **Copy a link to this search** gives an address that holds the words, the menus and the boxes ticked, so that a reader can repeat it. If a later version of the edition lacks something the link asks for, the page says so.
-- **Take the results away.** **Download these passages (CSV)** saves every passage found, not only the 300 shown, with a link to each.
+- **Take the results away.** **Download these passages (CSV)** saves every passage found, not only the 300 shown, with a link to each and a note of what no editor has checked.
 - **When nothing is found,** the page counts each word on its own and says what would find something: leaving out a word or a filter, ignoring the order of a phrase, or matching parts of words.
 - **When too much is found,** it says how many of the passages have the whole word and not only part of it.
 
@@ -531,7 +531,7 @@ In the **Project** tab, **Autopilot** (hidden when *Work without AI* is on or no
 - Each phase is drafted and checked. A draft with errors is redrafted with the errors as guidance; every redraft is logged with the problem that caused it. Still errors after the last redraft: the run stops and leaves the phase as a draft for you.
 - Materials requests: Autopilot takes the folios or pages a request names from a IIIF manifest the project already has, if that server allows cross-site requests. It declines the rest ("No curator available"); the report says whether a source was blocked. Materials it adds are labelled *found by Autopilot*.
 - A phase that passes is **machine-approved**: amber on the rail, "machine-approved: not reviewed". Phases you approved are never redone.
-- The publication is **unreviewed** until you approve every phase yourself: the TEI carries `revisionDesc status="unreviewed"` and names the model, the web pages and preview carry a banner, and GitHub publishing goes to an `autopilot/<date>` branch, never your default branch.
+- The publication is **unreviewed** until you approve every phase yourself: the TEI carries `revisionDesc status="unreviewed"` and names the model, the web pages and preview carry a banner, and the banner names the parts no editor has checked. The same words go into the Word, LaTeX and EPUB downloads and the website's `README.txt`, a short mark into the foot of each page of the reading text, and the status of each part into the [data files](API.md#1-static-json-api-10-published-sites), and GitHub publishing goes to an `autopilot/<date>` branch, never your default branch.
 - To take over a phase, open it and **Approve** (it becomes your approval) or **Reopen** it.
 - **Report (JSON)** and **Redraft log (JSON Lines)** download the last run for review or benchmarking.
 

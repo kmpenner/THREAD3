@@ -61,7 +61,7 @@ test('llms.txt: in every site, before README.txt, and it names only files that a
 test('a corpus has one too, pointing to that of each work', () => {
 	const pub = T3ED.publication(sample()), corpus = { title: 'C', description: '', works: [{ id: 'a', slug: 'isa', title: 'Isaiah' }, { id: 'b', slug: 'jer', title: 'Jeremiah' }] };
 	const files = T3PUB.corpusFiles(corpus, { a: { xml: pub.xml, opts: { settings: pub.settings } } }), t = files.find(f => f.name === 'llms.txt').data;
-	assert.match(t, /- \[Isaiah\]\(works\/isa\/llms\.txt\): 9 passages\. Machine edition, not reviewed by an editor\./);
+	assert.match(t, /- \[Isaiah\]\(works\/isa\/llms\.txt\): 9 passages\. Unreviewed machine edition: no editor has checked any of its parts/);
 	assert.match(t, /## In preparation[\s\S]*- Jeremiah/);
 	assert.ok(files.some(f => f.name === 'works/isa/llms.txt'));
 });
