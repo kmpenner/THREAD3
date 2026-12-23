@@ -13,6 +13,7 @@
 	  word.js   Word (.doc HTML), LaTeX (.tex), and OOXML (.docx) with dynamic font & RTL
 	  site.js   uncompressed ZIP/CRC32 archiver, CETEIcean TEI view, static site bundle, EPUB
 	  site-pages.js generated reading-site pages (provenance, indexes, viewer, lexicon, insights, review queue)
+	  search-reader.js what the search page does in the reader's browser
 	  site-search.js search index/page, transliteration, POS helpers
 	  site-cts.js citation/RoCrate, CTS URNs, DTS files, USFM and STAM stores
 	  site-api.js static JSON API stores, Turtle, EVT config
@@ -21,7 +22,7 @@
 	A page loads the parts first, then this file; under node, requiring this file loads them.
 */
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'suggest.js', 'apparatus-entry.js', 'apparatus-pick.js', 'senses.js', 'interlinear.js', 'references.js', 'notes.js', 'html.js', 'report.js', 'word.js', 'site.js', 'site-pages.js', 'site-search.js', 'site-cts.js', 'site-api.js', 'corpus.js', 'pdf.js'].forEach(function(f) { require('./publish/' + f); });
+	['core.js', 'suggest.js', 'apparatus-entry.js', 'apparatus-pick.js', 'senses.js', 'interlinear.js', 'references.js', 'notes.js', 'html.js', 'report.js', 'word.js', 'site.js', 'site-pages.js', 'search-reader.js', 'site-search.js', 'site-cts.js', 'site-api.js', 'corpus.js', 'pdf.js'].forEach(function(f) { require('./publish/' + f); });
 var T3PUB = (function(P) {
 	return {
 		// core.js

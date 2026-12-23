@@ -488,6 +488,25 @@ Readers of a published edition can write their own notes on it. This needs no se
 
 A downloaded notes file is W3C Web Annotation JSON. If a reader sends you one, you can import it into Commentary.
 
+### Searching the published edition
+
+The website's search page needs no server and ignores accents, breathings and vowel points. It covers the text, translation, marginal notes and lemmas.
+
+| Type | To find |
+| --- | --- |
+| `λογος` | the word as the menu says: containing it, starting or ending with it, or the whole word |
+| `λογ*` | any ending: `*` stands for any letters |
+| `"in the beginning"` | these whole words in this order, within one passage |
+| `-λογος` | passages without this whole word or any form of this lemma; `-"a phrase"` works too |
+
+- **Narrow it.** Open **Narrow by grammar, names or meaning** and tick boxes. Several grammar boxes find a passage with one word that has them all.
+- **Cite a search.** **Copy a link to this search** gives an address that holds the words, the menus and the boxes ticked, so that a reader can repeat it. If a later version of the edition lacks something the link asks for, the page says so.
+- **Take the results away.** **Download these passages (CSV)** saves every passage found, not only the 300 shown, with a link to each.
+- **When nothing is found,** the page counts each word on its own and says what would find something: leaving out a word or a filter, ignoring the order of a phrase, or matching parts of words.
+- **When too much is found,** it says how many of the passages have the whole word and not only part of it.
+
+A corpus website searches the same way across all its works.
+
 ### Several works as one corpus
 
 A project holds one edition. The corpus page brings several together. Choose **Corpus: several works…** in the project list, or **Open the corpus page** on the start screen.

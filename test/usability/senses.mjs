@@ -51,6 +51,7 @@ export const blocks = [
 			await pg.type('#q', 'moral');
 			const text = await pg.$$eval('#hits li a', a => a.map(x => x.textContent));
 			await pg.click('#q', { clickCount: 3 }); await pg.keyboard.press('Backspace');
+			await pg.click('#filters > summary');
 			await pg.click('input[data-g="Semantic domain"][value="33 Communication"]');
 			const facet = await pg.$$eval('#hits li a', a => a.map(x => x.textContent));
 			check('the search finds passages by meaning', text.includes('Isa.1.16b') && facet.length > 0 && !facet.includes('Isa.1.16b') && !errs.length, JSON.stringify([text, facet, errs]));
