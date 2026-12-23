@@ -64,6 +64,6 @@ test('a list is saved and read back, and one not yet seen is never overwritten',
 
 test('works without an edition are listed as in preparation, and titles are escaped', () => {
 	const c = T3ED.cleanCorpus({ thread3Corpus: 1, title: '<b>C', works: [{ id: 'a', title: '<img src=x>' }] }), f = T3PUB.corpusFiles(c, {});
-	assert.deepEqual(f.map(x => x.name), ['index.html', 'corpus.json', 'README.txt']);
+	assert.deepEqual(f.map(x => x.name), ['index.html', 'corpus.json', 'llms.txt', 'README.txt']);
 	assert.match(f[0].data, /In preparation/); assert.doesNotMatch(f[0].data, /<img|<b>C/);
 });

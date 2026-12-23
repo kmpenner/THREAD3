@@ -507,6 +507,15 @@ The website's search page needs no server and ignores accents, breathings and vo
 
 A corpus website searches the same way across all its works.
 
+### Readers' AI assistants
+
+A reader may put questions about your edition to an AI assistant. THREAD3 adds no chatbot to the website. It gives the assistant what it needs to answer accurately:
+
+- **On the website.** `llms.txt`, linked at the foot of the edition as **For AI assistants**, says what the edition holds, what it lacks, which parts no editor has checked, how to cite it, and which files to read. It asks the assistant to quote from those files, give references, and say when something is not there. An assistant is free to ignore it. Many read it only when the reader gives them its address.
+- **On your computer.** `node cli/thread3.mjs mcp DIR` connects an assistant to a project, read-only. **coverage** gives the same account of the edition, and **search_text** finds passages as the search page does, each with its reference and whether an editor has checked it. Both need an approved Assemble phase.
+
+Both are made from the edition itself, so check the published TEI if they say something wrong. A part counts as approved only when an editor, not Autopilot, approved every phase that made it. Gaps come from the markup: a missing passage nobody marked is not reported.
+
 ### Several works as one corpus
 
 A project holds one edition. The corpus page brings several together. Choose **Corpus: several works…** in the project list, or **Open the corpus page** on the start screen.

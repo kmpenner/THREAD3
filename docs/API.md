@@ -143,6 +143,15 @@ entry gives them; a segment has `notes` for those on the entry as a whole.
 the `names` passed in). The order is load-bearing in the ZIP:
 `index.html`/`edition.xml` first, `README.txt` last.
 
+### `llms.txt`
+
+Every site carries an [`llms.txt`](https://llmstxt.org/) for a reader's own AI
+assistant: what the edition holds and lacks, which parts no editor has
+checked, how to cite it, its licence, and the files worth reading. It names
+only files the site has. `T3PUB.llmsTxt(xml, opts, files)` writes it from
+`T3PUB.coverage(xml, opts)`, the same record the MCP `coverage` tool returns
+(§2). A corpus site has one that points to those of its works.
+
 ### Beside the API
 
 The same bundle carries the edition as data, for frontends that want the
@@ -162,8 +171,8 @@ node cli/thread3.mjs mcp <project-dir>
 
 `cli/thread3.mjs` implements a Model Context Protocol server over stdio:
 newline-delimited JSON-RPC 2.0 on stdin/stdout, protocol version
-`2024-11-05`, server info `{ name: "thread3", version: "0.2.0" }`
-(`cli/thread3.mjs:515-581`). `<project-dir>` is a directory holding
+`2024-11-05`, server info `{ name: "thread3", version: "0.3.0" }`
+(`cli/commands-run.mjs`). `<project-dir>` is a directory holding
 `project.json`, or a project folder (`thread3.json` + `phases/`; §4).
 
 Methods: `initialize`, `ping` (`→ {}`), `tools/list`, `tools/call`.
@@ -189,12 +198,16 @@ commentary assemble review publish` (`T3ED.STAGES`).
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `get_capabilities` | — | `{ server: "thread3", version: "0.2.0", project: { id, title } \| null, stages: [{ id, status }], tools: [the six names], limits: { network: false, writes: false, approval: "edits need the editor; this server only reads approved and drafted work" } }`. Works even with no project loaded (`stages: []`, `project: null`). A stage with no phase record reports `status: "unknown"`. |
+| `get_capabilities` | — | `{ server: "thread3", version: "0.3.0", project: { id, title } \| null, stages: [{ id, status }], tools: [the eight names], limits: { network: false, writes: false, approval: "edits need the editor; this server only reads approved and drafted work" } }`. Works even with no project loaded (`stages: []`, `project: null`). A stage with no phase record reports `status: "unknown"`. |
 | `list_phases` | — | `{ phases: [{ id, status }] }` — the `stages` array above. |
 | `read_phase` | `{ stage }` | `{ stage, status, approved, work }`. `work` is the phase's approved `WORK` block, or its approved blocks joined as `=== KEY ===\n…`, else the latest cycle's curated text in the same form, else `""`. Unknown stage → error `unknown stage …`. |
 | `run_checks` | `{ stage }` | `{ stage, checks }` where `checks` is `T3ED.check(project, stage, { WORK: work })` (§3.1). Error `no work to check in …` when the phase has no work. |
 | `export_phase` | `{ stage }` | `{ stage, format: "text", work }`. Error `no approved work to export for …` when there is no work. Note `work` follows `read_phase`: with nothing approved it is the latest curated draft, not an error. |
 | `search_entities` | `{ query? }` | `{ query, matches }`. `matches` are `T3TOOLS.entities(...)` records `{ tag, type, ref, text }` from the approved Entities work (or its latest draft), filtered to those whose `text` contains `query`, case-insensitively; an empty/absent query matches all. |
+| `coverage` | — | What the assembled edition holds and lacks: `{ title, editors, date, license, url, cite, status, passages, first, last, language, witnesses: [{ id, siglum, description }], parts: [{ part, holds, status }], gaps: ["…"] }`. `status` for the whole is `unreviewed`, `partly reviewed`, `approved` or `unknown`; for a part, `unreviewed`, `approved` or `unknown`. A part is `approved` only when an editor approved the latest version of every recorded phase that made it. |
+| `search_text` | `{ query?, passage?, match?, any?, limit?, offset? }` | Passages of the assembled edition, by the rules of the website's search page: `"a phrase"`, `-word`, `*`. `passage` is a reference or range, to read or to search within; give it or `query`. `match` is `contains` (default), `starts`, `ends` or `exact`; `limit` is 20 by default, 100 at most. → `{ query, passage, match, total, offset, passages: [{ ref, link, text, place?, translation?, notes? }], next?, alone?, note?, status: { text, translation }, cite }`. `link` is relative to the published site. When nothing matches, `alone` counts each term by itself. |
+
+`coverage` and `search_text` return an error until Assemble is approved.
 
 The server never writes and never touches the network; approval remains the
 editor's through the page or the `approve` CLI command.
@@ -404,7 +417,7 @@ Appendix B lists all 110 exports.
   `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
   `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
 
-Appendix C lists all 85 exports.
+Appendix C lists all 88 exports.
 
 ### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
 
@@ -676,7 +689,7 @@ parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareRea
 voteCorrections, wordZoneId,
 independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
 
-## Appendix C. `T3PUB` exports in full (85)
+## Appendix C. `T3PUB` exports in full (88)
 
 From `js/thread3-publish.js` (parts in `js/publish/`).
 
@@ -685,7 +698,7 @@ DESIGN_PRESETS, PAGE_SIZES, designLayer, lenPt, PAGE_PT, oddDocument, parseRules
 displayGaps, displayGapsText, displayRules, displayRulesMarkdown, MEDIA, html, imagesOf,
 pageImagesOf, word, latex, docx, site, siteFiles, roCrate, ctsUrns, dtsFiles, vref, usfm, stamStore, usfmRef,
 hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, readMsd, viewerPage,
-madePage, namesPage, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
+madePage, namesPage, coverage, llmsTxt, searchPassages, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
 teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,
 slotStore, versionsPage, lexiconPage, insightsPage, reviewQueuePage, searchablePDF, suggestScript,
 pageSenses, senseOf, readSchemes, refFind, refSpan, referencesTSV, citationTree, notesScript, notesPage, notesFrom,

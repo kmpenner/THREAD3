@@ -1,7 +1,7 @@
 /*
 	publish/search-reader.js - what search.html does in the reader's browser.
 	Part of T3PUB. searchHTML() (site-search.js) writes searchReader into the
-	page with fold(), translit() and refFind() beside it; nothing else is in scope.
+	page with searchMatcher(), fold(), translit() and refFind() beside it; nothing else is in scope.
 
 	A search can be cited and checked: the whole of it is in the address, the
 	passages found can be saved as a table, and a search that finds nothing, or
@@ -11,34 +11,21 @@
 	  -word       leaves out passages with this whole word, or a form of this lemma; also -"a phrase"
 */
 (function(P) {
-	function searchReader(systems) {
-		var d = document, $ = function(id) { return d.getElementById(id); };
-		var idx = JSON.parse($("idx").textContent), q = $("q"), hits = $("hits"), count = $("count"), why = $("why"), tools = $("tools"), place = $("place"), mode = $("mode"), combine = $("combine"), work = $("work"), facets = $("facets");
-		var MORPH = ["Tense", "Voice", "Mood", "Case", "Number", "Gender", "Person"], FN = { persName: "Persons", placeName: "Places", orgName: "Organizations" }, groups = {}, found = [], missing = [];
-		function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-		function sname(y) { return y.label && /\d/.test(y.id) ? y.id + " " + y.label : y.label || y.id; }
+	/*
+		What a search means, apart from any page: fold() and translit() are handed
+		in, so that search.html and the assistant's search_text find the same.
+	*/
+	function searchMatcher(fold, translit) {
 		// words without punctuation, for phrases; a wildcard stays when it was typed
 		function toks(t, wild) { return (wild ? String(t).split("*").map(fold).join("*") : fold(t)).replace(/['\u2019\u02bc\u1fbd\u1fbf]/g, "").split(wild ? /[^\p{L}\p{N}\p{M}*]+/u : /[^\p{L}\p{N}\p{M}]+/u).filter(Boolean); }
-		function put(g, v, e) { g = (groups[g] ||= {}); if ((g[v] ||= []).indexOf(e) < 0) g[v].push(e); }
-		idx.forEach(function(e) {
+		// an index entry made ready to be searched
+		function prep(e) {
 			e.lemOf = {};
 			e.lem.forEach(function(p) { e.lemOf[fold(p[0])] = (e.lemOf[fold(p[0])] || "") + " " + fold(p[1]); });
 			e.key = fold(e.text + " " + e.trans + " " + e.notes.join(" ") + " " + e.lem.map(function(p) { return p[1]; }).join(" ") + " " + (e.sem || []).map(function(x) { return [x.id, x.label].concat(x.domains.map(function(y) { return y.label; })).join(" "); }).join(" "));
 			e.words = e.key.split(/[\s.,;:·;!?\u0387\u05c3]+/).filter(Boolean);
-			(e.pos || []).forEach(function(p) { put("Part of speech", p, e); });
-			(e.names || []).forEach(function(n) { put(FN[n[0]], n[1], e); });
-			(e.sem || []).forEach(function(x) { x.domains.forEach(function(y) { put("Semantic domain", sname(y), e); }); put("Sense", sname(x), e); });
-			(e.wf || []).forEach(function(w) { MORPH.forEach(function(k) { if (w[k]) put(k, w[k], e); }); });
-		});
-		facets.innerHTML = Object.keys(groups).map(function(g) {
-			var vs = Object.keys(groups[g]), many = vs.length > 20;
-			return "<fieldset><legend>" + esc(g) + "</legend>" + (many ? "<details><summary>" + vs.length + " to choose from</summary>" : "")
-				+ vs.sort(function(a, b) { return groups[g][b].length - groups[g][a].length || a.localeCompare(b); }).map(function(v) { return "<label><input type=\"checkbox\" data-g=\"" + esc(g) + "\" value=\"" + esc(v) + "\"> " + esc(v) + " <span class=\"n\">" + groups[g][v].length + "</span></label>"; }).join(" ")
-				+ (many ? "</details>" : "") + "</fieldset>";
-		}).join("");
-		facets.hidden = !Object.keys(groups).length;
-		if ($("filters")) $("filters").hidden = facets.hidden;
-
+			return e;
+		}
 		// does a word fit what was typed, under one of the menu's ways of matching?
 		function fit(f, t, how) {
 			if (t.indexOf("*") >= 0) return new RegExp("^" + t.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$").test(f);
@@ -74,6 +61,32 @@
 		}
 		function word(e, x, how) { return x.alts.some(function(t) { return t.indexOf("*") < 0 && how === "contains" ? e.key.indexOf(t) >= 0 : e.words.some(function(w) { return fit(w, t, how); }); }); }
 		function term(e, x, how) { return x.not ? !has(e, x) : x.words ? has(e, x) : word(e, x, how); }
+		return { prep: prep, toks: toks, fit: fit, at: at, parse: parse, has: has, term: term };
+	}
+	function searchReader(systems, m) {
+		var prep = m.prep, toks = m.toks, fit = m.fit, at = m.at, parse = m.parse, has = m.has, term = m.term;
+		var d = document, $ = function(id) { return d.getElementById(id); };
+		var idx = JSON.parse($("idx").textContent), q = $("q"), hits = $("hits"), count = $("count"), why = $("why"), tools = $("tools"), place = $("place"), mode = $("mode"), combine = $("combine"), work = $("work"), facets = $("facets");
+		var MORPH = ["Tense", "Voice", "Mood", "Case", "Number", "Gender", "Person"], FN = { persName: "Persons", placeName: "Places", orgName: "Organizations" }, groups = {}, found = [], missing = [];
+		function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+		function sname(y) { return y.label && /\d/.test(y.id) ? y.id + " " + y.label : y.label || y.id; }
+		function put(g, v, e) { g = (groups[g] ||= {}); if ((g[v] ||= []).indexOf(e) < 0) g[v].push(e); }
+		idx.forEach(function(e) {
+			prep(e);
+			(e.pos || []).forEach(function(p) { put("Part of speech", p, e); });
+			(e.names || []).forEach(function(n) { put(FN[n[0]], n[1], e); });
+			(e.sem || []).forEach(function(x) { x.domains.forEach(function(y) { put("Semantic domain", sname(y), e); }); put("Sense", sname(x), e); });
+			(e.wf || []).forEach(function(w) { MORPH.forEach(function(k) { if (w[k]) put(k, w[k], e); }); });
+		});
+		facets.innerHTML = Object.keys(groups).map(function(g) {
+			var vs = Object.keys(groups[g]), many = vs.length > 20;
+			return "<fieldset><legend>" + esc(g) + "</legend>" + (many ? "<details><summary>" + vs.length + " to choose from</summary>" : "")
+				+ vs.sort(function(a, b) { return groups[g][b].length - groups[g][a].length || a.localeCompare(b); }).map(function(v) { return "<label><input type=\"checkbox\" data-g=\"" + esc(g) + "\" value=\"" + esc(v) + "\"> " + esc(v) + " <span class=\"n\">" + groups[g][v].length + "</span></label>"; }).join(" ")
+				+ (many ? "</details>" : "") + "</fieldset>";
+		}).join("");
+		facets.hidden = !Object.keys(groups).length;
+		if ($("filters")) $("filters").hidden = facets.hidden;
+
 		function name(x) { return x.phrase ? "\u201c" + x.typed + "\u201d" : x.typed; }
 
 		function mark(t, terms, e, how) {
@@ -190,5 +203,5 @@
 		});
 		if (asked.length) run();
 	}
-	P.searchReader = searchReader;
+	P.searchReader = searchReader; P.searchMatcher = searchMatcher;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3PUB_PARTS = globalThis.T3PUB_PARTS || {}) : (window.T3PUB_PARTS = window.T3PUB_PARTS || {}));

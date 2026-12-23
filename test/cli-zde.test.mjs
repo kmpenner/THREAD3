@@ -94,7 +94,7 @@ test('mcp answers initialize, tools/list, tools/call with provenance, and failur
 	const byId = Object.fromEntries(replies.map(x => [x.id, x]));
 	assert.equal(byId[1].result.serverInfo.name, 'thread3');
 	assert.ok(byId[1].result._meta.provenance.projectDir.endsWith(path.basename(dir)));
-	assert.deepEqual(byId[2].result.tools.map(t => t.name), ['get_capabilities', 'list_phases', 'read_phase', 'run_checks', 'export_phase', 'search_entities']);
+	assert.deepEqual(byId[2].result.tools.map(t => t.name), ['get_capabilities', 'list_phases', 'read_phase', 'run_checks', 'export_phase', 'search_entities', 'coverage', 'search_text']);
 	const caps = byId[3].result.structuredContent;
 	assert.equal(caps.limits.network, false);
 	assert.equal(caps.limits.writes, false);

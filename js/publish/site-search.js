@@ -157,7 +157,7 @@
 		var works = idx.map(function(e) { return e.work; }).filter(function(w, i, a) { return w && a.indexOf(w) === i; });
 		var schemes = o.schemes || [];
 		var run = '(function() {\n' + (schemes.length ? P.refFind.toString() + '\n' : '') + fold.toString() + '\n' + (greek ? translit.toString() : 'function translit(t) { return ""; }') + '\n('
-			+ P.searchReader.toString() + ')(' + JSON.stringify(schemes).replace(/</g, '\\u003c') + ');\n})();';
+			+ P.searchReader.toString() + ')(' + JSON.stringify(schemes).replace(/</g, '\\u003c') + ', (' + P.searchMatcher.toString() + ')(fold, translit));\n})();';
 		return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Search · ' + esc(title) + '</title>'
 			+ '<style>body{font:16px/1.5 Georgia,serif;max-width:46rem;margin:2rem auto;padding:0 1rem}input{font:inherit;width:100%;max-width:30rem;padding:.3rem .5rem}input[type=checkbox]{width:auto;padding:0;margin:0 .2rem 0 0;vertical-align:middle}select{font:inherit;padding:.3rem}#filters>summary{font:14px sans-serif;cursor:pointer;margin:.6rem 0}ol{padding-left:1.4rem}li{margin:.7rem 0}.pb{font:13px sans-serif;color:#666}.t{font-size:1.1em}.tr{color:#444}.nt{font-size:.9em;color:#555;border-left:2px solid #ddd;padding-left:.5rem;margin-top:.2rem}mark{background:#fde68a}fieldset{font:14px sans-serif;border:1px solid #ddd;margin:.6rem 0}fieldset label{display:inline-block;margin-right:.8rem}.n{color:#666}#why{color:#444}#why:empty{display:none}button{font:14px sans-serif;padding:.3rem .6rem}#copied{font:14px sans-serif;overflow-wrap:anywhere}nav{font:14px sans-serif}</style></head><body>\n'
 			+ '<nav><a href="index.html">' + esc(o.home) + '</a> · Search</nav>\n<h1>Search</h1>\n'
@@ -175,5 +175,5 @@
 	P.searchPage = searchPage;
 	P.searchHTML = searchHTML; P.withRefs = withRefs;
 	P.searchFold = fold;
-	P.unesc = unesc; P.plain = plain;
+	P.unesc = unesc; P.plain = plain; P.tagEnd = tagEnd;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3PUB_PARTS = globalThis.T3PUB_PARTS || {}) : (window.T3PUB_PARTS = window.T3PUB_PARTS || {}));

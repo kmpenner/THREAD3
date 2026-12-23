@@ -39,8 +39,8 @@
 			+ (search ? '\n<form action="search.html" role="search"><label for="q">Search all works</label><br><input id="q" name="q" type="search"> <button>Search</button></form>' : '')
 			+ '\n<ul>\n' + list + '\n</ul>\n<footer>' + corpus.works.length + (corpus.works.length === 1 ? ' work' : ' works') + '. Made with THREAD3. <a href="corpus.json">The list as data</a>.</footer>\n</body></html>\n';
 		var data = Object.assign({}, corpus, { works: corpus.works.map(function(w) { return made[w.id] ? Object.assign({}, w, { edition: 'works/' + w.slug + '/edition.xml', page: made[w.id].href }) : w; }) });
-		return [{ name: 'index.html', data: index }].concat(search ? [{ name: 'search.html', data: search }] : [], [{ name: 'corpus.json', data: JSON.stringify(data, null, 1) + '\n' }], files,
-			[{ name: 'README.txt', data: corpus.title + '\n\nA static website made by THREAD3. Upload this folder to any web host. index.html lists the works' + (search ? ', search.html searches all of them' : '') + ', corpus.json is the list as data, and works/ holds each edition with its own README.txt and licences.\n' }]);
+		return [{ name: 'index.html', data: index }].concat(search ? [{ name: 'search.html', data: search }] : [], [{ name: 'corpus.json', data: JSON.stringify(data, null, 1) + '\n' }, { name: 'llms.txt', data: P.corpusLlms(corpus, made) }], files,
+			[{ name: 'README.txt', data: corpus.title + '\n\nA static website made by THREAD3. Upload this folder to any web host. index.html lists the works' + (search ? ', search.html searches all of them' : '') + ', corpus.json is the list as data, llms.txt introduces the works to a reader\'s AI assistant, and works/ holds each edition with its own README.txt and licences.\n' }]);
 	}
 	P.corpusFiles = corpusFiles;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3PUB_PARTS = globalThis.T3PUB_PARTS || {}) : (window.T3PUB_PARTS = window.T3PUB_PARTS || {}));

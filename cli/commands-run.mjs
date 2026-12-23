@@ -5,6 +5,24 @@
 */
 import { fs, path, vm, crypto, createInterface, ROOT, scripts, T3ED, tierOf, skill, isFolder, load, save, stageOf, taskDir, writeTask, readTask, prepareStage, ingestStage, validatePhase, reportDraft } from './lib.mjs';
 
+const STAGE = { type: 'object', properties: { stage: { type: 'string', description: 'A phase id from list_phases, such as transcribe or translate' } }, required: ['stage'] }, NONE = { type: 'object', properties: {} };
+const MCP_TOOLS = [
+	{ name: 'get_capabilities', description: 'The project, its phases and their status, and what this server can and cannot do.', inputSchema: NONE },
+	{ name: 'list_phases', description: 'The phases of the edition, each with its status.', inputSchema: NONE },
+	{ name: 'read_phase', description: 'The approved work of one phase, or its latest draft when none is approved.', inputSchema: STAGE },
+	{ name: 'run_checks', description: 'The automatic checks on the work of one phase.', inputSchema: STAGE },
+	{ name: 'export_phase', description: 'The work of one phase as text.', inputSchema: STAGE },
+	{ name: 'search_entities', description: 'The persons, places and groups tagged in the edition whose name contains the query; all of them without one.', inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Part of a name as the text spells it' } } } },
+	{ name: 'coverage', description: 'What the assembled edition holds, what it lacks, which parts no editor has checked, and how to cite it. Call this before drawing conclusions from the edition, above all from finding nothing.', inputSchema: NONE },
+	{ name: 'search_text', description: 'Find passages in the text, translation, marginal notes and lemmas of the assembled edition, or read a passage by its reference. Accents and vowel points are ignored. Quote from what it returns, give the ref, and say so when its status is unreviewed.', inputSchema: { type: 'object', properties: {
+		query: { type: 'string', description: 'Words, all of which must occur. "a phrase" in quotation marks for whole words in order, -word to leave out passages with a word, * for any letters' },
+		passage: { type: 'string', description: 'A reference or range, such as Isa.1.17 or 1.17-1.19, to read or to search within' },
+		match: { type: 'string', enum: ['contains', 'starts', 'ends', 'exact'], description: 'How a word outside quotation marks matches; contains by default' },
+		any: { type: 'boolean', description: 'Find passages with any of the words rather than all' },
+		limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Passages to return; 20 by default' },
+		offset: { type: 'integer', minimum: 0, description: 'Where to start; use next from the last result' } } } }
+];
+
 export const runCommands = {
 	// MCP over this project (Westphal's bbaw-dse-mcp contract shape): stdio JSON-RPC, read-only,
 	// every result provenance-stamped, failures returned as envelopes rather than thrown.
@@ -12,9 +30,9 @@ export const runCommands = {
 		let p = null, loadErr = '';
 		try { p = load(dir); } catch (e) { loadErr = e.message; }
 		const prov = extra => ({ project: p ? (p.item && (p.item.title || p.item.witness)) || p.id : null, projectDir: dir, at: new Date().toISOString(), ...(loadErr ? { loadError: loadErr } : {}), ...(extra || {}) });
-		const caps = () => ({ server: 'thread3', version: '0.2.0', project: p ? { id: p.id, title: (p.item && (p.item.title || p.item.witness)) || null } : null,
+		const caps = () => ({ server: 'thread3', version: '0.3.0', project: p ? { id: p.id, title: (p.item && (p.item.title || p.item.witness)) || null } : null,
 			stages: p ? T3ED.STAGES.map(s => { const ph = p.phases[s]; return { id: s, status: ph ? ph.status : 'unknown' }; }) : [],
-			tools: ['get_capabilities', 'list_phases', 'read_phase', 'run_checks', 'export_phase', 'search_entities'],
+			tools: MCP_TOOLS.map(x => x.name),
 			limits: { network: false, writes: false, approval: 'edits need the editor; this server only reads approved and drafted work' } });
 		const toolResult = (payload) => ({ content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload, _meta: { provenance: prov() } });
 		const workOf = stage => {
@@ -30,6 +48,17 @@ export const runCommands = {
 			if (!c || !c.curated) return '';
 			if (c.curated.WORK) return c.curated.WORK;
 			return Object.entries(c.curated).map(([k, v]) => `=== ${k.toUpperCase()} ===\n${v}`).join('\n\n');
+		};
+		// the assembled edition as the website would publish it, made once and only when asked for
+		let made;
+		const edition = () => {
+			if (made) return made;
+			if (typeof T3PUB === 'undefined') for (const f of scripts(['thread3-publish'])) vm.runInThisContext(fs.readFileSync(f, 'utf8'), { filename: f });
+			const pub = T3ED.publication(p);
+			if (!pub) return null;
+			const opts = { DOMParser, settings: pub.settings, project: p, index: T3ED.nameIndex(p) };
+			opts.reading = T3PUB.html(pub.xml, opts);
+			return (made = { reading: opts.reading, coverage: T3PUB.coverage(pub.xml, opts) });
 		};
 		const call = (name, args) => {
 			args = args || {};
@@ -60,6 +89,16 @@ export const runCommands = {
 					const ents = T3TOOLS.entities(T3ED.approvedWork(p, 'entities') || workOf('entities'));
 					return { query: args.query || '', matches: ents.filter(e => !q || e.text.toLowerCase().includes(q)) };
 				}
+				case 'coverage': case 'search_text': {
+					const ed = edition();
+					if (!ed) return { error: 'Assemble has no approved edition yet; read the phases one by one with read_phase', tool: name };
+					if (name === 'coverage') return ed.coverage;
+					const found = T3PUB.searchPassages(ed.reading, args);
+					if (found.error) return { ...found, tool: name };
+					const status = {};
+					for (const x of ed.coverage.parts) if (/^(text|translation)$/.test(x.part)) status[x.part] = x.status;
+					return { ...found, status, cite: ed.coverage.cite };
+				}
 				default: return { error: `unknown tool ${name}`, tool: name };
 			}
 		};
@@ -70,9 +109,9 @@ export const runCommands = {
 			try { msg = JSON.parse(line); } catch (e) { continue; }
 			const reply = obj => process.stdout.write(JSON.stringify(obj) + '\n');
 			if (msg.id === undefined || msg.id === null) continue; // notification
-			if (msg.method === 'initialize') reply({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'thread3', version: '0.2.0' }, _meta: { provenance: prov() } } });
+			if (msg.method === 'initialize') reply({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'thread3', version: '0.3.0' }, _meta: { provenance: prov() } } });
 			else if (msg.method === 'ping') reply({ jsonrpc: '2.0', id: msg.id, result: {} });
-			else if (msg.method === 'tools/list') reply({ jsonrpc: '2.0', id: msg.id, result: { tools: ['get_capabilities', 'list_phases', 'read_phase', 'run_checks', 'export_phase', 'search_entities'].map(n => ({ name: n, description: n.replace(/_/g, ' '), inputSchema: { type: 'object', properties: ['stage', 'query'].reduce((a, k) => (a[k] = { type: 'string' }, a), {}) } })), _meta: { provenance: prov() } } });
+			else if (msg.method === 'tools/list') reply({ jsonrpc: '2.0', id: msg.id, result: { tools: MCP_TOOLS, _meta: { provenance: prov() } } });
 			else if (msg.method === 'tools/call') reply({ jsonrpc: '2.0', id: msg.id, result: toolResult(call(msg.params && msg.params.name, (msg.params && msg.params.arguments) || {})) });
 			else reply({ jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: 'method not found: ' + msg.method } });
 		}

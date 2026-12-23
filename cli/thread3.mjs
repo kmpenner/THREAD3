@@ -65,7 +65,7 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   rescore DIR [--stage transcribe] [--out report.json]
       re-score every stored cycle of a stage (default transcribe) against its approved text; no model calls
   mcp DIR
-      MCP server (stdio, read-only) over this project: get_capabilities, list_phases, read_phase, run_checks, export_phase, search_entities
+      MCP server (stdio, read-only) over this project: get_capabilities, list_phases, read_phase, run_checks, export_phase, search_entities, coverage, search_text
   prepare DIR STAGE [--guidance TEXT]      write tasks/STAGE-N/ for the agent
   ingest DIR STAGE                         record tasks/STAGE-N/reply.md as the draft
   approve DIR STAGE                        (editor) approve the draft
