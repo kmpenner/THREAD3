@@ -20,7 +20,7 @@ Approval moves the project to the next phase, which again opens with guidance. T
 
 ### First run, scopes, deterministic tools, publishing, and collaboration
 
-- **Sample edition and scopes:** The project menu at the top of the page offers a sample edition (`data/sample/marchalianus-p175.json`, Isaiah 1:16b–24a in Codex Marchalianus). It has work in fifteen phases, most of it machine-approved and not reviewed by an editor; it has one witness, so nothing was collated. New editors can inspect its drafts and checks before starting their own work. The start screen has four scope presets (*Full edition*, *Critical text with apparatus*, *Text and translation*, *Diplomatic transcription*) that switch unneeded phases off at creation.
+- **Sample edition and scopes:** The start screen and the project menu offer a sample edition (`data/sample/marchalianus-p175.json`, Isaiah 1:16b–24a in Codex Marchalianus). It has work in fifteen phases, most of it machine-approved and not reviewed by an editor; it has one witness, so nothing was collated. New editors can inspect its drafts and checks before starting their own work. The start screen has four scope presets (*Full edition*, *Critical text with apparatus*, *Text and translation*, *Diplomatic transcription*) that switch unneeded phases off at creation.
 - **Deterministic baseline, witness import (`js/thread3-baseline.js`, `js/thread3-tools.js`):** Rather than relying on model memory for collation or regularisation, THREAD3 aligns witnesses deterministically with Needleman–Wunsch, learns regularisation rules into an editable ledger, checks annotations and authority links, and validates the assembled TEI against `tei_all.rng` (via `xmllint-wasm`). Editors can add comparison witnesses to their browser library by pasting verse-numbered text, or loading TEI `<ab n="…">`. Printed or handwritten pages read by an outside OCR/HTR tool come in as PAGE XML, ALTO or hOCR.
 - **Visual curation (`js/thread3-teiedit.js`, `js/thread3-colledit.js`):** Curators edit TEI markup, variant units, witness support, and regularisations in visual workspaces alongside OpenSeadragon page images, with check warnings that jump straight to the offending passage in the source (`Alt+N` / `Alt+P`), line-by-line draft-vs-curated `Diff` mode (`Alt+D`), a pinned conventions & standards strip directly above the editor, and `<facsimile>` line-to-zone synchronization (clicking a line number pans/zooms the page image to that line).
 - **Form editors for identification and phase briefs (`js/thread3-formedit.js`):** Orient's identification and Plan's phase briefs are JSON in the project, but curators edit them as forms: each identification claim with its confidence and verification flag, and each later phase's goal, inputs, conventions, traps, and checks. The JSON source stays one click away.
@@ -73,7 +73,7 @@ python3 -m http.server 8000
 
 *(If you have Node.js installed, `npm run serve` does the same thing.)*
 
-Then open <http://localhost:8000/> in your browser and choose **Sample edition (Isaiah, Marchalianus)** from the project menu at the top to look through an example.
+Then open <http://localhost:8000/> in your browser and choose **Open the sample edition** to look through an example.
 
 ### With your own AI agent
 

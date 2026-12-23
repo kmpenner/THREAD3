@@ -476,7 +476,7 @@ function renderMain() {
 
 function sampleBanner() {
 	if (!P || !P.sample || P.sampleSeen) return '';
-	return '<div class="banner"><div><b>This is the sample edition.</b> Every phase is approved: read the guidance, the model’s draft, the checks and the editor’s corrections in each, '
+	return '<div class="banner"><div><b>This is the sample edition.</b> An editor approved Orient and Plan; the later phases are machine-approved and not reviewed, so read it as an example, not a checked edition. See each phase’s guidance, draft and checks '
 		+ 'using the phase list on the left and the cycle history at the foot. To try a phase yourself, use “Reopen phase”. Your own work starts from “+ New project…”.</div>'
 		+ '<span class="sp"></span><button id="closeSampleBanner">Got it</button></div>';
 }

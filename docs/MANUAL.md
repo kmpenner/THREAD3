@@ -45,9 +45,9 @@ Because projects live in browser storage, clearing site data deletes them:
 
 The sample is Isaiah 1:16b–24a on p. 175 of Codex Marchalianus. You need no account and no model key. The page images load from the Vatican Library's server, so you do need to be online.
 
-**It is mostly unreviewed machine work.** An editor approved Orient and Plan. The other thirteen phases with work in them were approved automatically and are marked "machine-approved: not reviewed". Use the sample to see how THREAD3 works, not as a checked edition. (Its opening banner speaks of the editor's corrections; there are few.)
+**It is mostly unreviewed machine work.** An editor approved Orient and Plan. The other thirteen phases with work in them were approved automatically and are marked "machine-approved: not reviewed". Use the sample to see how THREAD3 works, not as a checked edition.
 
-1. **Open it.** In the project menu at the top of the page, choose **Sample edition (Isaiah, Marchalianus)**. This makes your own copy, so nothing you do can damage the original.
+1. **Open it.** On the start screen, choose **Open the sample edition**, or pick **Sample edition (Isaiah, Marchalianus)** in the project menu at the top of any page. This makes your own copy, so nothing you do can damage the original.
 2. **Look at the phase list on the left.** It shows each phase's state. Collate and Apparatus have no draft because there is only one witness. Constitute and Review are outside this edition's scope.
 3. **Open Orient, then Plan.** Orient identifies the witness and states how sure each claim is. Plan holds the brief that guides each later phase.
 4. **Open Transcribe.** Compare the transcription with the page image. Read the checks, then open the cycle history at the foot of the page to see the model, the guidance and the draft.

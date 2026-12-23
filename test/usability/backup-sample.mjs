@@ -34,11 +34,12 @@ export const blocks = [
 		const { page, check, wait, dl, fs, path, ROOT, errors, vm, DOMParser, scripts, browser, server, PORT } = ctx;
 	// the sample
 	await page.evaluate(() => openProject(null));
-	await page.evaluate(() => openSample());
+	await page.click('#openSample');
 	await page.waitForFunction(() => window.P && P.sample, { timeout: 15000 });
 	await wait(500);
 	const sm = await page.evaluate(() => ({ prog: T3ED.progress(P), banner: !!document.querySelector('.banner #closeSampleBanner') }));
 	check('the sample opens, finished, with a guide banner', sm.prog.done === sm.prog.total && sm.prog.total === 17 && sm.banner, JSON.stringify(sm));
+	check('the sample banner says most phases are unreviewed', await page.$eval('.banner', e => /machine-approved and not reviewed/.test(e.textContent)));
 	// the sample carries no usage (its cycles were stripped), so give two drafts usage and watch the rail total them
 	await page.evaluate(() => { [['orient', 62000, 0.61], ['plan', 63000, 0.62]].forEach(([s, tok, cost]) => { const c = P.phases[s].cycles[0]; if (c) c.usage = { total_tokens: tok, cost }; }); save(); renderRail(); });
 	const spend = await page.$eval('#rail .spend', e => e.textContent).catch(() => '');

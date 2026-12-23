@@ -35,7 +35,7 @@ git clone https://github.com/kmpenner/THREAD3.git
 cd THREAD3
 npm run serve        # runs: python3 -m http.server 8000
 ```
-Open <http://localhost:8000/>. The root address opens the Guided Edition; choose **Sample edition (Isaiah, Marchalianus)** from the project menu at the top to check that it works.
+Open <http://localhost:8000/>. The root address opens the Guided Edition; choose **Open the sample edition** to check that it works.
 
 ---
 
@@ -80,7 +80,7 @@ Run `npm run test:all` before every merge to `master` and after updating any scr
 ## 5. Maintaining Sample Data & Skills
 
 ### Sample Data (`data/sample/marchalianus-p175.json`)
-- `data/sample/marchalianus-p175.json` is the sample edition opened from the project menu. Opening it makes a copy in the browser, so changes made there do not alter the file.
+- `data/sample/marchalianus-p175.json` is the sample edition opened from the start screen or the project menu. Opening it makes a copy in the browser, so changes made there do not alter the file.
 
 ### Editing Skill (`data/skill/SKILL.md`)
 - `data/skill/SKILL.md` is the single source of truth for all 19 stage prompts and common rules (`T3ED.parseSkill`).
