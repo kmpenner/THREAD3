@@ -38,10 +38,16 @@ function mockGitHub() {
 	repo.file = p => blobs[trees[commits[repo.ref].tree][p]].toString();
 	repo.log = log;
 	repo.fetch = async (url, init) => {
+		if (url.startsWith('https://raw.githubusercontent.com/me/ed/')) {
+			const [sha, ...rest] = url.slice(40).split('/'), b = blobs[trees[commits[sha].tree][rest.map(decodeURIComponent).join('/')]];
+			log.push('RAW');
+			return { ok: !!b, status: b ? 200 : 404, arrayBuffer: async () => new Uint8Array(b).buffer };
+		}
 		const m = url.replace('https://api.github.com/repos/me/ed', ''), body = init.body && JSON.parse(init.body);
 		log.push(init.method + ' ' + m.replace(/[0-9a-f]{40}/g, 'SHA'));
-		assert.equal(init.headers.Authorization, 'Bearer tok');
+		assert.equal(init.headers.Authorization, repo.anon ? undefined : 'Bearer tok');
 		const ok = j => ({ ok: true, status: 200, json: async () => j });
+		if (m === '') return ok({ default_branch: 'main' });
 		let r;
 		if ((r = /^\/git\/ref\/heads\/main$/.exec(m))) return ok({ object: { sha: repo.ref } });
 		if ((r = /^\/git\/commits\/(\w+)$/.exec(m))) return ok({ tree: { sha: commits[r[1]].tree } });
@@ -49,7 +55,7 @@ function mockGitHub() {
 		if ((r = /^\/git\/blobs\/(\w+)$/.exec(m))) return ok({ content: blobs[r[1]].toString('base64'), encoding: 'base64' });
 		if (m === '/git/blobs') return ok({ sha: putBlob(Buffer.from(body.content, 'base64')) });
 		if (m === '/git/trees') { const map = { ...trees[body.base_tree] }; body.tree.forEach(x => { map[x.path] = x.sha; }); return ok({ sha: putTree(map) }); }
-		if (m === '/git/commits') return ok({ sha: putCommit({ tree: body.tree, parents: body.parents, message: body.message, author: body.author }) });
+		if (m === '/git/commits') return ok({ sha: putCommit({ tree: body.tree, parents: body.parents, message: body.message, author: body.author || { name: '' }, files: Object.keys(trees[body.tree]).filter(k => trees[body.tree][k] !== trees[commits[body.parents[0]].tree][k]) }) });
 		if (m === '/git/refs/heads/main') { assert.equal(commits[body.sha].parents[0], repo.ref); repo.ref = body.sha; return ok({}); }
 		if ((r = /^\/compare\/(\w+)\.\.\.(\w+)$/.exec(m))) {
 			const list = []; let c = r[2];
@@ -118,4 +124,74 @@ test('errors say what is wrong', async () => {
 	const cfg = { repo: 'me/ed', token: 'bad', fetch: async () => ({ ok: false, status: 401, json: async () => ({}) }) };
 	await assert.rejects(T3ED.ghPublish(project(), cfg, {}), /token was refused/);
 	assert.throws(() => T3ED.ghFiles(project(), { repo: 'nope', token: 't' }), /owner\/name/);
+});
+
+test('ghAddress reads the forms people paste', () => {
+	const A = T3ED.ghAddress;
+	assert.deepEqual(A('me/ed'), { repo: 'me/ed', branch: '' });
+	assert.deepEqual(A('https://github.com/me/ed.git'), { repo: 'me/ed', branch: '' });
+	assert.deepEqual(A(' github.com/me/ed/ '), { repo: 'me/ed', branch: '' });
+	assert.deepEqual(A('https://github.com/me/ed/tree/autopilot/2026-12-01'), { repo: 'me/ed', branch: 'autopilot/2026-12-01' });
+	['', 'ed', 'https://github.com/me', 'https://example.org/me/ed', 'javascript:alert(1)'].forEach(x => assert.equal(A(x), null, x));
+});
+
+test('two people publishing from THREAD3 are each offered the other\'s work, and neither overwrites it', async () => {
+	const gh = mockGitHub(), a = project(), cfg = { repo: 'me/ed', branch: 'main', token: 'tok', fetch: gh.fetch }, F = 'phases/transcribe.xml';
+	const pubA = await T3ED.ghPublish(a, cfg, { seen: {} });
+	assert.ok(pubA.seen[F]);
+
+	// B opens it from GitHub without a token
+	gh.anon = true; gh.log.length = 0;
+	const open = await T3ED.ghOpen({ repo: 'me/ed', fetch: gh.fetch }), b = open.project;
+	gh.anon = false;
+	assert.equal(b.id, a.id);
+	assert.equal(open.branch, 'main');
+	assert.deepEqual(JSON.parse(JSON.stringify(b)), JSON.parse(JSON.stringify(a)));
+	assert.ok(gh.log.filter(l => l !== 'RAW').length <= 5, 'files do not use up the anonymous API limit');
+
+	const revise = (p, from, to) => {
+		const ph = p.phases.transcribe, bl = { ...ph.approved, WORK: ph.approved.WORK.replace(from, to) };
+		ph.cycles.push({ ...ph.cycles[0], n: ph.cycles.length + 1, blocks: bl, curated: bl }); ph.approved = bl;
+	};
+	revise(b, 'ሞተ፡', 'ሞተ፡ ዮሴፍ፡');
+	const pubB = await T3ED.ghPublish(b, cfg, { seen: open.seen, author: { name: 'B' } });
+	assert.ok(pubB.written.includes(F));
+
+	// A, who has changed nothing there, is offered it without a conflict
+	const r = await T3ED.ghFiles(a, cfg, { since: pubA.commit }), ch = T3ED.ghChanges(a, r, pubA.seen);
+	assert.deepEqual(ch.edits.map(e => [e.stage, e.conflict]), [['transcribe', false]]);
+	assert.match(ch.edits[0].blocks.WORK, /ዮሴፍ፡/);
+	assert.equal(r.by[F][0].author, 'B');
+
+	// A changes the same phase and publishes without looking: B's file is held, twice over
+	revise(a, 'ወአመ፡', 'ወአመ');
+	const blind = await T3ED.ghPublish(a, cfg, { seen: pubA.seen });
+	assert.ok(blind.held.includes(F));
+	assert.ok((await T3ED.ghPublish(a, cfg, { seen: blind.seen })).held.includes(F));
+	assert.match(gh.file(F), /ዮሴፍ፡/);
+	const r2 = await T3ED.ghFiles(a, cfg, {}), ch2 = T3ED.ghChanges(a, r2, blind.seen);
+	assert.deepEqual(ch2.conflicts, ['transcribe']);
+
+	// once A has reviewed it, A's own version can be published
+	const after = await T3ED.ghPublish(a, cfg, { seen: { ...blind.seen, [F]: r2.seen[F] } });
+	assert.ok(!after.held.includes(F));
+	assert.doesNotMatch(gh.file(F), /ዮሴፍ፡/);
+});
+
+test('a repo that holds another project is not written over; one without a project cannot be opened', async () => {
+	const gh = mockGitHub(), cfg = { repo: 'me/ed', branch: 'main', token: 'tok', fetch: gh.fetch };
+	await assert.rejects(T3ED.ghOpen(cfg), /holds no THREAD3 project/);
+	await T3ED.ghPublish(project(), cfg, { seen: {} });
+	const other = project(); other.id = 'another';
+	await assert.rejects(T3ED.ghPublish(other, cfg, { seen: {} }), /already holds another project/);
+});
+
+test('a project with malformed ids is refused when opened from GitHub', async () => {
+	const X = '\"><img src=x onerror=alert(1)>';
+	for (const spoil of [p => { p.materials.push({ id: X, kind: 'text' }); }, p => { p.requests.push({ id: X }); }, p => { p.phases.transcribe.cycles[0].n = X; }, p => { p.id = X; }]) {
+		const gh = mockGitHub(), cfg = { repo: 'me/ed', branch: 'main', token: 'tok', fetch: gh.fetch }, p = project();
+		spoil(p);
+		await T3ED.ghPublish(p, cfg, { seen: {} });
+		await assert.rejects(T3ED.ghOpen(cfg), /was not opened: .*malformed/);
+	}
 });

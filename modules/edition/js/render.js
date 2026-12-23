@@ -297,7 +297,7 @@ function briefPanel(s) {
 		+ '<div><h4>Traps</h4>' + list(b.traps) + '</div><div><h4>Checks</h4>' + list(b.checks) + '</div>'
 		+ '<div><h4>Inputs</h4><p>' + ((b.inputs || []).map(function(i) {
 			var r = P.requests.filter(function(q) { return q.id === i; })[0];
-			return esc(i) + (r ? ' <span class="st ' + r.status + '">(' + esc(r.status) + (r.material ? ' as ' + esc(r.material) : '') + ')</span>' : '');
+			return esc(i) + (r ? ' <span class="st ' + esc(r.status) + '">(' + esc(r.status) + (r.material ? ' as ' + esc(r.material) : '') + ')</span>' : '');
 		}).join(', ') || 'everything so far') + '</p></div>'
 		+ '<div><h4>Output</h4><p>' + esc(b.output || '') + '</p></div>'
 		+ (b.conventions ? '<div class="full"><h4>Conventions</h4>' + list(convArr(b.conventions)) + '</div>' : '')
@@ -312,12 +312,12 @@ function historyPanel(s) {
 	return '<details class="panel history"><summary>' + past.length + ' earlier draft' + (past.length > 1 ? 's' : '') + ' in this phase</summary>'
 		+ past.map(function(c) {
 			var kd = T3ED.cycleKind(c);
-			return '<div class="c"><b>Cycle ' + c.n + '</b> <span class="kind kind-' + kd.kind + '" title="' + esc(kd.label) + '">' + esc(kd.kind.replace(/-/g, ' ')) + '</span> · ' + (c.self ? 'Written by ' + esc(c.by || 'the editor') : esc(c.model || 'pasted')) + (c.by && !c.self ? ' · ' + esc(c.by) : '') + (c.ms ? ' · ' + (c.ms / 1000).toFixed(0) + ' s' : '')
+			return '<div class="c"><b>Cycle ' + esc(c.n) + '</b> <span class="kind kind-' + kd.kind + '" title="' + esc(kd.label) + '">' + esc(kd.kind.replace(/-/g, ' ')) + '</span> · ' + (c.self ? 'Written by ' + esc(c.by || 'the editor') : esc(c.model || 'pasted')) + (c.by && !c.self ? ' · ' + esc(c.by) : '') + (c.ms ? ' · ' + (c.ms / 1000).toFixed(0) + ' s' : '')
 				+ (c.guidance ? '<br><span class="who h">you</span> ' + esc(c.guidance) : '')
 				+ (c.feedback ? '<br><span class="who h">you</span> sent back: ' + esc(c.feedback) : '')
 				+ (c.approved ? (c.autopilot ? '<br><span class="who m">Autopilot</span> machine-approved; no person has checked it' : '<br><span class="who h">you</span> approved' + (T3ED.curatedChanged(c) ? ' with edits' : '')) : '')
-				+ '<div class="actions"><button type="button" class="cycCompare" data-n="' + c.n + '" title="Show what changed between this cycle and the current one">Compare with current</button>'
-				+ '<button type="button" class="cycExport" data-n="' + c.n + '" title="Download this cycle’s blocks (curated where it was curated)">Export this cycle</button></div>'
+				+ '<div class="actions"><button type="button" class="cycCompare" data-n="' + esc(c.n) + '" title="Show what changed between this cycle and the current one">Compare with current</button>'
+				+ '<button type="button" class="cycExport" data-n="' + esc(c.n) + '" title="Download this cycle’s blocks (curated where it was curated)">Export this cycle</button></div>'
 				+ '</div>';
 		}).join('') + '</details>';
 }

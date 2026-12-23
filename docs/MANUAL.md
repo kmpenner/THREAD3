@@ -1,6 +1,6 @@
 # THREAD3 User Manual
 
-THREAD3 is a static, browser-based workbench for scholarly editing, inspired by VMR CRE (the Virtual Manuscript Room collaborative research environment), hosted at <https://kmpenner.github.io/THREAD3/>. It is built around the **Guided Edition**, which takes one section of one written witness — a manuscript page, papyrus, inscription, or print — through nineteen structured phases to a finished TEI P5 digital edition. In every phase, a language model drafts and you decide.
+THREAD3 is a static, browser-based platform for scholarly editing, inspired by VMR CRE (the Virtual Manuscript Room collaborative research environment), hosted at <https://kmpenner.github.io/THREAD3/>. It is built around the **Guided Edition**, which takes one section of one written witness — a manuscript page, papyrus, inscription, or print — through nineteen structured phases to a finished TEI P5 digital edition. In every phase, a language model drafts and you decide.
 
 No THREAD3 server holds your work. Projects and settings live in your browser's storage. Prompts, materials and page images go to the model endpoint you choose, along with your API key. Some buttons contact other services; the [overview](OVERVIEW.md#data-privacy-and-outside-services) lists them.
 
@@ -256,6 +256,30 @@ In the **Project** tab:
 - **Download report (`report.html` / `report.csv`)** — full audit trail: models, cycles, token counts, costs, checks raised, reviewer notes, and measured edit rates per phase.
 - **Export / Import project (`.json`)** — full project backup and transfer.
 - **Share a phase / Merge project** — export a single phase packet with reviewer attribution and notes, or merge two copies of a project phase by phase.
+
+### Working together through GitHub
+
+Several editors can share one project through a GitHub repository. Each works on their own copy in their own browser, and reviews what the others publish.
+
+**To share a project**
+
+1. On GitHub, make a repository with a README, and a fine-grained token for it with *Contents: read and write*.
+2. In THREAD3, open the **Project** tab, then **Share through GitHub or a folder**, enter the repository and token, and click **Connect**, then **Publish to GitHub**. One repository branch holds one project.
+3. Give your colleagues write access on GitHub, then click **Copy link for a colleague** and send them the link.
+
+**To join a project**
+
+1. Open the link, or enter the repository under **Open a shared project** on the start screen, and click **Open from GitHub**. A public repository needs no token to open. If you already have the project, your own copy opens and is not overwritten.
+2. To publish your work back, add your own token in the **Project** tab.
+
+**To review a colleague's work**
+
+1. Click **Check GitHub for changes**. Each phase that changed is shown as a comparison with yours, with its author and the results of THREAD3's checks.
+2. **Accept** makes it a new cycle credited to its author and reopens the phase for your approval. **Reject** keeps yours, and your next publish replaces theirs; their version stays in the repository's history.
+
+Publishing never overwrites a phase that a colleague has changed and you have not yet reviewed: THREAD3 keeps their version and tells you.
+
+**Limits.** Only the work in the phases is compared. Materials, images, project settings and the record of cycles are not merged, and the last person to publish sets them, so agree who changes those. Two people cannot type in one text at the same time. Everything in a public repository is public, including prompts, notes and images. Open links only from people you know.
 
 ### Autopilot: a whole edition with no editor
 In the **Project** tab, **Autopilot** (hidden when *Work without AI* is on or no model key is set) runs every phase you have not approved, in order, with the model set in the model panel. Set a spending cap (default US$5), the redrafts allowed per phase (default 3) and the phase to start from, then **Start**; **Stop** ends the run after the current call. While it runs, the page follows the phase Autopilot is working on (the rail marks it "Autopilot now"); opening another phase stops following, and a **Follow** button in the page head resumes it. A phase Autopilot owns — from drafting through checking to machine-approval or redraft — is view-only until it lets go, and drafting by hand is refused while a run is in progress. When the run ends, the page stays on the last phase it worked on.

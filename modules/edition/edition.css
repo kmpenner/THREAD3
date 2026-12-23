@@ -329,6 +329,7 @@ details.more > summary { display: inline; cursor: pointer; }
 .repo-diff .del { color: #8a1c1c; background: rgba(138,28,28,.08); display: block; text-decoration: line-through; }
 .repo-diff .gap { color: #888; display: block; }
 .gh-form { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0; } .gh-form input { flex: 1 1 8rem; min-width: 0; }
+.gh-open { width: 100%; box-sizing: border-box; padding: .5rem .6rem; font: inherit; border: 1px solid var(--t3-border, #c9b8a0); border-radius: 6px; background: transparent; color: inherit; }
 
 /* Student mode (default): fold technical controls away. The Advanced button in the
    phase bar removes body.simple; ids are listed here rather than tagged in markup. */
@@ -444,30 +445,6 @@ body.simple label:has(> #impTessResults),
 body.simple #queryTessApi,
 body.simple label[for="queryTessApi"],
 body.simple label:has(> #queryTessApi),
-body.simple #repoPanel,
-body.simple label[for="repoPanel"],
-body.simple label:has(> #repoPanel),
-body.simple #ghRepo,
-body.simple label[for="ghRepo"],
-body.simple label:has(> #ghRepo),
-body.simple #ghBranch,
-body.simple label[for="ghBranch"],
-body.simple label:has(> #ghBranch),
-body.simple #ghToken,
-body.simple label[for="ghToken"],
-body.simple label:has(> #ghToken),
-body.simple #ghSave,
-body.simple label[for="ghSave"],
-body.simple label:has(> #ghSave),
-body.simple #ghCheck,
-body.simple label[for="ghCheck"],
-body.simple label:has(> #ghCheck),
-body.simple #ghForget,
-body.simple label[for="ghForget"],
-body.simple label:has(> #ghForget),
-body.simple #ghPublish,
-body.simple label[for="ghPublish"],
-body.simple label:has(> #ghPublish),
 body.simple #chooseFolder,
 body.simple label[for="chooseFolder"],
 body.simple label:has(> #chooseFolder),

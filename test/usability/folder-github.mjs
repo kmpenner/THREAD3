@@ -148,4 +148,89 @@ export const blocks = [
 	});
 	check('a brief naming a forbidden element is flagged before drafting, with Reopen Schema', bc.shown.includes('seg') && bc.went, JSON.stringify(bc));
 	} },
+	{ name: 'a shared project opened from GitHub in a second browser, changed there, and offered to the first', run: async (ctx) => {
+		const { page, check, browser, PORT } = ctx;
+	const blobs = {}, trees = {}, commits = {}; let n = 0, ref;
+	const put = async (page2, b64) => { const k = await page2.evaluate(s => T3ED.gitSha(Uint8Array.from(atob(s), c => c.charCodeAt(0))), b64); blobs[k] = b64; return k; };
+	trees.t0 = {}; commits.c0 = { tree: 't0', parents: [], message: 'init', author: { name: 'x' } }; ref = 'c0';
+	// one repo, held here, served to both browsers
+	const hook = async pg => {
+		await pg.exposeFunction('_sharedNet', async (method, url, bodyText, auth) => {
+			const body = bodyText && JSON.parse(bodyText); let r;
+			if ((r = /^https:\/\/raw\.githubusercontent\.com\/me\/shared\/(\w+)\/(.+)$/.exec(url))) return { raw: blobs[trees[commits[r[1]].tree][decodeURIComponent(r[2])]] };
+			const m = url.slice('https://api.github.com/repos/me/shared'.length);
+			if (method !== 'GET' && auth !== 'Bearer tok') return { status: 401, json: {} };
+			if (m === '') return { json: { default_branch: 'main' } };
+			if (m === '/git/ref/heads/main') return { json: { object: { sha: ref } } };
+			if ((r = /^\/git\/commits\/(\w+)$/.exec(m))) return { json: { tree: { sha: commits[r[1]].tree } } };
+			if ((r = /^\/git\/trees\/(\w+)\?/.exec(m))) return { json: { sha: r[1], tree: Object.entries(trees[r[1]]).map(([p, s]) => ({ path: p, type: 'blob', sha: s })) } };
+			if ((r = /^\/git\/blobs\/(\w+)$/.exec(m))) return { json: { content: blobs[r[1]] } };
+			if (m === '/git/blobs') return { json: { sha: await put(pg, body.content) } };
+			if (m === '/git/trees') { const k = 't' + (++n); trees[k] = { ...trees[body.base_tree] }; body.tree.forEach(x => { trees[k][x.path] = x.sha; }); return { json: { sha: k } }; }
+			if (m === '/git/commits') { const k = 'c' + (++n), old = trees[commits[body.parents[0]].tree]; commits[k] = { ...body, files: Object.keys(trees[body.tree]).filter(p => old[p] !== trees[body.tree][p]) }; return { json: { sha: k } }; }
+			if (m === '/git/refs/heads/main') { ref = body.sha; return { json: {} }; }
+			if ((r = /^\/compare\/(\w+)\.\.\.(\w+)$/.exec(m))) { const l = []; let c = r[2]; while (c && c !== r[1]) { l.unshift(c); c = commits[c].parents[0]; } return { json: { commits: l.map(s => ({ sha: s, commit: { message: commits[s].message, author: commits[s].author || {} } })) } }; }
+			if ((r = /^\/commits\/(\w+)$/.exec(m))) return { json: { files: commits[r[1]].files.map(f => ({ filename: f })) } };
+			return { status: 404, json: {} };
+		});
+		await pg.evaluate(() => {
+			const real = window.fetch;
+			window.fetch = async (url, init) => {
+				if (!/^https:\/\/(api\.github\.com\/repos|raw\.githubusercontent\.com)\/me\/shared/.test(String(url))) return real(url, init);
+				const r = await _sharedNet((init && init.method) || 'GET', String(url), init && init.body, init && init.headers && init.headers.Authorization);
+				return r.raw != null ? new Response(Uint8Array.from(atob(r.raw), c => c.charCodeAt(0))) : new Response(JSON.stringify(r.json), { status: r.status || 200 });
+			};
+		});
+	};
+	const before = await page.evaluate(() => ({ id: P && P.id, view, side: sideTab, hash: location.hash, by: localStorage.getItem('thread3-collab-by') }));
+	await hook(page);
+	const WORK = '<div type="edition" xml:lang="grc"><ab n="1"><lb n="1"/>λούσασθε καθαροὶ</ab></div>';
+	const publish = async pg => {
+		await pg.evaluate(() => { sideTab = 'project'; renderSide(); $('#repoPanel').prop('open', true); });
+		await pg.evaluate(() => Repo.ghPublish());
+	};
+	await page.evaluate(async W => {
+		const p = T3ED.newProject({ witness: 'Shared witness', section: 'f. 1', title: 'Shared edition' }), b = { WORK: W, NOTES: '', STATUS: 'ok' };
+		Object.assign(p.phases.transcribe, { status: 'approved', approvedAt: '2026-01-01', approved: b, cycles: [{ n: 1, guidance: '', prompt: 'P', response: 'R', blocks: b, curated: b }] });
+		await Store.put(p); await loadProjects(); openProject(p); await Repo.init(p);
+		await Repo.ghSave('me/shared', 'main', 'tok');
+		window._sharedId = p.id;
+	}, WORK);
+	await publish(page);
+	const ctx2 = await browser.createBrowserContext(), two = await ctx2.newPage();
+	await two.setViewport(page.viewport() || { width: 1400, height: 900 });
+	two.on('dialog', d => d.accept());
+	await two.goto(`http://localhost:${PORT}/modules/edition/index.html?github=me%2Fshared&branch=main`, { waitUntil: 'domcontentloaded' });
+	await two.waitForFunction(() => window.SKILL && document.querySelector('#ghOpenAddr') && $('#ghOpenAddr').val(), { timeout: 15000 }).catch(() => {});
+	const link = await two.evaluate(() => ({ addr: $('#ghOpenAddr').val(), search: location.search, opened: !!P }));
+	check('a colleague\'s link fills in the start screen and waits for a click', link.addr === 'me/shared/tree/main' && !link.search && !link.opened, JSON.stringify(link));
+	await hook(two);
+	await two.click('#ghOpen');
+	await two.waitForFunction(() => window.P && P.item.title === 'Shared edition', { timeout: 8000 }).catch(() => {});
+	const got = await two.evaluate(() => ({ title: P && P.item.title, work: P && T3ED.approvedWork(P, 'transcribe'), msg: $('#ghOpenMsg').text() }));
+	check('Open from GitHub gives the second browser the project, without a token', got.title === 'Shared edition' && got.work === WORK, JSON.stringify(got));
+	await two.evaluate(async () => {
+		sideTab = 'project'; renderSide(); await Repo.init(P);
+		const ph = P.phases.transcribe, b = { ...ph.approved, WORK: ph.approved.WORK.replace('λούσασθε', 'λούεσθε') };
+		ph.cycles.push({ ...ph.cycles[0], n: 2, blocks: b, curated: b, by: 'Ted' }); ph.approved = b; save();
+		localStorage.setItem('thread3-collab-by', 'Ted');
+		renderSide();
+	});
+	check('without a token the second browser may check but not publish', await two.evaluate(() => $('#ghPublish').prop('disabled') && !$('#ghCheck').prop('disabled')));
+	await two.evaluate(() => { $('#repoPanel').prop('open', true); });
+	await two.type('#ghToken', 'tok'); await two.click('#ghSave');
+	await two.waitForFunction(() => $('#ghPublish').length && !$('#ghPublish').prop('disabled'), { timeout: 4000 }).catch(() => {});
+	await publish(two);
+	await page.evaluate(() => Repo.ghCheck());
+	const seen = await page.evaluate(() => ({ add: $('.repo-edit[data-stage="transcribe"] .repo-diff .add').text(), who: $('.repo-edit[data-stage="transcribe"]').text(), force: $('[data-repo-accept="transcribe"][data-force]').length }));
+	check('the first browser is offered what the second published, by name and without a conflict', /λούεσθε/.test(seen.add) && /Ted/.test(seen.who) && !seen.force, JSON.stringify(seen).slice(0, 300));
+	await page.click('[data-repo-accept="transcribe"]');
+	check('accepting it credits the colleague', await page.evaluate(() => { const c = P.phases.transcribe.cycles; return c[c.length - 1].by === 'Ted' && /λούεσθε/.test(JSON.stringify(c[c.length - 1].curated)); }));
+	await ctx2.close();
+	await page.evaluate(async b => {
+		await Store.del(window._sharedId); await loadProjects();
+		if (b.hash) location.hash = b.hash;
+		openProject(projects.filter(p => p.id === b.id)[0] || null); view = b.view; sideTab = b.side; render();
+	}, before);
+	} },
 ];

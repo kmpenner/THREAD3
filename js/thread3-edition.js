@@ -370,6 +370,9 @@ var T3ED = (function(E) {
 		ghFiles: E.ghFiles,
 		ghMessage: E.ghMessage,
 		gitSha: E.gitSha,
+		ghOpen: E.ghOpen,
+		ghChanges: E.ghChanges,
+		ghAddress: E.ghAddress,
 		// preview.js
 		previewDoc: E.previewDoc,
 		previewHeader: E.previewHeader,

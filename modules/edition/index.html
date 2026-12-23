@@ -154,7 +154,7 @@ Promise.all([
 	try { last = sessionStorage.getItem(CUR); } catch (e) {}
 	if (last === null) { try { last = localStorage.getItem(CUR); } catch (e) {} }
 	var p = projects.filter(function(x) { return x.id === last; })[0] || (last === '' ? null : projects[0]) || null;
-	openProject(p);
+	if (!openFromLink()) openProject(p);
 }).catch(function(err) {
 	$('#main').html('<p class="err">Could not load the edition skill: ' + esc(err.message) + '</p>');
 });

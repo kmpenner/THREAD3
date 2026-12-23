@@ -525,7 +525,7 @@ function xmlErrNote(c, b) {
 
 function reqHTML(r) {
 	return '<div class="req"><div class="top"><b>' + esc(r.id) + '</b><span class="hint">' + esc(r.kind || '') + ' · asked at ' + esc(r.stage) + '</span>'
-		+ '<span class="st ' + r.status + '">' + esc(r.status) + (r.material ? ' → ' + esc(r.material) : '') + '</span></div>'
+		+ '<span class="st ' + esc(r.status) + '">' + esc(r.status) + (r.material ? ' → ' + esc(r.material) : '') + '</span></div>'
 		+ '<div>' + esc(r.need) + '</div>' + (r.why ? '<div class="why">Why: ' + esc(r.why) + '</div>' : '')
 		+ (r.form ? '<div class="why">Form: ' + esc(r.form) + '</div>' : '')
 		+ (r.fallback ? '<div class="why">Would accept: ' + esc(r.fallback) + '</div>' : '')

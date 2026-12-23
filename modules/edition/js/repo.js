@@ -127,6 +127,16 @@ var Repo = (function() {
 	}
 	function rejKey(ed) { return ed.stage + ':' + ed.paths.map(function(p) { return sha(review.files[p] || ''); }).join(','); }
 
+	function ghKeep(p) { return kv('readwrite', function(s) { return s.put(gh[p.id], 'gh:' + p.id); }).catch(function() {}); }
+	// a colleague's phase, accepted or rejected, is now one this browser has seen: the next publish may write over it
+	function ghReviewed(p, ed) {
+		var g = gh[p.id];
+		if (!g || !review || !review.seen) return;
+		g.seen = Object.assign({}, g.seen);
+		ed.paths.forEach(function(k) { if (review.seen[k]) g.seen[k] = review.seen[k]; });
+		ghKeep(p);
+	}
+
 	return {
 		init: function(p) {
 			if (!p || dirs[p.id] !== undefined) return Promise.resolve();
@@ -176,7 +186,7 @@ var Repo = (function() {
 				.catch(function(e) { T3.toast('Reading the folder: ' + e.message); });
 		},
 		// files from a folder or a zip: this project's → the review; another project's → offer it as a new project
-		review: function(files, from, authors) {
+		review: function(files, from, authors, remote) {
 			var p = P, meta = null, c;
 			try { meta = JSON.parse(files['thread3.json'] || 'null'); } catch (e) {}
 			if (meta && meta.projectId && meta.projectId !== p.id) {
@@ -187,9 +197,9 @@ var Repo = (function() {
 				try { np = T3ED.fromFolder(files); } catch (e) { T3.toast(e.message); return; }
 				return Store.put(np).then(loadProjects).then(function() { openProject(np); T3.toast('Project imported from the folder.'); });
 			}
-			try { c = T3ED.folderChanges(p, files); } catch (e) { review = { id: p.id, error: e.message }; renderSide(); return; }
+			try { c = remote ? T3ED.ghChanges(p, remote, gh[p.id] && gh[p.id].seen) : T3ED.folderChanges(p, files); } catch (e) { review = { id: p.id, error: e.message }; renderSide(); return; }
 			if (!rejected[p.id]) rejected[p.id] = {};
-			review = { id: p.id, files: files, changes: c, from: from, authors: authors || null };
+			review = { id: p.id, files: files, changes: c, from: from, authors: authors || null, seen: remote && remote.seen };
 			c.edits = c.edits.filter(function(ed) { return !rejected[p.id][rejKey(ed)]; });
 			sideTab = 'project'; renderSide();
 			var el = document.getElementById('repoReview'); if (el) el.scrollIntoView({ block: 'start' });
@@ -206,6 +216,7 @@ var Repo = (function() {
 			if (!ed) return;
 			var who = editAuthors(ed)[0];
 			var done = T3ED.applyFolderEdits(p, { edits: [ed] }, { by: (who && who.author) || by() || 'editor', force: force ? [stage] : null });
+			if (done.length) ghReviewed(p, ed);
 			review.changes.edits = review.changes.edits.filter(function(e) { return e !== ed; });
 			if (done.length) { save(); render(); renderSide(); T3.toast(info(stage).label + ' reopened with the edit from the folder.'); }
 		},
@@ -213,6 +224,7 @@ var Repo = (function() {
 			var p = P, ed = review.changes.edits.filter(function(e) { return e.stage === stage; })[0];
 			if (!ed) return;
 			rejected[p.id][rejKey(ed)] = new Date().toISOString();
+			ghReviewed(p, ed);
 			review.changes.edits = review.changes.edits.filter(function(e) { return e !== ed; });
 			kv('readwrite', function(s) { return s.put(rejected[p.id], 'repoRej:' + p.id); });
 			renderSide();
@@ -223,7 +235,9 @@ var Repo = (function() {
 			repo = String(repo || '').trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '');
 			if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { T3.toast('Give the repo as owner/name.'); return Promise.resolve(); }
 			gh[p.id] = { repo: repo, branch: String(branch || '').trim() || 'main', token: String(token || '').trim() || old.token || '', last: old.repo === repo ? old.last : null };
-			if (!gh[p.id].token) { T3.toast('Paste a token for the repo.'); delete gh[p.id]; return Promise.resolve(); }
+			if (old.repo === repo && old.branch === gh[p.id].branch) gh[p.id].seen = old.seen;
+			else gh[p.id].seen = {};
+			if (!gh[p.id].token) { T3.toast('Paste a token for the repo.'); if (old.repo) gh[p.id] = old; else delete gh[p.id]; return Promise.resolve(); }
 			return kv('readwrite', function(s) { return s.put(gh[p.id], 'gh:' + p.id); }).catch(function() {}).then(function() { renderSide(); });
 		},
 		ghForget: function() {
@@ -237,8 +251,8 @@ var Repo = (function() {
 			var files = T3ED.toFolder(p), written = Object.keys(files);
 			// an unreviewed (Autopilot) edition goes only to its own branch, never the one the editor publishes to
 			var target = T3ED.isUnreviewed(p) ? Object.assign({}, g, { branch: 'autopilot/' + new Date().toISOString().slice(0, 10) }) : g;
-			return T3ED.ghPublish(p, target, { base: g.branch || 'main',  message: T3ED.ghMessage(p, written.filter(function(k) { return /^phases\//.test(k); })), author: by() ? { name: by() } : null }).then(function(r) {
-				if (r.written.length && target === g) { g.last = r.commit; kv('readwrite', function(s) { return s.put(g, 'gh:' + p.id); }).catch(function() {}); }
+			return T3ED.ghPublish(p, target, { base: g.branch || 'main', seen: target === g ? g.seen || (g.last ? undefined : {}) : undefined, message: T3ED.ghMessage(p, written.filter(function(k) { return /^phases\//.test(k); })), author: by() ? { name: by() } : null }).then(function(r) {
+				if (target === g) { if (r.written.length) g.last = r.commit; g.seen = r.seen; ghKeep(p); }
 				var heldPh = r.held.filter(function(k) { return /^phases\//.test(k); });
 				T3.toast(r.written.length ? 'Published ' + r.written.length + ' file' + (r.written.length > 1 ? 's' : '') + ' to ' + g.repo + (target !== g ? ', branch ' + target.branch + ' (unreviewed)' : '') + '.' : 'GitHub already has this version.');
 				if (heldPh.length) T3.toast('Edits on GitHub not yet reviewed were kept: ' + heldPh.join(', ') + '. Check GitHub for changes.');
@@ -250,8 +264,41 @@ var Repo = (function() {
 			busy = true; renderSide();
 			return T3ED.ghFiles(p, g, { since: g.last }).then(function(r) {
 				busy = false;
-				return Repo.review(r.files, g.repo, r.by);
+				return Repo.review(r.files, g.repo, r.by, r);
 			}).catch(function(e) { busy = false; T3.toast(e.message); renderSide(); });
+		},
+		// a published project, opened from its GitHub address as a new local project
+		ghOpen: function(address, token) {
+			var a = T3ED.ghAddress(address);
+			if (!a) return Promise.reject(new Error('Give a GitHub repository as owner/name, or its address.'));
+			return T3ED.ghOpen({ repo: a.repo, branch: a.branch, token: String(token || '').trim() }).then(function(r) {
+				var np = r.project;
+				if (!np || typeof np.id !== 'string' || !np.item || !np.phases) throw new Error(r.repo + ' does not hold a readable THREAD3 project.');
+				var have = projects.filter(function(x) { return x.id === np.id; })[0];
+				if (have) {
+					// never over the local copy: open that one, and let the editor check GitHub from it
+					openProject(have);
+					return Repo.init(have).then(function() {
+						if (!gh[np.id]) { gh[np.id] = { repo: r.repo, branch: r.branch, token: String(token || '').trim(), last: null, seen: {} }; ghKeep(have); }
+						sideTab = 'project'; renderSide();
+						T3.toast('You already have this project; your copy was opened. Use Check GitHub for changes to see what differs.', 7000);
+						return have;
+					});
+				}
+				delete np.sample;
+				dirs[np.id] = null;
+				gh[np.id] = { repo: r.repo, branch: r.branch, token: String(token || '').trim(), last: r.head, seen: r.seen };
+				return Store.put(np).then(function() { return ghKeep(np); }).then(loadProjects).then(function() {
+					location.hash = np.current && np.phases[np.current] ? np.current : 'orient';
+					openProject(np);
+					T3.toast('Opened “' + (np.item.title || np.id) + '” from ' + r.repo + '. This is your own copy; publish to send changes back.', 7000);
+					return np;
+				});
+			});
+		},
+		ghLink: function() {
+			var g = gh[P.id], u = location.origin + location.pathname + '?github=' + encodeURIComponent(g.repo) + '&branch=' + encodeURIComponent(g.branch);
+			return navigator.clipboard.writeText(u).then(function() { T3.toast('Link copied. It opens this project from GitHub; for a private repo your colleague also needs a token.'); }, function() { T3.prompt('Copy this link:', { title: 'Link for a colleague', defaultValue: u, okLabel: 'Close' }); });
 		},
 		state: function() {
 			var p = P;
@@ -261,7 +308,7 @@ var Repo = (function() {
 			if (!P || P.sample) return '';
 			this.init(P);
 			var s = this.state();
-			var h = '<details class="u-mt5"' + (s.folder || review || gh[P.id] ? ' open' : '') + ' id="repoPanel"><summary><b>Project folder</b> (readable, for a repo or GitHub)</summary>';
+			var h = '<details class="u-mt5"' + (s.folder || review || gh[P.id] ? ' open' : '') + ' id="repoPanel"><summary><b>Share through GitHub or a folder</b></summary>';
 			if (!s.supported) h += '<p class="hint">Writing straight to a folder needs Chrome or Edge; here, download the folder as a .zip and check an edited .zip back.</p>';
 			else if (!s.folder) h += '<p class="hint">Writes this project as TEI and Markdown files you can read, edit and commit — choose a clone of your GitHub repo. Edits made there come back for review.</p>'
 				+ '<div class="actions"><button id="repoLink">Write this project to a folder…</button></div>';
@@ -279,7 +326,10 @@ var Repo = (function() {
 				+ '<div class="gh-form"><input id="ghRepo" placeholder="owner/name" aria-label="Repo (owner/name)"/><input id="ghBranch" placeholder="main" aria-label="Branch"/>'
 				+ '<input id="ghToken" type="password" autocomplete="off" placeholder="token" aria-label="Token"/></div><div class="actions"><button id="ghSave">Connect</button></div>';
 			else h += '<p class="hint">' + esc(g.repo) + ' · ' + esc(g.branch) + (g.last ? ' · last published ' + esc(g.last.slice(0, 7)) : ' · not yet published from here') + '</p>'
-				+ '<div class="actions"><button id="ghPublish" class="primary"' + (busy ? ' disabled' : '') + '>Publish to GitHub</button><button id="ghCheck"' + (busy ? ' disabled' : '') + '>Check GitHub for changes</button><button id="ghForget" title="Removes the repo and token from this browser">Disconnect</button></div>';
+				+ (g.token ? '' : '<p class="hint">Opened without a token, so you can check for changes but not publish. To publish, get write access to the repo and paste a fine-grained token with <i>Contents: read and write</i>.</p>'
+					+ '<input type="hidden" id="ghRepo" value="' + esc(g.repo) + '"/><input type="hidden" id="ghBranch" value="' + esc(g.branch) + '"/>'
+					+ '<div class="gh-form"><input id="ghToken" type="password" autocomplete="off" placeholder="token" aria-label="Token"/></div><div class="actions"><button id="ghSave">Add token</button></div>')
+				+ '<div class="actions"><button id="ghPublish" class="primary"' + (busy || !g.token ? ' disabled' : '') + '>Publish to GitHub</button><button id="ghCheck"' + (busy ? ' disabled' : '') + '>Check GitHub for changes</button><button id="ghLink" title="A link that opens this project from GitHub in a colleague’s browser">Copy link for a colleague</button><button id="ghForget" title="Removes the repo and token from this browser">Disconnect</button></div>';
 			return h + (review && review.id === P.id ? reviewHTML() : '') + '</details>';
 		}
 	};
@@ -322,3 +372,24 @@ $(document).on('click', '#ghSave', function() { Repo.ghSave($('#ghRepo').val(), 
 $(document).on('click', '#ghForget', function() { Repo.ghForget(); });
 $(document).on('click', '#ghPublish', function() { Repo.ghPublish(); });
 $(document).on('click', '#ghCheck', function() { Repo.ghCheck(); });
+$(document).on('click', '#ghLink', function() { Repo.ghLink(); });
+// start screen: open a shared project from its address
+$(document).on('click', '#ghOpen', function() {
+	var $b = $(this).prop('disabled', true);
+	$('#ghOpenMsg').text('Reading the project from GitHub…');
+	Repo.ghOpen($('#ghOpenAddr').val(), $('#ghOpenToken').val()).catch(function(e) { $('#ghOpenMsg').text(e.message); }).then(function() { $b.prop('disabled', false); });
+});
+$(document).on('keydown', '#ghOpenAddr, #ghOpenToken', function(e) { if (e.key === 'Enter') $('#ghOpen').trigger('click'); });
+/* ?github=owner/name&branch=x: a colleague's link. It only fills in the start screen; nothing is read until the person clicks Open. */
+function openFromLink() {
+	var q = new URLSearchParams(location.search), a = T3ED.ghAddress(q.get('github') || '');
+	if (!q.get('github')) return false;
+	history.replaceState(null, '', location.pathname);
+	openProject(null);
+	if (!a) { $('#ghOpenMsg').text('That link does not name a GitHub repository.'); return true; }
+	$('#ghOpenAddr').val(a.repo + (q.get('branch') ? '/tree/' + q.get('branch') : ''));
+	$('#ghOpenMsg').text('A link asks to open this project. Open it if you know whose it is.');
+	$('#ghOpenPanel')[0].scrollIntoView({ block: 'center' });
+	$('#ghOpen').trigger('focus');
+	return true;
+}

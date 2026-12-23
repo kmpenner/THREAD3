@@ -22,6 +22,11 @@ function renderStart() {
 		+ '<div class="flow">' + T3ED.STAGES.map(function(s, i) { return '<span>' + (i + 1) + ' ' + info(s).label + '</span>'; }).join('') + '</div>'
 		+ '<p class="hint" id="noKeyNote">No model key? Every phase also works by copy and paste: THREAD3 gives you the prompt, you paste it into any chat model (free ones too) and paste the reply back. It costs nothing here; with a key, each draft costs a few cents or less, shown beside the button.</p>'
 		+ '<div class="actions" style="margin-bottom:1.2rem"><button id="openSample">Open the sample edition</button> <span class="hint">Isaiah 1:16b–24a in Codex Marchalianus. No account or model key needed.</span></div>'
+		+ '<div class="panel form" id="ghOpenPanel"><h2>Open a shared project</h2>'
+		+ '<p class="hint">Work on an edition a colleague has published to GitHub. You get your own copy; what you publish back is offered to them for review.</p>'
+		+ '<label for="ghOpenAddr">GitHub repository</label><input id="ghOpenAddr" class="gh-open" type="text" placeholder="owner/name or https://github.com/owner/name" autocomplete="off"/>'
+		+ '<label for="ghOpenToken">Token (only for a private repository)</label><input id="ghOpenToken" class="gh-open" type="password" autocomplete="off"/>'
+		+ '<div class="actions"><button id="ghOpen">Open from GitHub</button> <span class="hint" id="ghOpenMsg" role="status"></span></div></div>'
 		+ '<div class="panel form" id="describe"><h2>Describe your project <span class="who h">you</span></h2>'
 		+ '<p class="hint">Say in your own words what you want to make: the witness, the passage, what the edition is for. The model proposes the settings, the identification of the witness and the editorial standards; you check them before creating anything. Creating the project approves Orient, so the cycle begins at Plan.</p>'
 		+ '<textarea id="descText" style="font-family:var(--t3-font);min-height:80px" placeholder="e.g. I want a translation of the first page of Beowulf from the manuscript, for students."></textarea>'
@@ -141,7 +146,7 @@ function materialsPanel() {
 	var html = '<p class="u-mt0 hint">What the model may use as evidence. It cites them by id (R1, R2 …) in its drafts; anything else it must mark “from memory”.</p>'
 		+ (P.materials.length ? '' : '<p class="hint">Attach at least an image of each page of the section (a high-resolution scan is best). Useful too: an existing transcription or edition, the catalogue record, and your house conventions as text.</p>');
 	html += P.materials.map(function(m) {
-		return '<div class="mat"><div class="top"><b>' + esc(m.id) + '</b><span>' + esc(m.label || m.kind) + '</span>' + (m.foundBy ? '<span class="mach-flag" title="Added by Autopilot: check it">found by Autopilot</span>' : '') + '<button class="x" data-delmat="' + m.id + '" title="Remove">✕</button></div>'
+		return '<div class="mat"><div class="top"><b>' + esc(m.id) + '</b><span>' + esc(m.label || m.kind) + '</span>' + (m.foundBy ? '<span class="mach-flag" title="Added by Autopilot: check it">found by Autopilot</span>' : '') + '<button class="x" data-delmat="' + esc(m.id) + '" title="Remove">✕</button></div>'
 			+ (m.provenance ? '<div class="prov">' + esc(m.provenance) + '</div>' : '')
 			+ manifestHTML(m)
 			+ (m.images.length ? '<div class="thumbs">' + m.images.slice(0, 8).map(function(i) { return '<a href="' + esc(viewURL(i.url)) + '" target="_blank" title="' + esc(i.name) + '"><img loading="lazy" src="' + esc(thumbSrc(i)) + '" alt="' + esc(i.name) + '" onerror="this.style.visibility=\'hidden\'"></a>'; }).join('') + (m.images.length > 8 ? '<span class="hint">+' + (m.images.length - 8) + '</span>' : '') + '</div>' : '')

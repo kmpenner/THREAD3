@@ -1,6 +1,6 @@
 # THREAD3 — API reference
 
-THREAD3 is a static, server-free manuscript workbench: there is **no HTTP
+THREAD3 is a static, server-free platform for digital editions: there is **no HTTP
 server and no REST API**. `npm run serve` is only `python3 -m http.server`
 for local preview (`package.json`). What THREAD3 exposes to other programs
 is four surfaces, documented here:
@@ -232,12 +232,13 @@ The core lifecycle (project is a plain JSON object throughout):
 | `exportPhase(project, stage, opts)` / `importPhase(project, pkt, opts)` / `mergeProject(target, incoming)` | Phase packets for collaboration without accounts, and phase-by-phase merge of two project copies. |
 | `toFolder(project, opts)` / `fromFolder(files)` | The readable project-folder form (`thread3.json`, `phases/`, `history/`, …; format `STORE_FORMAT`) and back; `folderChanges`, `applyFolderEdits`, `folderZip`/`unzipFolder`, `blobsOut`/`blobsIn`. |
 | `ghPublish(…)` / `ghFiles(…)` / `ghMessage(…)` / `gitSha(…)` | Publish a project folder to GitHub from the browser. |
+| `ghOpen(gh)` / `ghChanges(project, r, seen)` / `ghAddress(text)` | Open a published project from GitHub (no token for a public repo); find the phases a colleague has changed since this browser last saw them; read a repository address. |
 | `runAutopilot(…)` and the `autopilot*` family | Machine drafting: `autopilotStart(project, { from, redrafts, by, why })` opens a run, `autopilotNext` gives the next pilot/draft/fill/stop step, `autopilotApplyPilot/Draft/Fill` ingest results, `autopilotStatus`, `autopilotRules` (incl. `humanApproved`), `machineApprove`, `isMachineApproved`, `isUnreviewed`, `markUnreviewed`. Machine approval keeps `status: 'approved'` with `approvedBy: 'autopilot'` marks. |
 | `upgrade(project)` | Migrate older projects on load/import (newer phases, reconciled `current`). |
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (293). Signatures not given there
+Appendix A lists every exported name (340). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -496,7 +497,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (299)
+## Appendix A. `T3ED` exports in full (340)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -511,7 +512,7 @@ iiifAnnotationList, iiifManifest3, draftPages, blindFirst, planDraft, draftPromp
 finishDraft, jobPromptText, exportPhase, importPhase, mergeProject, toFolder, fromFolder,
 folderChanges, applyFolderEdits, sha256, wrapXML, unwrapXML, STORE_FORMAT, folderWorkflow,
 folderAgents, blobsOut, blobsIn, blobRefs, folderZip, unzipFolder, ghPublish, ghFiles, ghMessage,
-gitSha, STAGES, INFO, mainBlocks, parseSkill, parseBlocks, parseJSON, BLOCK_SHAPES, briefElements,
+gitSha, ghOpen, ghChanges, ghAddress, STAGES, INFO, mainBlocks, parseSkill, parseBlocks, parseJSON, BLOCK_SHAPES, briefElements,
 renditions, oddModels, RENDITION_SELECTOR, phaseSchema, phaseSchemaText, conductNote,
 textInElementOnly, wrapBareText, leidenToTEI, leidenShorthand, SIGNS, signPalette,
 misplacedElements, NOT_INSIDE, tagOrder, contentRulesText, CONTENT_RULES, blockShape, checksKey,
@@ -546,7 +547,14 @@ runSchematron, EPIDOC_CONSTRAINTS, oddSummary, oddModuleProblems, fixOddModules,
 MODULE_OF, NEEDS, linesByPage, changeRate, changeByPage, sampleAdvice, inkPage, inkCounts, recalled,
 FRAME, PUBLISH_FORMATS, PAGE_STAGES, pages, mergeWork, bilingualLexicon, alignmentInsights, reviewQueue, alignmentMatrix, exportAlignmentsTSV, readAlignmentsTSV, alignmentCoverage,
 mergePageReplies, plainError, distinctPages,
-graftWords, graftLikeness, transcriptionLines, locatedFromBoxes, graftRecord, runawayRepeat
+graftWords, graftLikeness, transcriptionLines, locatedFromBoxes, graftRecord, runawayRepeat,
+TASK_CLASS, CLASS_TIER, reasoningOf, indexLocorum, indexVerborum, indexDivs,
+findColumns, findLines, findBoxes, boxesSurface, readBoxesSurface, lineBoxesFacsimile,
+lineCount, boxesFor, cropFor, lineCheckPrompt, glyphRefs, glyphMatchPrompt,
+modelBoxesPrompt, parseModelBoxes, linkQuestions, applyLinkDecisions, normalizeClean, hebrewMarkOrder,
+midrashMarks, htrUnchangedShare, reviewFindings, parseDecisions, unlandedDecisions, pageJoinDuplicates,
+croppedEdgeFragments, modelFor, taskClass, tierLadder, nextTierModel, family,
+familyInfo, secondReaderModel, ladderStart
 
 ## Appendix B. `T3TOOLS` exports in full (113)
 
