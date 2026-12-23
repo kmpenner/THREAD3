@@ -342,12 +342,19 @@ $(document).on('click', '.cycExport', function() {
 	saveAs(only ? b.WORK : cycleText(b), only ? 'application/xml' : 'text/plain', (P.item.title || 'edition').replace(/[^\w\-]+/g, '_') + '-' + view + '-cycle' + n + (only ? '.xml' : '.txt'));
 });
 
+// under the phase's name: who is responsible for it
+function assignedHTML(s) {
+	if (!(P.team || []).length) return '';
+	var me = ''; try { me = (localStorage.getItem('thread3-collab-by') || '').trim().toLowerCase(); } catch (e) {}
+	var who = T3ED.assignedTo(P, s).map(function(m) { return esc(m.name) + (me && m.name.toLowerCase() === me ? ' (you)' : ''); });
+	return '<p class="hint assigned">' + (who.length ? 'Assigned to ' + who.join(', ') : 'Not assigned') + '</p>';
+}
 function renderMain() {
 	if (!P) { renderStart(); if (typeof pickPhases === 'function') pickPhases(); if (typeof syncEdChrome === 'function') syncEdChrome(); return; }
 	var s = view, m = mode(s), ph = P.phases[s], c = lastCycle(s);
 	if (c && c.curated && c.curated.WORK && m !== 'approved') autoValidate(s);
 	if (T3ED.PAGE_STAGES.indexOf(s) >= 0 && m !== 'approved') ensureInkLines();
-	var head = '<div class="ph-head"><div><div class="t3-kicker">' + phaseOf(s) + '</div><h1>' + esc(info(s).label) + '</h1>'
+	var head = '<div class="ph-head"><div><div class="t3-kicker">' + phaseOf(s) + '</div><h1>' + esc(info(s).label) + '</h1>' + assignedHTML(s)
 		+ '<p>' + esc(info(s).blurb) + '</p><p class="hint u-m0" id="apNow">' + (typeof Autopilot !== 'undefined' && Autopilot.nowHTML ? Autopilot.nowHTML() : '') + '</p></div>'
 		+ '<div class="ed-bar">'
 		+ '<button type="button" id="toggleRail" title="Show or hide the phase list">Phases</button>'

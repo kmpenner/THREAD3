@@ -248,6 +248,9 @@
 			});
 		});
 
+		// the editors, apart from the machine file so that two people's changes to them can be merged
+		if (sk.team) { put('team.json', json(E.cleanTeam(sk.team)), 'team'); delete sk.team; }
+
 		var ed = null;
 		try { ed = edition(project); } catch (e) {}
 		if (ed && /<include|<div|<text/.test(ed)) put('edition.xml', ed, 'generated');
@@ -315,6 +318,7 @@
 				ph.approved = ap;
 			}
 		});
+		if (files['team.json'] != null) { try { p.team = E.cleanTeam(JSON.parse(text(files, 'team.json'))); } catch (e) { p.team = []; } }
 		(p.materials || []).forEach(function(m) {
 			(m.images || []).forEach(function(im) {
 				['url', 'thumb'].forEach(function(f) {
@@ -346,6 +350,12 @@
 		changed.forEach(function(p) {
 			var m = /^phases\/(\w+)\.(xml|md)$/.exec(p);
 			if (m && STAGES.indexOf(m[1]) >= 0) (byStage[m[1]] = byStage[m[1]] || []).push(p);
+			else if (p === 'team.json' && files[p] != null) {
+				// base: my own list, when it is still what was written; otherwise unknown, and nobody is removed
+				var mine = project.team ? json(E.cleanTeam(project.team)) : null, theirs = null;
+				try { theirs = JSON.parse(text(files, p)); if (!Array.isArray(theirs)) throw new Error('not a list of editors'); } catch (e) { out.invalid.push({ path: p, error: e.message }); }
+				if (theirs) out.team = { theirs: E.cleanTeam(theirs), base: mine === null || (man[p] && man[p].sha256 === sha256(mine)) ? project.team || [] : null };
+			}
 			else if (!/^(README\.md|edition\.xml)$/.test(p)) out.tampered.push(p);
 		});
 		Object.keys(byStage).sort(function(a, b) { return STAGES.indexOf(a) - STAGES.indexOf(b); }).forEach(function(s) {

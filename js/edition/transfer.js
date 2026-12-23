@@ -278,6 +278,7 @@
 			var have = (target.rules || []).some(function(x) { return x.find === r.find && x.replace === r.replace; });
 			if (!have) { target.rules = target.rules || []; target.rules.push(clone(r)); rulesAdded++; }
 		});
+		if ((incoming.team || []).length) target.team = E.mergeTeam(null, target.team, incoming.team).team;
 		var rank = { pending: 0, skipped: 1, active: 2, approved: 3 };
 		var earliestTaken = STAGES.length;
 		STAGES.forEach(function(s, idx) {

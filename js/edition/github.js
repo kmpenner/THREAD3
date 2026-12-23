@@ -33,7 +33,7 @@
 (function(E) {
 	function late(n) { return function() { return E[n].apply(null, arguments); }; }
 	var toFolder = late('toFolder'), sha256 = late('sha256'), fromFolder = late('fromFolder'), folderChanges = late('folderChanges');
-	var PHASE = /^phases\//;
+	var PHASE = /^(phases\/|team\.json$)/, OWNERS = '.github/CODEOWNERS'; // PHASE: files two people may both change
 
 	function utf8(s) { return new TextEncoder().encode(s); }
 	function bytes(d) { return typeof d === 'string' ? utf8(d) : d; }
@@ -144,8 +144,14 @@
 
 	function ghPublish(project, gh, opts) {
 		opts = opts || {};
-		var call = api(gh), files = toFolder(project, opts), held = [], written = [];
+		var call = api(gh), files = toFolder(project, opts), held = [], written = [], owners = null;
 		return remote(call, gh, opts.base).then(function(r) {
+			// who GitHub should ask to review: ours to write unless the repo has its own
+			var own = E.codeowners(project), there = r.tree[OWNERS];
+			if (!there) { if (own) owners = own; return r; }
+			if (gitSha(own) === there) return r;
+			return read(call, gh, r.head, OWNERS, there).then(function(b) { if (E.isOurOwners(new TextDecoder().decode(b))) owners = own || '# Written by THREAD3: no editor has a GitHub name.\n'; if (owners && gitSha(owners) === there) owners = null; return r; });
+		}).then(function(r) {
 			if (r.meta && r.meta.projectId && r.meta.projectId !== project.id) throw new Error('GitHub: ' + gh.repo + ' already holds another project, “' + (r.meta.title || r.meta.projectId) + '”. Use another repo or branch.');
 			var man = (r.meta && r.meta.files) || {}, seen = opts.seen;
 			function nowSeen() {
@@ -169,8 +175,8 @@
 				held.forEach(function(k) { if (man[k]) meta.files[k] = man[k]; else delete meta.files[k]; });
 				var metaText = held.length ? JSON.stringify(meta, null, 1) + '\n' : files['thread3.json'];
 				var same = r.meta && JSON.stringify(Object.assign({}, r.meta, { written: 0 })) === JSON.stringify(Object.assign({}, JSON.parse(metaText), { written: 0 }));
-				if (!send.length && same) return { commit: r.head, written: [], held: held, seen: nowSeen() };
-				var entries = send.map(function(k) { return { path: k, data: files[k] }; }).concat([{ path: 'thread3.json', data: metaText }]);
+				if (!send.length && same && !owners) return { commit: r.head, written: [], held: held, seen: nowSeen() };
+				var entries = send.map(function(k) { return { path: k, data: files[k] }; }).concat([{ path: 'thread3.json', data: metaText }], owners ? [{ path: OWNERS, data: owners }] : []);
 				return Promise.all(entries.map(function(x) {
 					return call('POST', '/git/blobs', { content: b64(bytes(x.data)), encoding: 'base64' }).then(function(j) { return { path: x.path, mode: '100644', type: 'blob', sha: j.sha }; });
 				})).then(function(tree) {
@@ -257,6 +263,7 @@
 		});
 		var c = folderChanges(project, Object.assign({}, r.files, { 'thread3.json': JSON.stringify(meta) }));
 		c.edits.forEach(function(ed) { ed.conflict = ed.paths.some(function(k) { return sha[k] !== seen[k]; }); });
+		if (c.team) c.team.base = sha['team.json'] === seen['team.json'] ? project.team || [] : null;
 		c.conflicts = c.edits.filter(function(ed) { return ed.conflict; }).map(function(ed) { return ed.stage; });
 		return c;
 	}

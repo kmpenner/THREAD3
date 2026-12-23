@@ -260,4 +260,29 @@ export const blocks = [
 		openProject(projects.filter(p => p.id === b.id)[0] || null); view = b.view; sideTab = b.side; render();
 	}, before);
 	} },
+	{ name: 'editors and assignments', run: async (ctx) => {
+		const { page, check, wait } = ctx;
+	const before = await page.evaluate(() => ({ id: P && P.id, view, side: sideTab, hash: location.hash }));
+	await page.evaluate(async () => {
+		const p = T3ED.newProject({ witness: 'Team witness', section: 'f. 1', title: 'Team' });
+		await Store.put(p); await loadProjects(); openProject(p); view = 'transcribe'; sideTab = 'project'; render(); $('#teamPanel').prop('open', true); window._teamId = p.id;
+	});
+	check('a project without editors shows no assignment', await page.$('.assigned') === null);
+	await page.type('#teamName', 'Ken'); await page.click('#teamSave');
+	await page.type('#teamName', 'Ana'); await page.click('#teamSave');
+	check('a phase editor needs a phase', await page.$eval('#teamMsg', e => /at least one phase/.test(e.textContent)));
+	await page.click('#teamPhases input[value="transcribe"]'); await page.type('#teamGh', '@ana-gh'); await page.click('#teamSave');
+	const s = await page.evaluate(() => { const at = $('.assigned').text(); view = 'translate'; render(); return { at, other: $('.assigned').text(), team: P.team.map(m => [m.name, m.role, m.phases.join(), m.github].join('|')) }; });
+	check('each phase shows who is responsible for it', s.at === 'Assigned to Ana' && s.other === 'Assigned to Ken' && s.team.join(' ') === 'Ken|corpus|| Ana|phase|transcribe|ana-gh', JSON.stringify(s));
+	await page.evaluate(() => { const f = T3ED.toFolder(P), t = JSON.parse(f['team.json']); t.push({ id: 'ted', name: 'Ted', role: 'phase', phases: ['translate'], github: '', orcid: '' }); f['team.json'] = JSON.stringify(t); Repo.review(f, 'the folder'); });
+	const offer = await page.$eval('[data-team="1"]', e => e.textContent).catch(() => '');
+	await page.click('[data-team-take="1"]').catch(() => {});
+	const got = await page.evaluate(() => P.team.map(m => m.name).join() + ' ' + $('.assigned').text());
+	check('a colleague\'s assignment is offered and merged', /Ted: added as Phase editor \(Translate\)/.test(offer) && got === 'Ken,Ana,Ted Assigned to Ted', offer + ' / ' + got);
+	await page.evaluate(async b => {
+		await Store.del(window._teamId); await loadProjects(); $('#repoClose').trigger('click');
+		if (b.hash) location.hash = b.hash;
+		openProject(projects.filter(p => p.id === b.id)[0] || null); view = b.view; sideTab = b.side; render();
+	}, before);
+	} },
 ];

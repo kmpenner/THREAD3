@@ -186,6 +186,47 @@ function scopeHTML() {
 		+ '</details>';
 }
 
+// the editors: who is responsible for the work as a whole, and who for which phase
+var teamEdit = null; // id of the member in the form, or null
+function teamPanel() {
+	var t = P.team || [], m = t.filter(function(x) { return x.id === teamEdit; })[0] || { name: '', role: t.length ? 'phase' : 'corpus', phases: [], github: '', orcid: '' };
+	var none = t.length ? T3ED.STAGES.filter(function(s) { return P.phases[s].status !== 'skipped' && !T3ED.assignedTo(P, s).length; }) : [];
+	return '<details class="u-mt5" id="teamPanel"' + (teamEdit ? ' open' : '') + '><summary><b>Editors</b>' + (t.length ? ' (' + t.length + ')' : '') + '</summary>'
+		+ '<p class="hint">Who is responsible for what. A corpus editor answers for the whole work, a phase editor for the phases ticked. Assignments are credited in the published edition; they do not lock anything.</p>'
+		+ t.map(function(x) {
+			return '<div class="team-m"><div><b>' + esc(x.name) + '</b><br><span class="hint">' + esc(T3ED.memberDuty(x)) + (x.github ? ' · @' + esc(x.github) : '') + (x.orcid ? ' · ORCID ' + esc(x.orcid) : '') + '</span></div>'
+				+ '<div class="actions"><button data-team-edit="' + esc(x.id) + '" aria-label="' + esc('Edit ' + x.name) + '">Edit</button><button data-team-del="' + esc(x.id) + '" aria-label="' + esc('Remove ' + x.name) + '">Remove</button></div></div>';
+		}).join('')
+		+ (none.length ? '<p class="hint">Not assigned: ' + none.map(function(s) { return esc(info(s).label); }).join(', ') + '.</p>' : '')
+		+ '<div class="form team-form"><b>' + (teamEdit ? 'Edit ' + esc(m.name) : 'Add an editor') + '</b>'
+		+ '<label for="teamName">Name</label><input type="text" id="teamName" value="' + esc(m.name) + '"/>'
+		+ '<label for="teamRole">Role</label><select id="teamRole">' + Object.keys(T3ED.TEAM_ROLES).map(function(r) { return '<option value="' + r + '"' + (r === m.role ? ' selected' : '') + '>' + esc(T3ED.TEAM_ROLES[r]) + '</option>'; }).join('') + '</select>'
+		+ '<fieldset id="teamPhases"' + (m.role === 'corpus' ? ' hidden' : '') + '><legend>Phases</legend>' + T3ED.STAGES.map(function(s) { return '<label><input type="checkbox" value="' + s + '"' + (m.phases.indexOf(s) >= 0 ? ' checked' : '') + '/> ' + esc(info(s).label) + '</label>'; }).join('') + '</fieldset>'
+		+ '<label for="teamGh">GitHub name (optional)</label><input type="text" id="teamGh" value="' + esc(m.github) + '" autocomplete="off"/>'
+		+ '<label for="teamOrcid">ORCID (optional)</label><input type="text" id="teamOrcid" value="' + esc(m.orcid) + '" placeholder="0000-0000-0000-0000" autocomplete="off"/>'
+		+ '<div class="actions"><button id="teamSave">' + (teamEdit ? 'Save' : 'Add') + '</button>' + (teamEdit ? '<button id="teamCancel">Cancel</button>' : '') + '</div><span class="hint" id="teamMsg" role="alert"></span></div></details>';
+}
+function teamDone() { teamEdit = null; save(); renderMain(); renderSide(); $('#teamPanel').prop('open', true); }
+$(document).on('change', '#teamRole', function() { $('#teamPhases').prop('hidden', this.value === 'corpus'); });
+$(document).on('click', '[data-team-edit]', function() { teamEdit = $(this).data('team-edit'); renderSide(); $('#teamName').trigger('focus'); });
+$(document).on('click', '#teamCancel', function() { teamEdit = null; renderSide(); $('#teamPanel').prop('open', true); });
+$(document).on('click', '[data-team-del]', function() {
+	var id = $(this).data('team-del'), m = (P.team || []).filter(function(x) { return x.id === id; })[0];
+	if (!m) return;
+	T3.confirm('Remove ' + m.name + ' from the editors? Work already credited to them in the phases stays.', { title: 'Remove editor', okLabel: 'Remove' }).then(function(ok) {
+		if (ok) { P.team = P.team.filter(function(x) { return x.id !== id; }); teamDone(); }
+	});
+});
+$(document).on('click', '#teamSave', function() {
+	var gh = $('#teamGh').val().trim(), orcid = $('#teamOrcid').val().trim(), name = $('#teamName').val().trim(), role = $('#teamRole').val();
+	var phases = $('#teamPhases input:checked').map(function() { return this.value; }).get();
+	var bad = !name ? 'Give a name.' : role === 'phase' && !phases.length ? 'Tick at least one phase.' : gh && !T3ED.githubName(gh) ? 'That is not a GitHub name.' : orcid && !T3ED.orcidOf(orcid) ? 'An ORCID has four groups of four, such as 0000-0002-1825-0097.' : '';
+	if (bad) { $('#teamMsg').text(bad); return; }
+	var m = { id: teamEdit || 'ed-' + Math.random().toString(36).slice(2, 10), name: name, role: role, phases: phases, github: gh, orcid: orcid };
+	P.team = T3ED.cleanTeam(teamEdit ? (P.team || []).map(function(x) { return x.id === teamEdit ? m : x; }) : (P.team || []).concat([m]));
+	teamDone();
+});
+
 function projectPanel() {
 	var ident = P.identification ? renderIdentification(P.identification) : null;
 	return '<dl class="kv"><dt>Witness</dt><dd>' + esc(P.item.witness) + '</dd><dt>Section</dt><dd>' + esc(P.item.section) + '</dd>'
@@ -196,6 +237,7 @@ function projectPanel() {
 		+ '<details style="margin-top:.8rem"' + (ident ? '' : '') + '><summary><b>Identification</b></summary>' + (ident || '<p class="hint">Set at Orient.</p>') + '</details>'
 		+ '<details class="u-mt5"><summary><b>Editorial standards</b></summary>' + (P.standards ? md(P.standards) : '<p class="hint">Written at Orient.</p>') + '</details>'
 		+ '<details class="u-mt5"><summary><b>Notes passed forward</b> (' + P.notes.length + ')</summary>' + P.notes.map(function(n) { return '<p><b>' + esc(n.stage) + ':</b></p>' + md(n.text); }).join('') + '</details>'
+		+ teamPanel()
 		+ backupPanel()
 		+ Repo.panel()
 		+ collabPanel()

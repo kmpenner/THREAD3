@@ -90,7 +90,7 @@ var Repo = (function() {
 					if (cur != null) {
 						var h = sha(cur);
 						if (h === want) return null;
-						if (/^phases\//.test(k) && man[k] && h !== man[k].sha256) { held.push(k); return null; }
+						if (/^(phases\/|team\.json$)/.test(k) && man[k] && h !== man[k].sha256 && h !== states[p.id + ':team']) { held.push(k); return null; }
 					}
 					return writeFile(root, k, files[k]).then(function() { return k; });
 				});
@@ -229,6 +229,17 @@ var Repo = (function() {
 			kv('readwrite', function(s) { return s.put(rejected[p.id], 'repoRej:' + p.id); });
 			renderSide();
 		},
+		// the editors as someone else left them, merged with mine member by member, or mine kept
+		team: function(take) {
+			var p = P, t = review && review.changes.team;
+			if (!t) return;
+			if (take) p.team = T3ED.mergeTeam(t.base, p.team, t.theirs).team;
+			states[p.id + ':team'] = sha(review.files['team.json']);
+			ghReviewed(p, { paths: ['team.json'] });
+			delete review.changes.team;
+			save(); render(); renderSide();
+			T3.toast(take ? 'Editors updated.' : 'Your list of editors is kept; it replaces theirs when you next publish.');
+		},
 		close: function() { review = null; renderSide(); },
 		ghSave: function(repo, branch, token) {
 			var p = P, old = gh[p.id] || {};
@@ -253,7 +264,7 @@ var Repo = (function() {
 			var target = T3ED.isUnreviewed(p) ? Object.assign({}, g, { branch: 'autopilot/' + new Date().toISOString().slice(0, 10) }) : g;
 			return T3ED.ghPublish(p, target, { base: g.branch || 'main', seen: target === g ? g.seen || (g.last ? undefined : {}) : undefined, message: T3ED.ghMessage(p, written.filter(function(k) { return /^phases\//.test(k); })), author: by() ? { name: by() } : null }).then(function(r) {
 				if (target === g) { if (r.written.length) g.last = r.commit; g.seen = r.seen; ghKeep(p); }
-				var heldPh = r.held.filter(function(k) { return /^phases\//.test(k); });
+				var heldPh = r.held.filter(function(k) { return /^(phases\/|team\.json$)/.test(k); });
 				T3.toast(r.written.length ? 'Published ' + r.written.length + ' file' + (r.written.length > 1 ? 's' : '') + ' to ' + g.repo + (target !== g ? ', branch ' + target.branch + ' (unreviewed)' : '') + '.' : 'GitHub already has this version.');
 				if (heldPh.length) T3.toast('Edits on GitHub not yet reviewed were kept: ' + heldPh.join(', ') + '. Check GitHub for changes.');
 			}).catch(function(e) { T3.toast(e.message); }).then(function() { busy = false; renderSide(); });
@@ -337,7 +348,14 @@ var Repo = (function() {
 	function reviewHTML() {
 		if (review.error) return '<div id="repoReview" class="repo-review"><p class="backup-warn">' + esc(review.error) + '</p><button id="repoClose">Close</button></div>';
 		var c = review.changes, h = '<div id="repoReview" class="repo-review"><h4>Changes in ' + (review.authors ? esc(review.from) : 'the folder') + '</h4>';
-		if (!c.edits.length && !c.invalid.length && !c.tampered.length) h += '<p class="hint">No changes to review: the folder matches what THREAD3 last wrote.</p>';
+		if (!c.edits.length && !c.invalid.length && !c.tampered.length && !c.team) h += '<p class="hint">No changes to review: the folder matches what THREAD3 last wrote.</p>';
+		if (c.team) {
+			var tm = T3ED.mergeTeam(c.team.base, P.team, c.team.theirs), whoT = editAuthors({ paths: ['team.json'] });
+			h += '<div class="repo-edit" data-team="1"><p><b>Editors and assignments</b></p>' + (whoT.length ? '<p class="hint">' + whoT.map(function(a) { return esc(a.author) + ': “' + esc(String(a.message).split('\n')[0]) + '”'; }).join('; ') + '</p>' : '')
+				+ (tm.changes.length ? '<ul>' + tm.changes.map(function(x) { return '<li><b>' + esc(x.name) + '</b>: ' + esc(x.what) + '</li>'; }).join('') + '</ul>' : '<p class="hint">Your list already has everything in theirs.</p>')
+				+ (tm.conflicts.length ? '<p class="backup-warn">You both changed ' + tm.conflicts.map(esc).join(', ') + '. Accepting takes their version of ' + (tm.conflicts.length > 1 ? 'these' : 'this') + '.</p>' : '')
+				+ '<div class="actions"><button class="primary" data-team-take="1">Accept</button><button data-team-take="0">Keep my list</button></div></div>';
+		}
 		c.edits.forEach(function(ed) {
 			var L = info(ed.stage).label, later = T3ED.STAGES.slice(T3ED.STAGES.indexOf(ed.stage) + 1).filter(function(s) { return P.phases[s].status === 'approved'; });
 			var checks = [];
@@ -345,6 +363,7 @@ var Repo = (function() {
 			var probs = checks.filter(function(x) { return x.level === 'error' || x.level === 'warn'; });
 			h += '<div class="repo-edit" data-stage="' + ed.stage + '"><p><b>' + esc(L) + '</b> · ' + ed.paths.map(esc).join(', ') + (ed.from ? ' <span class="hint">(written from ' + esc(ed.from) + ')</span>' : '') + '</p>'
 				+ (editAuthors(ed).length ? '<p class="hint">' + editAuthors(ed).map(function(a) { return esc(a.author) + ': “' + esc(String(a.message).split('\n')[0]) + '”'; }).join('; ') + '</p>' : '')
+				+ ((P.team || []).length ? '<p class="hint">Responsible for this phase: ' + (T3ED.assignedTo(P, ed.stage).map(function(m) { return esc(m.name); }).join(', ') || 'nobody yet') + '</p>' : '')
 				+ (ed.conflict ? '<p class="backup-warn">THREAD3 has also changed this phase since the folder was written. Accepting replaces that work with the folder’s version.</p>' : '')
 				+ diffHTML(blocksText(ed.before), blocksText(ed.blocks))
 				+ (probs.length ? '<ul class="hint">' + probs.map(function(x) { return '<li>' + esc(x.message || x.msg || String(x)) + '</li>'; }).join('') + '</ul>' : '<p class="hint">The phase checks pass.</p>')
@@ -372,6 +391,7 @@ $(document).on('click', '#ghSave', function() { Repo.ghSave($('#ghRepo').val(), 
 $(document).on('click', '#ghForget', function() { Repo.ghForget(); });
 $(document).on('click', '#ghPublish', function() { Repo.ghPublish(); });
 $(document).on('click', '#ghCheck', function() { Repo.ghCheck(); });
+$(document).on('click', '[data-team-take]', function() { Repo.team($(this).data('team-take') === 1); });
 $(document).on('click', '#ghLink', function() { Repo.ghLink(); });
 // start screen: open a shared project from its address
 $(document).on('click', '#ghOpen', function() {

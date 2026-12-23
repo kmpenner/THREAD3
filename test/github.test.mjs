@@ -195,3 +195,37 @@ test('a project with malformed ids is refused when opened from GitHub', async ()
 		await assert.rejects(T3ED.ghOpen(cfg), /was not opened: .*malformed/);
 	}
 });
+
+test('editors added by two people at once are both kept, and CODEOWNERS follows', async () => {
+	const gh = mockGitHub(), cfg = { repo: 'me/ed', branch: 'main', token: 'tok', fetch: gh.fetch }, F = 'team.json', O = '.github/CODEOWNERS';
+	const M = (id, name, phases, github) => ({ id, name, role: phases ? 'phase' : 'corpus', phases: phases || [], github, orcid: '' });
+	const a = project(); a.team = [M('k', 'Ken', null, 'ken-gh')];
+	const pubA = await T3ED.ghPublish(a, cfg, { seen: {} });
+	assert.match(gh.file(O), /^# Written by THREAD3.*\n\* @ken-gh\n$/);
+	assert.deepEqual((await T3ED.ghPublish(a, cfg, { seen: pubA.seen })).written, [], 'nothing changed, nothing sent');
+	const open = await T3ED.ghOpen(cfg), b = open.project;
+	assert.deepEqual(b.team, a.team);
+	b.team.push(M('t', 'Ted', ['translate'], 'ted'));
+	await T3ED.ghPublish(b, cfg, { seen: open.seen });
+	assert.match(gh.file(O), /\/phases\/translate\.\* @ted/);
+
+	a.team.push(M('n', 'Ana', ['transcribe'], ''));
+	const held = await T3ED.ghPublish(a, cfg, { seen: pubA.seen });
+	assert.ok(held.held.includes(F));
+	assert.match(gh.file(F), /Ted/, 'the colleague’s assignment is not overwritten');
+	const r = await T3ED.ghFiles(a, cfg, {}), c = T3ED.ghChanges(a, r, held.seen);
+	assert.deepEqual(c.edits, []);
+	a.team = T3ED.mergeTeam(c.team.base, a.team, c.team.theirs).team;
+	assert.deepEqual(a.team.map(m => m.name), ['Ken', 'Ana', 'Ted']);
+	const last = await T3ED.ghPublish(a, cfg, { seen: { ...held.seen, [F]: r.seen[F] } });
+	assert.ok(!last.held.includes(F));
+	assert.match(gh.file(F), /Ana[\s\S]*Ted/);
+});
+
+test('a CODEOWNERS the repo already has is left alone', async () => {
+	const gh = mockGitHub(), cfg = { repo: 'me/ed', branch: 'main', token: 'tok', fetch: gh.fetch }, p = project();
+	gh.edit('.github/CODEOWNERS', '* @boss\n', 'Boss', 'owners');
+	p.team = [{ id: 'k', name: 'Ken', role: 'corpus', phases: [], github: 'ken-gh', orcid: '' }];
+	await T3ED.ghPublish(p, cfg, { seen: {} });
+	assert.equal(gh.file('.github/CODEOWNERS'), '* @boss\n');
+});

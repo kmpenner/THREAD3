@@ -294,7 +294,21 @@ Several editors can share one project through a GitHub repository. Each works on
 
 Publishing never overwrites a phase that a colleague has changed and you have not yet reviewed: THREAD3 keeps their version and tells you.
 
-**Limits.** Only the work in the phases is compared. Materials, images, project settings and the record of cycles are not merged, and the last person to publish sets them, so agree who changes those. Two people cannot type in one text at the same time. Everything in a public repository is public, including prompts, notes and images. Open links only from people you know.
+**Limits.** Only the work in the phases and the list of editors are compared. Materials, images, project settings and the record of cycles are not merged, and the last person to publish sets them, so agree who changes those. Two people cannot type in one text at the same time. Everything in a public repository is public, including prompts, notes and images. Open links only from people you know.
+
+### Editors and assignments
+
+Under **Editors** in the **Project** tab, list who works on the edition and what each is responsible for:
+
+- A **corpus editor** answers for the work as a whole.
+- A **phase editor** answers for the phases you tick, such as Transcribe or Translate.
+
+Each phase then shows whom it is assigned to. A phase with no editor of its own falls to the corpus editors. Assignments are credited in the published edition and its TEI header, with an ORCID if you give one. They record responsibility and do not lock anything: anyone with the project can still work on any phase.
+
+When you publish to GitHub:
+
+- **Check GitHub for changes** offers a colleague's changes to the list. **Accept** merges them with yours, person by person. If you both changed the same person, THREAD3 says so and takes their version. **Keep my list** replaces theirs when you next publish.
+- If editors have GitHub names, THREAD3 writes a `CODEOWNERS` file, so that GitHub asks the right editor to review a pull request. GitHub requires those editors to have write access. A `CODEOWNERS` file you made yourself is left alone.
 
 ### Autopilot: a whole edition with no editor
 In the **Project** tab, **Autopilot** (hidden when *Work without AI* is on or no model key is set) runs every phase you have not approved, in order, with the model set in the model panel. Set a spending cap (default US$5), the redrafts allowed per phase (default 3) and the phase to start from, then **Start**; **Stop** ends the run after the current call. While it runs, the page follows the phase Autopilot is working on (the rail marks it "Autopilot now"); opening another phase stops following, and a **Follow** button in the page head resumes it. A phase Autopilot owns — from drafting through checking to machine-approval or redraft — is view-only until it lets go, and drafting by hand is refused while a run is in progress. When the run ends, the page stays on the last phase it worked on.
