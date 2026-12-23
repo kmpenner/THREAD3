@@ -129,6 +129,7 @@
 		'.pbrow { grid-column: 1 / -1; margin: .4rem 0; }',
 		'.supplied, .gap { color: var(--soft); } .unclear { text-decoration: underline dotted; }',
 		'.app { font-size: .9rem; } .app p { margin: .2rem 0; } .app .vn { display: inline-block; min-width: 3rem; }',
+		'.src { font-variant: small-caps; } .appnote { font-size: .92em; color: var(--soft); } .srcs { font-size: .85rem; margin: .6rem 0; } .srcs p { margin: .2rem 0; }',
 		'.wit { font-style: italic; } .type, .flag { font: .72rem system-ui, sans-serif; color: var(--soft); }',
 		'.flag { color: var(--flag); border: 1px solid var(--flag-edge); border-radius: 3px; padding: 0 .25rem; }',
 		'.notes p { margin: .3rem 0 .6rem; } .notes h3 { font-size: .95rem; margin: 1rem 0 .2rem; color: var(--accent); }',
@@ -406,7 +407,7 @@
 			: '';
 		var hasWords = /class="w"/.test(rows);
 
-		var app = apparatus(div('apparatus'));
+		var app = apparatus(div('apparatus')), srcHTML = P.sourcesList(root, div('apparatus'));
 		var appHTML = Object.keys(app).filter(function(n) { return !appUsed[n]; }).map(function(n) {
 			return '<p><span class="vn">' + esc(n) + '</span>' + app[n].join(' <b>|</b> ') + '</p>';
 		}).join('\n');
@@ -486,6 +487,7 @@
 			+ '<h2' + (plates ? ' class="text-h"' : '') + '>' + (single ? 'Text' : 'Text and translation') + '</h2>\n' + (hasDipl && !plates ? '' : '<p class="layer"><i>' + esc(layerNote(div('edition', 'normalized') || div('edition'))) + '</i></p>\n') + viewBar + toolsBar + '<div class="facing' + (single ? ' single' : '') + '">' + rows + '</div>\n'
 			+ otherTrans
 			+ (appHTML ? '<h2>Apparatus</h2><div class="app">' + appHTML + '</div>\n' : '')
+			+ (srcHTML ? '<details class="srcs"' + (print ? ' open' : '') + '><summary>Scholars and editions cited in the apparatus</summary>' + srcHTML + '</details>\n' : '')
 			+ section('parallels', 'Parallels and reception')
 			+ section('commentary', 'Commentary')
 			+ (biblHTML ? '<h2>Bibliography</h2><div class="bibl">' + biblHTML + '</div>\n' : '')

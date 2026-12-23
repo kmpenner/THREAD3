@@ -140,7 +140,7 @@ Ticked parts become approved phases, are checked automatically, and are flagged 
 
 - An entry with no lemma, such as a transposition or a bare note, leaves nothing in the text. If the file has no lemmas at all, the text takes the first reading of each entry, and the note on the Apparatus phase says how many.
 - If line numbers start again in each poem or chapter, the poem's number is put in front (`2.15`), so that entries for different poems are not mixed.
-- The published apparatus prints readings with their witnesses. Conjectures cited with `@source`, notes inside an entry, and links between entries (`@exclude`, `@require`) are kept in the TEI but not yet printed.
+- Links between entries (`@exclude`, `@require`) are kept in the TEI but not yet used on the page.
 
 ---
 
@@ -414,6 +414,19 @@ With no heading row, the columns are taken as code, sense, domain, lemma, or as 
 **Proposals are not published until you check them.** They have a dashed border. Click **Right** on each that is, or change it. **Next to check** goes to the next.
 
 **In the published edition,** clicking a word shows its sense and domain, and the website's search finds them typed or ticked under **Sense** and **Semantic domain**. In `edition.xml` the senses used are `<category>` elements in a `<taxonomy>` in the header, and each tagged word has a `<span ana="…">` in the `<standOff>`. `api/units.json` lists them too. THREAD3 does not read the tags back when it imports `edition.xml`, though it can load the `<taxonomy>` as a list. Word, LaTeX and PDF exports leave them out.
+
+### Scholars and notes in the apparatus
+
+Each reading is printed with its witnesses, then the scholars or editions it comes from, then any note on it:
+
+> urbs *U*] ubrs *M* urbis *S T V* (non male) urbem Klotz (cf. 6.3)
+
+- **Scholars and editions.** Name them in `@source` on the `<lem>` or `<rdg>`, pointing at a `<bibl>`, `<person>` or `<witness>` elsewhere in the file: `<rdg source="#Klotz">urbem</rdg>`. The page prints the short name you give there as `<abbr type="siglum">`, else the author's surname and the date, else the pointer itself. `@resp` is used the same way for a reading that has no witness and no source.
+- **Who they are.** Below the apparatus, **Scholars and editions cited in the apparatus** gives each one in full, except those already in the bibliography.
+- **Notes.** A `<note>` inside the entry is printed after the reading its `@target` names, or after the reading before it. A note that holds only a pointer is not printed.
+- **Deletions.** Words in `<surplus>` or `<secl>` are printed in {braces}, so that a proposal to delete a word is not mistaken for the word itself.
+
+The website, print, Word, LaTeX, the variation-units page and `api/versions.json` all carry the names and notes.
 
 ### Readers choose the apparatus
 

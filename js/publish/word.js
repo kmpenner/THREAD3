@@ -118,6 +118,7 @@
 					+ apps.map(function(a) { return '<i>' + a.k + '</i> ' + a.html; }).join(' &#160; ') + '</td></tr>' : '');
 		}).join('\n');
 		var appHTML = Object.keys(app).filter(function(n) { return !appUsed[n]; }).map(function(n) { return '<p><b>' + esc(n) + '</b> ' + app[n].join(' | ') + '</p>'; }).join('\n');
+		var srcHTML = P.sourcesList(root, div('apparatus'));
 		var com = div('commentary');
 		if (com) all(com, 'note').forEach(function(n) { if (!unitOf(attr(n, 'target')) && attr(n, 'target')) n.setAttribute('target', ''); });
 		var comHTML = sectionHTML(com, 'Commentary');
@@ -129,6 +130,7 @@
 			+ frontHTML(root)
 			+ '<h2>Text and translation</h2><p><i>' + esc(layerNote(div('edition', 'normalized') || div('edition'))) + '</i></p><table>' + rows + '</table>'
 			+ (appHTML ? '<h2>Apparatus</h2><div class="app">' + appHTML + '</div>' : '')
+			+ (srcHTML ? '<h2>Scholars and editions cited in the apparatus</h2>' + srcHTML : '')
 			+ (comHTML ? '<h2>Commentary</h2><div class="notes">' + comHTML + '</div>' : '')
 			+ (biblHTML ? '<h2>Bibliography</h2><div class="bibl">' + biblHTML + '</div>' : '')
 			+ indexBlocks(xml).map(function(b) { return '<h2>' + esc(b.head) + '</h2><div class="index">' + b.items.map(function(t) { return '<p>' + esc(t) + '</p>'; }).join('\n') + '</div>'; }).join('')
@@ -281,13 +283,11 @@
 		// critical footnotes (reledmac): an <app> whose locus is a text unit becomes an
 		// \Afootnote on its lemma; unmatched units keep the trailing Apparatus section
 		var appFootnote = function(a) {
-			var lem = els(a, 'lem')[0];
-			var lemStr = lem ? M('ThreadLemma', '#1', texEsc(text(lem))) + ' ' + M('ThreadSigla', '\\textit{#1}', texEsc(wits(attr(lem, 'wit')))) + ']' : '';
-			var rdgs = els(a, 'rdg').map(function(r) {
-				var b = text(r);
-				return (b ? texEsc(b) : '\\textit{om.}') + ' ' + M('ThreadSigla', '\\textit{#1}', texEsc(wits(attr(r, 'wit'))));
-			}).join(' \\textbar{} ');
-			return { lemText: lem ? text(lem) : '', foot: (lemStr + ' ' + rdgs).trim() };
+			var e = P.appEntry(a), lem = e.r.filter(function(r) { return r.lem; })[0];
+			var said = function(r) { return (r.w.length ? ' ' + M('ThreadSigla', '\\textit{#1}', texEsc(r.w.join(' '))) : '') + texEsc(P.appTail(r)); };
+			var lemStr = lem ? M('ThreadLemma', '#1', texEsc(lem.text)) + said(lem) + ']' : '';
+			var rdgs = e.r.filter(function(r) { return !r.lem; }).map(function(r) { return (r.text ? texEsc(r.text) : '\\textit{om.}') + said(r); }).join(' \\textbar{} ');
+			return { lemText: lem ? lem.text : '', foot: (lemStr + ' ' + rdgs + texEsc(P.appTail({ s: [], notes: e.notes }))).trim() };
 		};
 		var appByUnit = {}, orphanApps = [];
 		var unitNs = {};
@@ -332,6 +332,7 @@
 			return '\\noindent' + M('ThreadAppNum', '\\textbf{#1}', texEsc(n)) + ' ' + appFootnote(a).foot + '\\par';
 		}).join('\n');
 		var comDiv = div('commentary');
+		var srcTex = P.sourcesCited(root, appDiv).map(function(s) { return '\\noindent\\textbf{' + texEsc(s.text) + '} ' + texEsc(s.full) + '\\par'; }).join('\n');
 		var comTex = '';
 		if (comDiv) {
 			var comNotes = all(comDiv, 'note').filter(function(n) { return !n.parentNode || n.parentNode.localName !== 'note'; });
@@ -395,6 +396,7 @@
 			rtlLang ? '\\begin{otherlanguage}{' + rtlLang + '}\n' + pairs + '\n\\end{otherlanguage}' : pairs,
 			td && td.cols && (appLines || comTex) ? '\\begin{multicols}{2}' : '',
 			appLines ? '\\section*{Apparatus}\n' + appLines : '',
+			srcTex ? '\\section*{Scholars and editions cited in the apparatus}\n' + srcTex : '',
 			comTex ? '\\section*{Commentary}\n' + comTex : '',
 			td && td.cols && (appLines || comTex) ? '\\end{multicols}' : '',
 			biblLines ? '\\section*{Bibliography}\n\\begin{itemize}\n' + biblLines + '\n\\end{itemize}' : '',

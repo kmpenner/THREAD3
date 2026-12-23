@@ -38,5 +38,25 @@ export const blocks = [
 		await pg.setViewport({ width: 390, height: 800 });
 		check('the panel fits a phone', await pg.evaluate(() => document.getElementById('appPick').getBoundingClientRect().right <= innerWidth));
 		await pg.close();
+	} },
+	{ name: 'scholars and notes stay with their readings', run: async ({ page, check, browser }) => {
+		const html = await page.evaluate(() => T3PUB.html('<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt><title>T</title></titleStmt><sourceDesc><listWit><witness xml:id="A"/><witness xml:id="B"/></listWit><listBibl><bibl xml:id="Kl"><abbr type="siglum">Klotzius</abbr> Opera, 1889.</bibl></listBibl></sourceDesc></fileDesc></teiHeader><text><body><div type="edition" subtype="normalized"><ab n="1">a</ab></div><div type="apparatus"><listApp>'
+			+ '<app loc="1"><lem wit="#A">one</lem><note>bene</note><rdg wit="#B">uno</rdg><rdg source="#Kl">una</rdg><note>dubitanter</note></app></listApp></div></body></text></TEI>', { settings: { title: 'T' } }));
+		const pg = await browser.newPage(), errs = [];
+		pg.on('pageerror', e => errs.push(e.message));
+		await pg.setRequestInterception(true);
+		pg.on('request', r => r.respond(/scholars\.test\/$/.test(r.url()) ? { contentType: 'text/html; charset=utf-8', body: html } : { status: 404 }));
+		await pg.goto('http://scholars.test/');
+		const app = () => pg.$eval('.app p', p => p.innerText.replace(/\s+/g, ' ').trim());
+		const first = await app();
+		await pg.click('#appPick summary'); await pg.click('#appPick input[value="B"]');
+		const noB = await app();
+		await pg.click('#appPick input[value="B"]'); await pg.select('#appBase', 'B');
+		const base = await app();
+		check('names and notes follow their reading when a reader leaves out a witness or changes the base text', first === '1one A (bene)] uno B una Klotzius (dubitanter)' && noB === '1one A (bene)] una Klotzius (dubitanter)' && base === '1uno B] one A (bene) una Klotzius (dubitanter)', [first, noB, base].join(' / '));
+		await pg.click('.srcs summary');
+		const full = await pg.$eval('.srcs p', p => p.innerText);
+		check('the scholars cited can be opened in full below the apparatus', /Klotzius Opera, 1889/.test(full) && !errs.length, full + errs.join());
+		await pg.close(); await page.bringToFront();
 	} }
 ];

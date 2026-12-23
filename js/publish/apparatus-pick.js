@@ -11,7 +11,7 @@
 */
 (function(P) {
 	function late(n) { return function() { return P[n].apply(null, arguments); }; }
-	var all = late('all'), els = late('els'), attr = late('attr'), text = late('text'), para = late('para'), wits = late('wits'), unitOf = late('unitOf');
+	var all = late('all'), els = late('els'), attr = late('attr'), text = late('text');
 
 	// runs in the published page, alone: nothing outside this function is in scope there
 	function reader(c) {
@@ -47,11 +47,11 @@
 				else if (!lem || lem.w.length || lem.own) flag = st.base + ' is not cited here';
 				// else a negative apparatus: a witness it does not name reads the lemma
 			}
-			var rest = a.r.map(function(r) { return { r: r, w: r.w.filter(on) }; }).filter(function(x) { return x.r !== head && (x.w.length || !x.r.w.length); });
-			if (head ? !rest.length : rest.length < 2) return '';
-			return (head ? '<span class="lem">' + (head.h || '<i>om.</i>') + '</span>' + wit(names(head.w.filter(on))) + ']' : '')
+			var rest = a.r.map(function(r) { return { r: r, w: r.w.filter(on) }; }).filter(function(x) { return x.r !== head && (x.w.length || !x.r.w.length || x.r.s); });
+			if (head ? !rest.length : rest.length < 2 && !rest.some(function(x) { return x.r.s; })) return '';
+			return (head ? '<span class="lem">' + (head.h || '<i>om.</i>') + '</span>' + wit(names(head.w.filter(on))) + (head.s || '') + (head.nt || '') + ']' : '')
 				+ (flag ? ' <span class="type">(' + esc(flag) + ')</span>' : '')
-				+ rest.map(function(x) { return ' ' + (x.r.h || '<i>om.</i>') + wit(x.w.length ? names(x.w) : x.r.lem ? 'ed.' : '') + (x.r.t ? ' <span class="type">(' + esc(x.r.t) + ')</span>' : ''); }).join('');
+				+ rest.map(function(x) { return ' ' + (x.r.h || '<i>om.</i>') + wit(x.w.length ? names(x.w) : x.r.lem ? 'ed.' : '') + (x.r.s || '') + (x.r.t ? ' <span class="type">(' + esc(x.r.t) + ')</span>' : '') + (x.r.nt || ''); }).join('') + (a.nt || '');
 		}
 		function draw() {
 			var changed = st.off.length || st.base || groups().length, shown = 0;
@@ -104,18 +104,20 @@
 
 	function apparatusScript(root, div) {
 		if (!div) return '';
-		var split = function(t) { return wits(t).split(' ').filter(Boolean); }, cited = [], about = {}, groups = [];
+		var cited = [], about = {}, groups = [];
 		var apps = all(div, 'app').map(function(a) {
-			var r = els(a, 'lem').slice(0, 1).concat(all(a, 'rdg').filter(function(x) { return attr(x, 'type') !== 'lac'; })).map(function(x) {
-				var o = { h: para(x), w: split(attr(x, 'wit')) }, t = x.localName === 'rdg' ? attr(x, 'type') || attr(x.parentNode, 'type') : '';
-				if (x.localName === 'lem') { o.lem = 1; if (/conj|emend/i.test(attr(x, 'type')) || (!o.w.length && attr(x, 'resp'))) o.own = 1; } // the editor's own, in no witness
-				if (t && (x.parentNode.localName === 'rdgGrp' || attr(x, 'type'))) o.t = t;
+			var e = P.appEntry(a), r = e.r.filter(function(x) { return x.t !== 'lac'; }).map(function(x) {
+				var o = { h: x.h, w: x.w };
+				if (x.lem) { o.lem = 1; if (/conj|emend/i.test(attr(x.el, 'type')) || (!x.w.length && x.s.length)) o.own = 1; } // a conjecture, in no witness
+				if (x.s.length) o.s = P.appSourcesHTML(x.s);
+				if (x.notes.length) o.nt = P.appNotesHTML(x.notes);
+				if (x.t) o.t = x.t;
 				o.w.forEach(function(s) { if (cited.indexOf(s) < 0) cited.push(s); });
 				return o;
 			});
-			var lac = [];
-			all(a, 'witDetail').concat(all(a, 'rdg')).forEach(function(x) { if (attr(x, 'type') === 'lac') lac = lac.concat(split(attr(x, 'wit'))); });
-			return { n: attr(a, 'loc') || attr(a, 'n') || unitOf(attr(a, 'from')), r: r, lac: lac };
+			var o = { n: e.n, r: r, lac: e.lac };
+			if (e.notes.length) o.nt = P.appNotesHTML(e.notes);
+			return o;
 		});
 		var id = function(w) { return attr(w, 'xml:id') || attr(w, 'id'); }, listed = [];
 		all(root, 'witness').forEach(function(w) { var s = id(w); if (!s || listed.indexOf(s) >= 0) return; listed.push(s); about[s] = text(w); });

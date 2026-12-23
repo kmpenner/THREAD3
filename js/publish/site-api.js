@@ -235,16 +235,17 @@
 		opts = opts || {};
 		var DP = opts.DOMParser || (typeof DOMParser !== 'undefined' ? DOMParser : null);
 		if (!DP || !/<app\b/.test(String(xml || ''))) return null;
-		var all = P.all, els = P.els, attr = P.attr, para = P.para, wits = P.wits, unitOf = P.unitOf;
+		var all = P.all;
 		var root = new DP().parseFromString(xml, 'application/xml').documentElement, segs = [], order = [];
 		all(root, 'app').forEach(function(a, i) {
-			var lem = els(a, 'lem')[0];
-			var seg = { n: attr(a, 'loc') || attr(a, 'n') || unitOf(attr(a, 'from')) || String(i + 1) + ':',
-				lemma: { text: lem ? para(lem) : '', wit: lem ? wits(attr(lem, 'wit')).split(/\s+/).filter(Boolean) : [] }, variants: [] };
-			els(a, 'rdg').forEach(function(r) {
-				var w = wits(attr(r, 'wit')).split(/\s+/).filter(Boolean);
-				seg.variants.push({ text: para(r), wit: w, type: attr(r, 'type') || '' });
-				w.forEach(function(x) { if (order.indexOf(x) < 0) order.push(x); });
+			var e = P.appEntry(a), lem = e.r.filter(function(r) { return r.lem; })[0];
+			// who proposed a reading and what is said of it, only where there is something to say
+			var more = function(o, r) { if (r.s.length) o.source = r.s.map(function(s) { return s.text; }); if (r.notes.length) o.notes = r.notes.map(function(x) { return x.text; }); return o; };
+			var seg = { n: e.n || String(i + 1) + ':', lemma: lem ? more({ text: lem.h, wit: lem.w }, lem) : { text: '', wit: [] }, variants: [] };
+			if (e.notes.length) seg.notes = e.notes.map(function(x) { return x.text; });
+			e.r.filter(function(r) { return !r.lem; }).forEach(function(r) {
+				seg.variants.push(more({ text: r.h, wit: r.w, type: r.t }, r));
+				r.w.forEach(function(x) { if (order.indexOf(x) < 0) order.push(x); });
 			});
 			seg.lemma.wit.forEach(function(x) { if (order.indexOf(x) < 0) order.push(x); });
 			if (seg.variants.length) segs.push(seg);

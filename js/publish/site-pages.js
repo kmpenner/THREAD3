@@ -137,13 +137,13 @@
 		opts = opts || {};
 		var DP = opts.DOMParser || (typeof DOMParser !== 'undefined' ? DOMParser : null);
 		if (!DP || !/<app\b/.test(String(xml || ''))) return null;
-		var all = P.all, els = P.els, attr = P.attr, para = P.para, wits = P.wits, unitOf = P.unitOf;
+		var all = P.all;
 		var root = new DP().parseFromString(xml, 'application/xml').documentElement, units = [], sigla = [], types = [];
 		all(root, 'app').forEach(function(a, i) {
-			var lem = els(a, 'lem')[0], u = { n: attr(a, 'loc') || attr(a, 'n') || unitOf(attr(a, 'from')) || String(i + 1), lem: lem ? para(lem) : '', lemWit: lem ? wits(attr(lem, 'wit')) : '', rdgs: [] };
-			els(a, 'rdg').forEach(function(r) {
-				var w = wits(attr(r, 'wit')), t = attr(r, 'type');
-				u.rdgs.push({ text: para(r), wit: w, type: t });
+			var e = P.appEntry(a), lem = e.r.filter(function(r) { return r.lem; })[0], u = { n: e.n || String(i + 1), lem: lem ? lem.h : '', lemWit: lem ? lem.w.join(' ') : '', lemMore: lem ? P.appSourcesHTML(lem.s) + P.appNotesHTML(lem.notes) : '', rdgs: [], notes: P.appNotesHTML(e.notes) };
+			e.r.filter(function(r) { return !r.lem; }).forEach(function(r) {
+				var w = r.w.join(' '), t = r.t;
+				u.rdgs.push({ text: r.h, wit: w, type: t, src: P.appSourcesHTML(r.s), notes: P.appNotesHTML(r.notes) });
 				w.split(' ').filter(Boolean).forEach(function(x) { if (sigla.indexOf(x) < 0) sigla.push(x); });
 				if (t && types.indexOf(t) < 0) types.push(t);
 			});
@@ -153,8 +153,8 @@
 		var st = settingsOf(opts), title = st.title || opts.title || 'Edition';
 		var rows = units.map(function(u, i) {
 			var ws = u.rdgs.map(function(r) { return r.wit; }).join(' '), ts = u.rdgs.map(function(r) { return r.type; }).filter(Boolean).join(' ');
-			return '<tr data-w=" ' + esc(ws) + ' " data-t=" ' + esc(ts) + ' "><td>' + esc(u.n) + '</td><td>' + (u.lem || '<i>om.</i>') + (u.lemWit ? ' <span class="wit">' + esc(u.lemWit) + '</span>' : '') + '</td><td>'
-				+ u.rdgs.map(function(r) { return (r.text || '<i>om.</i>') + ' <span class="wit">' + esc(r.wit) + '</span>' + (r.type ? ' <span class="type">(' + esc(r.type) + ')</span>' : ''); }).join('; ') + '</td></tr>';
+			return '<tr data-w=" ' + esc(ws) + ' " data-t=" ' + esc(ts) + ' "><td>' + esc(u.n) + '</td><td>' + (u.lem || '<i>om.</i>') + (u.lemWit ? ' <span class="wit">' + esc(u.lemWit) + '</span>' : '') + u.lemMore + '</td><td>'
+				+ u.rdgs.map(function(r) { return (r.text || '<i>om.</i>') + (r.wit ? ' <span class="wit">' + esc(r.wit) + '</span>' : '') + r.src + (r.type ? ' <span class="type">(' + esc(r.type) + ')</span>' : '') + r.notes; }).join('; ') + u.notes + '</td></tr>';
 		}).join('\n');
 		var opt = function(v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; };
 		return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Variation units: ' + esc(title) + '</title>'
@@ -182,14 +182,14 @@
 		var data = JSON.parse(slot), st = settingsOf(opts), title = st.title || 'Edition';
 		var escH = function(t) { return esc(t); };
 		var rows = data.segments.map(function(sg) {
-			var vars = sg.variants.map(function(v) { return (v.text ? escH(v.text) : '<i>om.</i>') + ' <span class="wit">' + escH(v.wit.join(' ')) + '</span>' + (v.type ? ' <span class="type">(' + escH(v.type) + ')</span>' : ''); }).join('; ');
-			return '<tr><td>' + escH(sg.n) + '</td><td>' + escH(sg.lemma.text || '—') + ' <span class="wit">' + escH(sg.lemma.wit.join(' ')) + '</span></td><td>' + vars + '</td></tr>';
+			var vars = sg.variants.map(function(v) { return (v.text ? escH(v.text) : '<i>om.</i>') + ' <span class="wit">' + escH(v.wit.concat(v.source || []).join(' ')) + '</span>' + (v.type ? ' <span class="type">(' + escH(v.type) + ')</span>' : ''); }).join('; ');
+			return '<tr><td>' + escH(sg.n) + '</td><td>' + escH(sg.lemma.text || '—') + ' <span class="wit">' + escH(sg.lemma.wit.concat(sg.lemma.source || []).join(' ')) + '</span></td><td>' + vars + '</td></tr>';
 		}).join('\n');
 		var pure = data.witnesses.map(function(w) {
 			var parts = data.segments.map(function(sg) {
 				var v = sg.variants.filter(function(x) { return x.wit.indexOf(w) >= 0; })[0];
 				if (v) return '<span class="seg">' + escH(v.text) + '</span>';
-				if (sg.lemma.wit.indexOf(w) >= 0 || !sg.lemma.wit.length) return '<span class="seg">' + escH(sg.lemma.text) + '</span>';
+				if (sg.lemma.wit.indexOf(w) >= 0 || (!sg.lemma.wit.length && !sg.lemma.source)) return '<span class="seg">' + escH(sg.lemma.text) + '</span>';
 				return '<span class="seg lac" title="not in this version">·</span>';
 			}).join(' ');
 			return '<section class="pure" data-ver="' + escH(w) + '" hidden><h2>' + escH(w) + '</h2><p>' + parts + '</p></section>';

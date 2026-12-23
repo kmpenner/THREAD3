@@ -238,16 +238,16 @@
 		if (!rows.length) return null;
 		var DP = opts.DOMParser || (typeof DOMParser !== 'undefined' ? DOMParser : null);
 		if (field === 'text' && DP && /<app\b/.test(String(xml || ''))) {
-			var all = P.all, els = P.els, attr = P.attr, wits = P.wits, unitOf = P.unitOf;
+			var all = P.all;
 			var para = function(n) { return unesc(String(P.para(n) || '').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim(); };
 			var root = new DP().parseFromString(xml, 'application/xml').documentElement;
 			all(root, 'app').forEach(function(a) {
-				var n = attr(a, 'loc') || attr(a, 'n') || unitOf(attr(a, 'from')) || '', m = /(\d+)[.:_](\d+)[a-z]?(?:U\d+)?$/.exec(n);
+				var e = P.appEntry(a), n = e.n, m = /(\d+)[.:_](\d+)[a-z]?(?:U\d+)?$/.exec(n);
 				var row = m && rows[at[+m[1] + ':' + +m[2]]];
 				if (!row) return;
-				var lem = els(a, 'lem')[0], parts = els(a, 'rdg').map(function(r) { var t = para(r); return (t || 'om.') + ' ' + wits(attr(r, 'wit')).trim(); });
+				var lem = e.r.filter(function(r) { return r.lem; })[0], parts = e.r.filter(function(r) { return !r.lem; }).map(function(r) { return (para(r.el) || 'om.') + (r.w.length ? ' ' + r.w.join(' ') : '') + P.appTail(r); });
 				if (!parts.length) return;
-				row.notes.push('\\f + \\fr ' + row.c + ':' + row.v + ' \\ft ' + (lem ? (para(lem) || 'om.') + '] ' : '') + parts.join('; ').replace(/\\/g, '') + '\\f*');
+				row.notes.push('\\f + \\fr ' + row.c + ':' + row.v + ' \\ft ' + (lem ? (para(lem.el) || 'om.') + P.appTail(lem) + '] ' : '') + parts.join('; ').replace(/\\/g, '') + '\\f*');
 			});
 		}
 		var st = settingsOf(opts), out = ['\\id ' + book + ' ' + (st.title || 'THREAD3 edition').replace(/\s+/g, ' '), '\\usfm 3.1', '\\ide UTF-8', '\\h ' + book], c = null;

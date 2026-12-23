@@ -128,7 +128,9 @@ is available); produced by `T3PUB.slotStore(xml, opts)`:
 
 `n` is the unit's `@loc`/`@n`/source reference; `wit` lists witness ids
 supporting that reading; `type` is the `<rdg>`'s `@type` (`""` if none).
-Segments with no variants are omitted.
+Segments with no variants are omitted. A lemma or variant also has `source`
+(the names of the scholars or editions it comes from) and `notes` when the
+entry gives them; a segment has `notes` for those on the entry as a whole.
 
 ### `api/manifest.json`
 

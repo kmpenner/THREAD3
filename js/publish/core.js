@@ -52,6 +52,7 @@
 			case 'cb': case 'milestone': case 'fw': case 'zone': return '';
 			case 'pb': return '<span class="pb">' + esc(attr(n, 'n') ? 'p. ' + attr(n, 'n') : '|') + '</span>';
 			case 'supplied': return '<span class="supplied">[' + inner() + ']</span>';
+			case 'surplus': case 'secl': return '<span class="surplus">{' + inner() + '}</span>'; // what an editor would delete
 			case 'gap': return '<span class="gap" title="' + esc([attr(n, 'reason'), attr(n, 'quantity') || attr(n, 'extent'), attr(n, 'unit')].filter(Boolean).join(' ')) + '">[…]</span>';
 			case 'unclear': return '<span class="unclear">' + inner() + '</span>';
 			case 'add': return '<span class="add" title="' + esc(['added', attr(n, 'place'), attr(n, 'hand') && 'by ' + attr(n, 'hand').replace(/^#/, '')].filter(Boolean).join(' ')) + '">⸌' + inner() + '⸍</span>';
@@ -97,7 +98,7 @@
 	*/
 	var INLINE = {
 		note: 'set beside its line', lb: 'line number (diplomatic) or word break', cb: 'left out', milestone: 'left out (it divides the verses)',
-		fw: 'left out', zone: 'left out', pb: 'page number', supplied: 'in [brackets]', gap: '[…]', unclear: 'marked unclear',
+		fw: 'left out', zone: 'left out', pb: 'page number', supplied: 'in [brackets]', surplus: 'in {braces}', secl: 'in {braces}', gap: '[…]', unclear: 'marked unclear',
 		add: 'between ⸌ ⸍, place and hand on hover', g: 'its character, or its @type in [brackets]',
 		del: 'struck through (diplomatic), left out (normalized)', choice: 'one reading, by layer', w: 'word with lemma and morphology', app: 'its lemma, when it stands inside the text',
 		seg: 'aligned segment', foreign: 'italic', term: 'italic', mentioned: 'italic', title: 'italic', emph: 'italic',
@@ -313,22 +314,6 @@
 			var where = attr(n, 'place').replace(/^margin-?/, 'margin ');
 			return '<div class="mnote"><span class="where">' + esc(where || 'note') + '</span> ' + para(n) + '</div>';
 		}).join('');
-	}
-
-	function apparatus(div) {
-		if (!div) return {};
-		var by = {};
-		all(div, 'app').forEach(function(a) {
-			var n = attr(a, 'loc') || attr(a, 'n') || unitOf(attr(a, 'from'));
-			var lem = els(a, 'lem')[0];
-			var parts = [(lem ? '<span class="lem">' + para(lem) + '</span> <span class="wit">' + esc(wits(attr(lem, 'wit'))) + '</span>]' : '')];
-			all(a, 'rdg').forEach(function(r) { // those inside a <rdgGrp> too, with the group's type
-				var body = para(r), t = attr(r, 'type') || (r.parentNode.localName === 'rdgGrp' ? attr(r.parentNode, 'type') : '');
-				parts.push((t === 'lac' && !body ? '<i>lac.</i>' : body || '<i>om.</i>') + ' <span class="wit">' + esc(wits(attr(r, 'wit'))) + '</span>' + (t && t !== 'lac' ? ' <span class="type">(' + esc(t) + ')</span>' : ''));
-			});
-			(by[n] = by[n] || []).push(parts.join(' '));
-		});
-		return by;
 	}
 
 	// the kinds of parallel (T3ED.PARALLEL_TYPES; a published page may be made without T3ED)
@@ -617,7 +602,7 @@
 
 	P.esc = esc; P.kids = kids; P.els = els; P.all = all; P.first = first; P.attr = attr; P.text = text;
 	P.isRTL = isRTL; P.langOf = langOf; P.layerNote = layerNote; P.wits = wits; P.inline = inline; P.para = para; P.INLINE = INLINE; P.BLOCK = BLOCK; P.PLAIN = PLAIN; P.displayGaps = displayGaps; P.displayGapsText = displayGapsText; P.displayRules = displayRules; P.displayRulesMarkdown = displayRulesMarkdown;
-	P.PARALLEL_KINDS = KINDS; P.kindOf = kindOf; P.unitOf = unitOf; P.uniqList = uniqList; P.noteLetter = noteLetter; P.unitNodes = unitNodes; P.verses = verses; P.matchUnits = matchUnits; P.sideHTML = sideHTML; P.apparatus = apparatus; P.notesBy = notesBy; P.sectionHTML = sectionHTML; P.biblNodes = biblNodes;
+	P.PARALLEL_KINDS = KINDS; P.kindOf = kindOf; P.unitOf = unitOf; P.uniqList = uniqList; P.noteLetter = noteLetter; P.unitNodes = unitNodes; P.verses = verses; P.matchUnits = matchUnits; P.sideHTML = sideHTML; P.notesBy = notesBy; P.sectionHTML = sectionHTML; P.biblNodes = biblNodes;
 	P.frontParts = frontParts; P.frontHTML = frontHTML; P.settingsOf = settingsOf;
 	P.MEDIA = MEDIA; P.renditions = renditions; P.parseRules = parseRules; P.styleRules = styleRules;
 	P.lookCSS = lookCSS; P.styleSheet = styleSheet; P.oddDocument = oddDocument;
