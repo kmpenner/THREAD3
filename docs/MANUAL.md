@@ -329,6 +329,18 @@ Each verse or line then has a ✎ button, and the toolbar has **Tell the editor 
 
 THREAD3 makes a correction only when it can tell exactly which words are meant and no markup has to change. Otherwise it says why. Make the change yourself in the phase, then click **I made this change** to credit the reader.
 
+### Readers choose the apparatus
+
+When a published edition cites two or more witnesses, its web page has **Choose witnesses and base text** above the apparatus. Readers can:
+
+- **Leave witnesses out.** Their readings go, and so do entries with no variation left. A conjecture that names no witness stays.
+- **Compare with another witness.** That witness's reading becomes the lemma of each entry, and the edition's own text is listed among the variants, marked *ed.* if no witness has it. Where the witness is lacking or not cited, the entry says so and keeps the edition's lemma. The reading text above the apparatus does not change.
+- **Name a group.** Tick the witnesses, give a name and choose **Make group**. The name replaces their sigla wherever all of them are included and share a reading.
+
+A line above the apparatus says what was chosen, and it prints with the page, so use **Print / PDF** on the page to get the chosen apparatus on paper or as PDF. The choice is remembered in that reader's browser. **Back to the editor’s apparatus** undoes it. The **PDF**, Word and LaTeX files you make in THREAD3 always have your full apparatus.
+
+To offer groups of your own, nest a `<listWit>` with a `<head>` inside the apparatus's `<listWit>`, for example `<listWit><head>f13</head><witness xml:id="m13">…</witness>…</listWit>`.
+
 ### Several works as one corpus
 
 A project holds one edition. The corpus page brings several together. Choose **Corpus: several works…** in the project list, or **Open the corpus page** on the start screen.

@@ -21,6 +21,7 @@ import { blocks as blocks_folder_github } from './usability/folder-github.mjs';
 import { blocks as blocks_approval_themes } from './usability/approval-themes.mjs';
 import { blocks as blocks_collation_exports } from './usability/collation-exports.mjs';
 import { blocks as blocks_reading_pages } from './usability/reading-pages.mjs';
+import { blocks as blocks_apparatus_pick } from './usability/apparatus-pick.mjs';
 import { blocks as blocks_autopilot_scope } from './usability/autopilot-scope.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -87,6 +88,7 @@ try {
 		{ name: 'collate', blocks: blocks_collate },
 		{ name: 'materials-model', blocks: blocks_materials_model },
 		{ name: 'folder-github', blocks: blocks_folder_github },
+		{ name: 'apparatus-pick', blocks: blocks_apparatus_pick },
 		{ name: 'approval-themes', blocks: blocks_approval_themes },
 		{ name: 'collation-exports', blocks: blocks_collation_exports },
 		{ name: 'reading-pages', blocks: blocks_reading_pages },

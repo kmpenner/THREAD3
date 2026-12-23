@@ -316,9 +316,9 @@
 			var n = attr(a, 'loc') || attr(a, 'n') || unitOf(attr(a, 'from'));
 			var lem = els(a, 'lem')[0];
 			var parts = [(lem ? '<span class="lem">' + para(lem) + '</span> <span class="wit">' + esc(wits(attr(lem, 'wit'))) + '</span>]' : '')];
-			els(a, 'rdg').forEach(function(r) {
-				var body = para(r);
-				parts.push((body || '<i>om.</i>') + ' <span class="wit">' + esc(wits(attr(r, 'wit'))) + '</span>' + (attr(r, 'type') ? ' <span class="type">(' + esc(attr(r, 'type')) + ')</span>' : ''));
+			all(a, 'rdg').forEach(function(r) { // those inside a <rdgGrp> too, with the group's type
+				var body = para(r), t = attr(r, 'type') || (r.parentNode.localName === 'rdgGrp' ? attr(r.parentNode, 'type') : '');
+				parts.push((t === 'lac' && !body ? '<i>lac.</i>' : body || '<i>om.</i>') + ' <span class="wit">' + esc(wits(attr(r, 'wit'))) + '</span>' + (t && t !== 'lac' ? ' <span class="type">(' + esc(t) + ')</span>' : ''));
 			});
 			(by[n] = by[n] || []).push(parts.join(' '));
 		});

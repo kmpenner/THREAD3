@@ -17,7 +17,7 @@
 	A page loads the parts first, then this file; under node, requiring this file loads them.
 */
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'suggest.js', 'html.js', 'report.js', 'word.js', 'site.js', 'site-pages.js', 'site-search.js', 'site-cts.js', 'site-api.js', 'corpus.js', 'pdf.js'].forEach(function(f) { require('./publish/' + f); });
+	['core.js', 'suggest.js', 'apparatus-pick.js', 'html.js', 'report.js', 'word.js', 'site.js', 'site-pages.js', 'site-search.js', 'site-cts.js', 'site-api.js', 'corpus.js', 'pdf.js'].forEach(function(f) { require('./publish/' + f); });
 var T3PUB = (function(P) {
 	return {
 		// core.js
