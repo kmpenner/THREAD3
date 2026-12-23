@@ -63,6 +63,9 @@
 					? (els(n, 'abbr')[0] || els(n, 'orig')[0] || els(n, 'sic')[0] || els(n)[0])
 					: (els(n, 'expan')[0] || els(n, 'reg')[0] || els(n, 'corr')[0] || els(n)[0]);
 				return pick ? inline(pick, side, dipl) : '';
+			case 'app': // an entry inside the text: its lemma is the text, the other readings are not
+				var own = els(n, 'lem')[0] || (attr(n, 'from') ? null : els(n, 'rdg')[0]);
+				return own ? inline(own, side, dipl) : '';
 			case 'w':
 				var wid = attr(n, 'xml:id'), lem = attr(n, 'lemma'), msd = attr(n, 'msd') || attr(n, 'ana');
 				if (!wid && !lem && !msd) return inner();
@@ -96,14 +99,14 @@
 		note: 'set beside its line', lb: 'line number (diplomatic) or word break', cb: 'left out', milestone: 'left out (it divides the verses)',
 		fw: 'left out', zone: 'left out', pb: 'page number', supplied: 'in [brackets]', gap: '[…]', unclear: 'marked unclear',
 		add: 'between ⸌ ⸍, place and hand on hover', g: 'its character, or its @type in [brackets]',
-		del: 'struck through (diplomatic), left out (normalized)', choice: 'one reading, by layer', w: 'word with lemma and morphology',
+		del: 'struck through (diplomatic), left out (normalized)', choice: 'one reading, by layer', w: 'word with lemma and morphology', app: 'its lemma, when it stands inside the text',
 		seg: 'aligned segment', foreign: 'italic', term: 'italic', mentioned: 'italic', title: 'italic', emph: 'italic',
 		hi: 'bold, superscript or italic by @rend', quote: 'in quotation marks', q: 'in quotation marks',
 		persName: 'name, linked to the index', placeName: 'name, linked to the index', orgName: 'name, linked to the index', name: 'name, linked to the index',
 		ptr: 'link', ref: 'link when it points to the web'
 	};
 	var BLOCK = ('TEI teiHeader standOff facsimile surface graphic text front body back group div ab l lg p s head list item label ' +
-		'listBibl bibl biblStruct app lem rdg rdgGrp wit listWit witness listApp linkGrp link ' +
+		'listBibl bibl biblStruct lem rdg rdgGrp wit listWit witness listApp linkGrp link ' +
 		// lists of people, places and the like: the name index, not the reading text
 		'listPerson person listPlace place listOrg org listEvent event listNym nym listObject object listRelation relation').split(' ');
 	// shown as their own text on purpose: nothing to add
@@ -222,6 +225,9 @@
 			els(x).forEach(function(c) {
 				// a verse line or prose block/sentence is a reading unit
 				if (c.localName === 'ab' || c.localName === 'l' || c.localName === 'p' || c.localName === 's') {
+					// an unnumbered block that only wraps numbered lines (<ab><l n="1">) is not a unit: its lines are
+					if (!attr(c, 'n') && els(c).some(function(k) { return /^(ab|l|p|s)$/.test(k.localName) && attr(k, 'n'); })
+						&& !kids(c).some(function(k) { return k.nodeType === 3 && /\S/.test(k.nodeValue); })) { walk(c); return; }
 					var ms = all(c, 'milestone').filter(function(m) { return attr(m, 'unit') === 'verse' && attr(m, 'n'); });
 					if (!attr(c, 'n') && ms.length) {
 						var curN = '', curNodes = [];

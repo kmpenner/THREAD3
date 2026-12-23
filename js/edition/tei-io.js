@@ -52,7 +52,8 @@
 		var src = String(xml || ''), apps = [], m, re = /<app\b([^>]*)>([\s\S]*?)<\/app>/g;
 		while ((m = re.exec(src))) {
 			var from = attr(m[1], 'from'), to = attr(m[1], 'to');
-			if (from && to) apps.push({ from: from.replace(/^#/, ''), to: to.replace(/^#/, ''), inner: m[2], whole: m[0] });
+			// (integer positions, as the ITSEE files use, are no anchors: those entries stay where they are)
+			if (from && to && src.indexOf('xml:id="' + from.replace(/^#/, '') + '"') >= 0) apps.push({ from: from.replace(/^#/, ''), to: to.replace(/^#/, ''), inner: m[2], whole: m[0] });
 		}
 		if (!apps.length) return src;
 		var witEl = findElement(src, 'listWit') || '', declared = [], wm;
@@ -81,9 +82,127 @@
 		return out;
 	}
 
+	/*
+		An apparatus encoded inside the text (TEI's parallel segmentation, as in
+		the LDLT editions): <app><lem>…</lem><rdg>…</rdg></app> among the words.
+		THREAD3 keeps the text and its apparatus apart, so each entry is taken out,
+		its lemma left in the text, and given @loc, the label of its passage. An
+		entry inside another's lemma becomes an entry of its own. An entry with no
+		lemma leaves nothing in the text (a note, a transposition), unless the text
+		uses no <lem> at all: then the first reading stands for it. Where passage
+		numbers start again in each poem or chapter, the passages are renumbered
+		with the number of their poem or chapter in front, or entries for 1.5 and
+		2.5 would meet at "5".
+		-> { xml, apps: [entry], first: how many took their first reading, renumbered }
+	*/
+	function inlineApps(xml) {
+		var apps = [], first = 0, renumbered = 0;
+		var isEd = function(a) { return attr(a, 'type') === 'edition'; }, any = findElement(xml, 'div', isEd);
+		var body = any ? null : findElement(xml, 'body');
+		if (body && /<div\b[^>]*type=["'](translation|commentary|apparatus|collation)/.test(body)) body = null;
+		var regions = [], rest = xml, at;
+		if (body) regions.push(body);
+		else while (any) { regions.push(any); at = rest.indexOf(any) + any.length; rest = rest.slice(at); any = findElement(rest, 'div', isEd); }
+
+		var UNIT = /^(ab|l|p|s)$/;
+		// calls each(token, attributes, name, closing, index) for every tag; what it returns is where to go on reading
+		function tags(s, each) {
+			var re = /<(\/?)([A-Za-z][\w:.-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g, m;
+			while ((m = re.exec(s))) { var to = each(m[0], m[3], m[2], !!m[1], m.index); if (to) re.lastIndex = to; }
+		}
+		// the elements directly inside a piece of markup
+		function children(s) {
+			var out = [];
+			tags(s, function(tok, a, name, close, i) { if (close) return; var el = findElement(s.slice(i), name) || tok; out.push({ name: name, xml: el }); return i + el.length; });
+			return out;
+		}
+		function region(src) {
+			// a comment may hold tags ("App entry for 1.3: <ab> incendio"), which would be read as markup
+			var s = src.replace(/<!--[\s\S]*?-->/g, function(c) { return /</.test(c.slice(4)) ? '' : c; });
+			var noLem = !/<lem\b/.test(s), open = [], mile = '', seen = {}, twice = false, clash = false, full = {};
+			function track(tok, a, name, close) {
+				if (/\/\s*$/.test(a)) { if (name === 'milestone' && attr(a, 'unit') === 'verse') mile = attr(a, 'n') || ''; return; }
+				if (!close) { open.push({ name: name, n: attr(a, 'n') || '' }); if (UNIT.test(name) && !attr(a, 'n')) return; if (UNIT.test(name)) mile = ''; return; }
+				for (var i = open.length - 1; i >= 0; i--) if (open[i].name === name) { open.length = i; break; }
+			}
+			// the outermost numbered block; a block with no number may hold numbered lines (<ab><l n="1">)
+			function unitAt() { var bare = -1; for (var i = 0; i < open.length; i++) if (UNIT.test(open[i].name)) { if (open[i].n) return i; if (bare < 0) bare = i; } return bare; }
+			// the poem's or chapter's number rather than the stanza's, which starts again too
+			function under(i) { var other = ''; for (i--; i > 0; i--) if (open[i].n) { if (open[i].name === 'div') return open[i].n + '.'; other = other || open[i].n + '.'; } return other; }
+			// the passages, outside entries: does a number come twice, and would the poem's number tell them apart?
+			tags(s, function(tok, a, name, close, i) {
+				// a reading may repeat whole lines with their numbers: it is not the text
+				if (name === 'rdg' && !close && !noLem) return i + (findElement(s.slice(i), 'rdg') || tok).length;
+				track(tok, a, name, close);
+				var u = unitAt();
+				if (close || u < 0 || u !== open.length - 1 || !open[u].n || /\/\s*$/.test(a)) return;
+				var n = open[u].n, f = under(u) + n;
+				if (seen['$' + n]) twice = true;
+				if (full['$' + f]) clash = true;
+				seen['$' + n] = full['$' + f] = 1;
+			});
+			var whole = twice && !clash;
+			open = []; mile = '';
+			function place() {
+				var u = unitAt();
+				if (u < 0) return { loc: '', n: '' };
+				var n = open[u].n || mile, loc = n && open[u].n && whole ? under(u) + n : n, more = open.slice(u + 1).filter(function(o) { return o.n; }).map(function(o) { return o.n; });
+				return { loc: loc, n: loc && more.length ? loc + '.' + more.join('.') : '' };
+			}
+			function entry(el, inText) {
+				var a = (/^<app\b([^>]*)>/.exec(el) || [])[1] || '', slot = apps.length, text = '', here = place();
+				apps.push('');
+				var parts = children(inner(el)), lem = parts.filter(function(k) { return k.name === 'lem'; })[0], rdg = parts.filter(function(k) { return k.name === 'rdg'; })[0];
+				var stand = lem || (noLem && !attr(a, 'from') ? rdg : null);
+				if (stand && !lem) first++;
+				var body2 = parts.map(function(k) {
+					if (/^(note|witDetail|wit)$/.test(k.name)) return k.xml;
+					var t = clean(k.xml, k === stand && inText);
+					if (k !== stand) return t;
+					text = inner(t).trim();
+					// the same words now stand in the text too, and an id may be used only once
+					return t.replace(/^(<[^>]*>)([\s\S]*)$/, function(x, o, b) { return o + b.replace(/\s+xml:id="[^"]*"/g, ''); });
+				}).join('');
+				// an entry around whole lines is placed by its first line
+				if (!here.loc) { var l = /<(?:ab|l|p|s)\b[^>]*\bn="([^"]+)"/.exec(text); if (l) here.loc = l[1]; }
+				apps[slot] = '<app' + a + (here.loc && !attr(a, 'loc') ? ' loc="' + here.loc + '"' : '') + (here.n && !attr(a, 'n') ? ' n="' + here.n + '"' : '') + '>' + body2 + '</app>';
+				return text;
+			}
+			// the markup with its entries taken out; tracks where it is unless it is a reading outside the text
+			function clean(t, inText) {
+				var out = '', from = 0;
+				tags(t, function(tok, a, name, close, i) {
+					if (!close && (name === 'app' || name === 'listApp')) {
+						var el = findElement(t.slice(i), name);
+						if (!el) return;
+						out += t.slice(from, i) + (name === 'app' ? entry(el, inText) : el);
+						return (from = i + el.length);
+					}
+					if (!inText) return;
+					track(tok, a, name, close);
+					var u = unitAt();
+					if (whole && !close && u >= 0 && u === open.length - 1 && open[u].n && !/\/\s*$/.test(a)) {
+						out += t.slice(from, i) + tok.replace(/(\sn=["'])[^"']*/, function(x, q) { return q + under(u) + open[u].n; });
+						from = i + tok.length; renumbered++;
+					}
+				});
+				return out + t.slice(from);
+			}
+			return clean(s, true);
+		}
+		regions.forEach(function(r) {
+			if (!/<app\b/.test(r.replace(/<listApp\b[\s\S]*?<\/listApp>/g, ''))) return;
+			var i = xml.indexOf(r);
+			xml = xml.slice(0, i) + region(r) + xml.slice(i + r.length);
+		});
+		return { xml: xml, apps: apps, first: first, renumbered: renumbered };
+	}
+
 	function readTEIXML(xml, opts) {
 		opts = opts || {};
 		if (/<app\b[^>]*\bfrom="/.test(xml)) xml = locAppToInline(xml);
+		var ia = /<app\b/.test(xml) ? inlineApps(xml) : { xml: xml, apps: [] }, taken = ia.apps.length ? '<listApp>' + ia.apps.join('\n') + '</listApp>' : '';
+		xml = ia.xml;
 		if (!/<(TEI|teiCorpus|text|body|div|msDesc|schemaSpec|listApp|ab)\b/.test(xml)) throw new Error('This does not look like TEI XML.');
 		var out = {};
 		var spec = findElement(xml, 'schemaSpec');
@@ -99,6 +218,7 @@
 		var textEl = findElement(xml, 'text');
 		var textOpen = textEl ? (textEl.match(/^<[^>]*>/) || [''])[0] : '';
 		var textLang = textOpen ? (attr(textOpen, 'xml:lang') || '') : '';
+		var bare = '';
 		if (!dipl && !norm && !plain && !spec) {
 			// a bare transcription (or bare target-language translation): the body is the text
 			var body = findElement(xml, 'body');
@@ -115,7 +235,7 @@
 				var isTargetTranslation = textLang && opts.targetLang && langMatches(textLang, opts.targetLang) && (!opts.sourceLang || !langMatches(textLang, opts.sourceLang));
 				var langAttr = textLang ? ' xml:lang="' + textLang + '"' : '';
 				if (isTargetTranslation) out.translate = '<div type="translation"' + langAttr + '>' + bInner + '</div>';
-				else plain = '<div type="edition"' + langAttr + '>' + bInner + '</div>';
+				else { plain = '<div type="edition"' + langAttr + '>' + bInner + '</div>'; bare = body; }
 			}
 		}
 		if (plain) {
@@ -129,7 +249,14 @@
 		if (dipl) out.transcribe = dipl;
 		if (norm) out.normalize = norm;
 		var appDiv = findElement(xml, 'div', typed('apparatus')), listApp = findElement(xml, 'listApp'), wit = findElement(xml, 'listWit');
-		if (appDiv) out.apparatus = appDiv;
+		if (taken) {
+			// every list of witnesses the file has, for the sigla the entries cite
+			var lists = '', left = xml, lw;
+			while ((lw = findElement(left, 'listWit'))) { lists += lw; left = left.slice(left.indexOf(lw) + lw.length); }
+			out.apparatus = appDiv ? appDiv.replace(/<\/div>\s*$/, taken + '</div>') : '<div type="apparatus">' + lists + (listApp || '') + taken + '</div>';
+			if (opts.report) opts.report.inline = ia;
+		}
+		else if (appDiv) out.apparatus = appDiv;
 		else if (listApp) out.apparatus = '<div type="apparatus">' + (wit || '') + listApp + '</div>';
 		else {
 			// location-referenced entries (<app loc="…"> with readings) kept in back/standOff,
@@ -148,8 +275,11 @@
 		var com = findElement(xml, 'div', typed('commentary'));
 		if (com) out.commentary = com;
 		var root = findElement(xml, 'TEI');
-		if (root && /<teiHeader\b/.test(root) && /<text\b/.test(root) && !spec && Object.keys(out).filter(function(k) { return k !== 'catalogue' && k !== 'layout'; }).length >= 2)
-			out.assemble = root;
+		if (root && /<teiHeader\b/.test(root) && /<text\b/.test(root) && !spec && Object.keys(out).filter(function(k) { return k !== 'catalogue' && k !== 'layout'; }).length >= 2) {
+			// a body that is itself the text is wrapped as the edition: the published page shows only that division
+			if (bare) root = root.replace(bare, function() { return /^<body[^>]*>/.exec(bare)[0] + (dipl || norm) + '</body>'; });
+			out.assemble = !taken ? root : appDiv && root.indexOf(appDiv) >= 0 ? root.split(appDiv).join(out.apparatus) : root.replace(/<\/body>/, function(x) { return '<div type="apparatus">' + taken + '</div>' + x; });
+		}
 		return out;
 	}
 
@@ -171,7 +301,8 @@
 		// import should not hand Transcribe elements its checks would reject
 		var oddW = project && project.phases && project.phases.odd && project.phases.odd.status === 'approved' && project.phases.odd.approved && project.phases.odd.approved.WORK;
 		var words = oddW && oddCheck(oddRules(oddW), '<ab><w>x</w></ab>').elements.length ? 'none' : 'auto';
-		var parts = readTEI(xml, { targetLang: it.target_language, sourceLang: it.language, words: words }), file = opts.file || 'imported file';
+		var seen = {};
+		var parts = readTEI(xml, { targetLang: it.target_language, sourceLang: it.language, words: words, report: seen }), file = opts.file || 'imported file';
 		var stages = (opts.stages || Object.keys(parts)).filter(function(s) { return parts[s] && IMPORT_STAGES.indexOf(s) >= 0; });
 		if (!stages.length) throw new Error('Nothing in this file that THREAD3 can use: no msDesc, edition, apparatus, translation, commentary or schemaSpec.');
 		var when = new Date().toISOString(), report = {};
@@ -182,6 +313,9 @@
 				blocks.WORK = an.work;
 				if (an.anchored || an.unanchored) blocks.NOTES += ' ' + an.anchored + ' note(s) anchored to the text by their quote' + (an.unanchored ? '; ' + an.unanchored + ' quote(s) found more than once or not at all, left without a target' : '') + '.';
 			}
+			if (seen.inline && s === 'apparatus') blocks.NOTES += ' ' + seen.inline.apps.length + ' entries stood inside the text: they are here now, and the text keeps their lemmas.'
+				+ (seen.inline.first ? ' ' + seen.inline.first + ' had no lemma, so the text has their first reading: check these.' : '');
+			if (seen.inline && seen.inline.renumbered && (s === 'normalize' || s === 'transcribe')) blocks.NOTES += ' Passage numbers started again in each part, so the part\'s number now stands before them.';
 			var checks = check(project, s, blocks);
 			var old = project.phases[s] || {};
 			project.phases[s] = { status: 'approved', cycles: old.cycles || [], approved: blocks, imported: { file: file, date: when }, importChecks: checks };

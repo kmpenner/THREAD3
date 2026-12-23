@@ -129,12 +129,18 @@ In **Project → Import other formats…** (open it, then drop a file or click t
 | `<facsimile>` / PAGE XML / ALTO / hOCR | Layout / Transcribe |
 | `<div type="edition" subtype="diplomatic">` or `<lb>`/`<pb>` body | Transcribe |
 | `<div type="edition" subtype="normalized">` or prose body | Normalize |
-| `<listApp>` or `<div type="apparatus">` | Apparatus |
+| `<listApp>`, `<div type="apparatus">`, or `<app>` inside the text | Apparatus |
 | `<div type="translation">` | Translate |
 | `<div type="commentary">` | Commentary |
 | Full `<TEI>` document (unticked by default) | Assemble |
 
 Ticked parts become approved phases, are checked automatically, and are flagged `⚑` if checks find issues. Existing drafts are unticked by default so nothing is overwritten accidentally. Any approved phase can also be exported with **Export this phase as TEI**.
+
+**If the apparatus stands inside the text** (`<app><lem>…</lem><rdg>…</rdg></app>` among the words, as in many critical editions), THREAD3 separates the two. The text keeps each lemma, and the whole entry, with its readings, notes and sources, moves to the Apparatus phase under the number of its passage. Three things to check afterwards:
+
+- An entry with no lemma, such as a transposition or a bare note, leaves nothing in the text. If the file has no lemmas at all, the text takes the first reading of each entry, and the note on the Apparatus phase says how many.
+- If line numbers start again in each poem or chapter, the poem's number is put in front (`2.15`), so that entries for different poems are not mixed.
+- The published apparatus prints readings with their witnesses. Conjectures cited with `@source`, notes inside an entry, and links between entries (`@exclude`, `@require`) are kept in the TEI but not yet printed.
 
 ---
 

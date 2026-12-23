@@ -271,9 +271,9 @@
 			var re = new RegExp('<' + el + '\\b[^>]*?(?<!/)>([\\s\\S]*?)</' + el + '>', 'g'), m;
 			while ((m = re.exec(String(xml || '')))) {
 				// drop the children (to depth: repeatedly remove innermost elements), keep what is left directly inside
-				var t = m[1], prev;
+				var t = m[1].replace(/<!--[\s\S]*?-->/g, ''), prev; // comments first: one inside a child would keep that child from being dropped
 				do { prev = t; t = t.replace(/<([A-Za-z][\w.:-]*)\b[^>]*\/>/g, '').replace(/<([A-Za-z][\w.:-]*)\b[^>]*>[^<]*<\/\1>/g, ''); } while (t !== prev);
-				t = t.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').trim();
+				t = t.replace(/<[^>]+>/g, '').trim();
 				if (t && !seen[el]) { seen[el] = 1; out.push({ element: el, text: t.slice(0, 40) }); }
 			}
 		});
