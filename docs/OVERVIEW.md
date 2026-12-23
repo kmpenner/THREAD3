@@ -13,7 +13,7 @@ THREAD3 is a free, open platform for making digital editions of ancient texts, f
 | **Purpose** | Making a TEI P5 edition of one section of one written witness (manuscript, papyrus, inscription or print), from identifying the witness to publishing the edition |
 | **Intended users** | Scholarly editors, alone or sharing a project through GitHub; teachers and students of editing |
 | **Author** | Ken M. Penner |
-| **Version** | 0.3.0, 23 December 2026 ([changelog](../CHANGELOG.md)) |
+| **Version** | 0.3.1, 23 December 2026 ([changelog](../CHANGELOG.md)) |
 | **Stage** | Early. The features described here work, but interfaces and file details may still change |
 | **Use it** | <https://kmpenner.github.io/THREAD3/>, free and with no account |
 | **Source** | <https://github.com/kmpenner/THREAD3>, MIT licence; third-party files keep their own licences ([LICENSE](../LICENSE)) |

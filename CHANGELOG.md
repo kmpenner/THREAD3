@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 — 2026-12-23
 
 - A machine-approved phase has an **Approve as it stands** button, and approving
   or re-approving it by hand now marks it as reviewed. "Re-approve all" does not.

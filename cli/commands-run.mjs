@@ -31,7 +31,7 @@ export const runCommands = {
 		let p = null, loadErr = '';
 		try { p = load(dir); } catch (e) { loadErr = e.message; }
 		const prov = extra => ({ project: p ? (p.item && (p.item.title || p.item.witness)) || p.id : null, projectDir: dir, at: new Date().toISOString(), ...(loadErr ? { loadError: loadErr } : {}), ...(extra || {}) });
-		const caps = () => ({ server: 'thread3', version: '0.3.0', project: p ? { id: p.id, title: (p.item && (p.item.title || p.item.witness)) || null } : null,
+		const caps = () => ({ server: 'thread3', version: '0.3.1', project: p ? { id: p.id, title: (p.item && (p.item.title || p.item.witness)) || null } : null,
 			stages: p ? T3ED.STAGES.map(s => { const ph = p.phases[s]; return { id: s, status: ph ? ph.status : 'unknown' }; }) : [],
 			tools: MCP_TOOLS.map(x => x.name),
 			limits: { network: false, writes: false, approval: 'edits need the editor; this server only reads approved and drafted work' } });
@@ -110,7 +110,7 @@ export const runCommands = {
 			try { msg = JSON.parse(line); } catch (e) { continue; }
 			const reply = obj => process.stdout.write(JSON.stringify(obj) + '\n');
 			if (msg.id === undefined || msg.id === null) continue; // notification
-			if (msg.method === 'initialize') reply({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'thread3', version: '0.3.0' }, _meta: { provenance: prov() } } });
+			if (msg.method === 'initialize') reply({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'thread3', version: '0.3.1' }, _meta: { provenance: prov() } } });
 			else if (msg.method === 'ping') reply({ jsonrpc: '2.0', id: msg.id, result: {} });
 			else if (msg.method === 'tools/list') reply({ jsonrpc: '2.0', id: msg.id, result: { tools: MCP_TOOLS, _meta: { provenance: prov() } } });
 			else if (msg.method === 'tools/call') reply({ jsonrpc: '2.0', id: msg.id, result: toolResult(call(msg.params && msg.params.name, (msg.params && msg.params.arguments) || {})) });

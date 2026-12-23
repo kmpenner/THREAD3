@@ -203,7 +203,7 @@ node cli/thread3.mjs mcp <project-dir>
 
 `cli/thread3.mjs` implements a Model Context Protocol server over stdio:
 newline-delimited JSON-RPC 2.0 on stdin/stdout, protocol version
-`2024-11-05`, server info `{ name: "thread3", version: "0.3.0" }`
+`2024-11-05`, server info `{ name: "thread3", version: "0.3.1" }`
 (`cli/commands-run.mjs`). `<project-dir>` is a directory holding
 `project.json`, or a project folder (`thread3.json` + `phases/`; §4).
 
@@ -230,7 +230,7 @@ commentary assemble review publish` (`T3ED.STAGES`).
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `get_capabilities` | — | `{ server: "thread3", version: "0.3.0", project: { id, title } \| null, stages: [{ id, status }], tools: [the eight names], limits: { network: false, writes: false, approval: "edits need the editor; this server only reads approved and drafted work" } }`. Works even with no project loaded (`stages: []`, `project: null`). A stage with no phase record reports `status: "unknown"`. |
+| `get_capabilities` | — | `{ server: "thread3", version: "0.3.1", project: { id, title } \| null, stages: [{ id, status }], tools: [the eight names], limits: { network: false, writes: false, approval: "edits need the editor; this server only reads approved and drafted work" } }`. Works even with no project loaded (`stages: []`, `project: null`). A stage with no phase record reports `status: "unknown"`. |
 | `list_phases` | — | `{ phases: [{ id, status }] }` — the `stages` array above. |
 | `read_phase` | `{ stage }` | `{ stage, status, approved, work }`. `work` is the phase's approved `WORK` block, or its approved blocks joined as `=== KEY ===\n…`, else the latest cycle's curated text in the same form, else `""`. Unknown stage → error `unknown stage …`. |
 | `run_checks` | `{ stage }` | `{ stage, checks }` where `checks` is `T3ED.check(project, stage, { WORK: work })` (§3.1). Error `no work to check in …` when the phase has no work. |
