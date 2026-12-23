@@ -21,6 +21,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Edition — THREAD3</title>
 <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#2f3e46">
 
 <script src="../../js/lib/jquery.min.js"></script>
 <script src="../../js/lib/URI.min.js"></script>
@@ -59,6 +61,7 @@
 <script src="../../js/edition/transfer.js"></script>
 <script src="../../js/edition/drafter.js"></script>
 <script src="../../js/edition/store.js"></script>
+<script src="../../js/edition/backup.js"></script>
 <script src="../../js/edition/github.js"></script>
 <script src="../../js/edition/suggestions.js"></script>
 <script src="../../js/edition/proposals.js"></script>
@@ -136,6 +139,8 @@
 <script src="js/checks.js"></script>
 <script src="js/curate.js"></script>
 <script src="js/boxes.js"></script>
+<script src="js/loupe.js"></script>
+<script src="js/finder.js"></script>
 <script src="js/preview-pane.js"></script>
 <script src="js/materials.js"></script>
 <script src="js/draft.js"></script>
@@ -183,6 +188,9 @@ Promise.all([
 }).catch(function(err) {
 	$('#main').html('<p class="err">Could not load the edition skill: ' + esc(err.message) + '</p>');
 });
+if ('serviceWorker' in navigator) {
+	navigator.serviceWorker.register('../../sw.js').catch(function() {});
+}
 </script>
 </body>
 </html>

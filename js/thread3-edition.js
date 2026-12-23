@@ -59,7 +59,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -186,7 +186,8 @@ var T3ED = (function(E) {
 		iiifManifest3: E.iiifManifest3,
 		layoutTEI: E.layoutTEI,
 		// lines.js
-		findColumns: E.findColumns, findLines: E.findLines, findBoxes: E.findBoxes, boxesSurface: E.boxesSurface, readBoxesSurface: E.readBoxesSurface, lineBoxesFacsimile: E.lineBoxesFacsimile, lineCount: E.lineCount, boxesFor: E.boxesFor, cropFor: E.cropFor, lineCheckPrompt: E.lineCheckPrompt, glyphRefs: E.glyphRefs, glyphMatchPrompt: E.glyphMatchPrompt, modelBoxesPrompt: E.modelBoxesPrompt, parseModelBoxes: E.parseModelBoxes,
+		findColumns: E.findColumns, findLines: E.findLines, findBoxes: E.findBoxes, boxesSurface: E.boxesSurface, readBoxesSurface: E.readBoxesSurface, lineBoxesFacsimile: E.lineBoxesFacsimile, lineCount: E.lineCount, boxesFor: E.boxesFor, cropFor: E.cropFor, lineCheckPrompt: E.lineCheckPrompt, glyphRefs: E.glyphRefs, glyphMatchPrompt: E.glyphMatchPrompt, marksFor: E.marksFor, addMark: E.addMark, clearMarks: E.clearMarks, modelBoxesPrompt: E.modelBoxesPrompt, parseModelBoxes: E.parseModelBoxes,
+		buildBackupFiles: E.buildBackupFiles, mergeBackup: E.mergeBackup,
 		// graft.js
 		graftWords: E.graftWords, graftLikeness: E.graftLikeness, transcriptionLines: E.transcriptionLines, locatedFromBoxes: E.locatedFromBoxes, graftRecord: E.graftRecord, runawayRepeat: E.runawayRepeat,
 		lowConfidence: E.lowConfidence,

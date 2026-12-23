@@ -300,6 +300,41 @@
 		};
 	}
 
+	/*
+		Visual highlight marks on a page scan (Folio lesson #5), stored
+		non-destructively beside project.lineBoxes[key] as:
+		  marks: [{ id, x, y, w, h, kind: 'rect'|'circle', color, note }]
+		so existing findLines/boxesFor callers are unaffected.
+	*/
+	function marksFor(project, key) {
+		var entry = project && project.lineBoxes && project.lineBoxes[key];
+		return (entry && Array.isArray(entry.marks)) ? entry.marks.slice() : [];
+	}
+	function addMark(project, key, mark) {
+		if (!project) return null;
+		project.lineBoxes = project.lineBoxes || {};
+		var entry = project.lineBoxes[key] || { width: 0, height: 0, columns: [] };
+		entry.marks = Array.isArray(entry.marks) ? entry.marks : [];
+		var item = {
+			id: mark && mark.id ? String(mark.id) : 'm' + (entry.marks.length + 1),
+			x: Math.round(Number(mark && mark.x || 0)),
+			y: Math.round(Number(mark && mark.y || 0)),
+			w: Math.round(Number(mark && mark.w || 0)),
+			h: Math.round(Number(mark && mark.h || 0)),
+			kind: (mark && mark.kind === 'circle') ? 'circle' : 'rect',
+			color: (mark && mark.color) ? String(mark.color) : '#f6d55c',
+			note: (mark && mark.note) ? String(mark.note) : ''
+		};
+		entry.marks.push(item);
+		project.lineBoxes[key] = entry;
+		return item;
+	}
+	function clearMarks(project, key) {
+		var entry = project && project.lineBoxes && project.lineBoxes[key];
+		if (entry && Array.isArray(entry.marks)) entry.marks = [];
+	}
+
+	E.marksFor = marksFor; E.addMark = addMark; E.clearMarks = clearMarks;
 	E.cropFor = cropFor; E.lineCheckPrompt = lineCheckPrompt;
 	E.glyphRefs = glyphRefs; E.glyphMatchPrompt = glyphMatchPrompt;
 	E.modelBoxesPrompt = modelBoxesPrompt; E.parseModelBoxes = parseModelBoxes;

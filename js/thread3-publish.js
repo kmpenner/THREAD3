@@ -92,6 +92,8 @@ var T3PUB = (function(P) {
 		// site.js
 		site: P.site,
 		siteFiles: P.siteFiles,
+		creditRecord: P.creditRecord,
+		editionMarkdown: P.editionMarkdown,
 		epub: P.epub,
 		teiView: P.teiView,
 		zip: P.zip,

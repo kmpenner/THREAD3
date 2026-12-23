@@ -164,6 +164,8 @@
 			if (/\.html$/.test(f.name) && f.data.indexOf('t3-unreviewed') < 0) f.data = f.data.replace(/<body[^>]*>/i, function(b) { return b + banner; });
 		});
 		files.push({ name: 'llms.txt', data: P.llmsTxt(xml, Object.assign({}, opts, { reading: reading }), files) });
+		files.push({ name: 'credit.json', data: JSON.stringify(creditRecord(xml, opts), null, 2) });
+		files.push({ name: 'index.md', data: editionMarkdown(xml, opts) });
 		files.push({ name: 'ro-crate-metadata.json', data: roCrate(files, xml, opts) });
 		files.push({ name: 'README.txt', data: (st.title || 'Edition') + '\n\nA static website made by THREAD3. Upload this folder to any web host; index.html is the reading edition, edition.xml its TEI source'
 			+ (search ? ', search.html a search of the text, translation, marginal notes and lemmas that needs no server' : '')
@@ -227,6 +229,54 @@
 		]);
 	}
 
+	/*
+		Interlinea lessons #1-#2: structured credit record and plain Markdown twin
+		of a published THREAD3 edition, so assistants and scripts can cite and read
+		the edition without HTML scraping.
+	*/
+	function creditRecord(xml, opts) {
+		opts = opts || {};
+		var st = settingsOf(opts);
+		var unreviewed = /<revisionDesc\b[^>]*status="unreviewed"/.test(String(xml || ''));
+		var title = st.title || opts.title || 'Digital Edition';
+		var editor = st.editor || opts.editor || 'THREAD3';
+		var license = st.license || opts.license || 'CC BY 4.0';
+		var licenseUrl = st.licenseUrl || (/CC BY 4\.0/i.test(license) ? 'https://creativecommons.org/licenses/by/4.0/' : '');
+		var source = st.source || opts.source || 'edition.xml';
+		var changes = opts.changes || 'Encoded in TEI P5 via THREAD3 guided workflow (diplomatic transcription, normalization, annotation, and publication).';
+		var quality = unreviewed ? 'unreviewed-machine-draft' : 'curator-approved';
+		return {
+			edition: title,
+			editor: editor,
+			source: source,
+			license: license,
+			licenseUrl: licenseUrl,
+			changes: changes,
+			quality: quality,
+			text: title + ' (' + editor + '). Source: ' + source + '. ' + changes + ' Licence: ' + license + '.'
+		};
+	}
+
+	function editionMarkdown(xml, opts) {
+		opts = opts || {};
+		var cr = creditRecord(xml, opts);
+		var lines = ['# ' + cr.edition, '', '> ' + cr.text, ''];
+		var clean = function(s) { return String(s || '').replace(/<note\b[\s\S]*?<\/note>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); };
+		var units = [];
+		String(xml || '').replace(/<ab\b([^>]*)>([\s\S]*?)<\/ab>/g, function(m, a, inner) {
+			var n = (/\bn="([^"]+)"/.exec(a) || [])[1] || '';
+			var t = clean(inner);
+			if (t) units.push((n ? '**' + n + '** ' : '') + t);
+			return m;
+		});
+		if (units.length) lines.push(units.join('\n\n'));
+		else lines.push(clean(xml));
+		lines.push('', '---', 'Quality: `' + cr.quality + '` | Licence: ' + cr.license + (cr.licenseUrl ? ' (' + cr.licenseUrl + ')' : ''));
+		return lines.join('\n') + '\n';
+	}
+
+	P.creditRecord = creditRecord;
+	P.editionMarkdown = editionMarkdown;
 	P.zip = zip;
 	P.crc32 = crc32;
 	P.teiView = teiView;

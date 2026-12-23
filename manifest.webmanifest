@@ -1,0 +1,17 @@
+{
+  "name": "THREAD3 — manuscript workbench",
+  "short_name": "THREAD3",
+  "description": "Guided human-and-LLM scholarly manuscript editing, transcription and collation in the browser.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ec",
+  "theme_color": "#2f3e46",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

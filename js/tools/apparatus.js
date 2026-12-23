@@ -828,4 +828,99 @@ function classifyTransition(fromText, toText) {
 		}
 	};
 
+	/*
+		CACCHT C1: witness agreement table and singular readings.
+		Compares declared witnesses across every <app>, excluding lacunose
+		witnesses (<witDetail type="lac">, <rdg type="lac">) and readings that
+		consist solely of <supplied> text. Conjecture <lem> (no @wit) is not a
+		witness. Returns { witnesses, pairs, matrix, singular }.
+	*/
+	function agreement(collationXML) {
+		var xml = String(collationXML || '');
+		var wits = witIds(xml), pairs = {}, singular = {};
+		wits.forEach(function(w) { singular[w] = []; });
+		for (var i = 0; i < wits.length; i++) {
+			for (var j = i + 1; j < wits.length; j++) {
+				pairs[wits[i] + '|' + wits[j]] = { a: wits[i], b: wits[j], extant: 0, agree: 0, pct: null };
+			}
+		}
+		var isSuppliedOnly = function(raw) {
+			var s = String(raw || '').replace(/<note\b[\s\S]*?<\/note>/g, '').trim();
+			if (!/<supplied\b/.test(s)) return false;
+			var outside = s.replace(/<supplied\b[^>]*>[\s\S]*?<\/supplied>/g, '').replace(/<[^>]*>/g, '').trim();
+			return !outside;
+		};
+		xml.replace(/<app\b([^>]*)>([\s\S]*?)<\/app>/g, function(m, a, body) {
+			var loc = attr(a, 'n') || attr(a, 'loc') || '?';
+			var clean = body.replace(/<note\b[\s\S]*?<\/note>/g, '');
+			var byWit = {}, lac = {};
+			clean.replace(/<witDetail\b([^>]*)\/?>(?:[\s\S]*?<\/witDetail>)?/g, function(wm, wa) {
+				if (/lac/i.test(attr(wa, 'type') || '')) {
+					(attr(wa, 'wit') || '').split(/\s+/).forEach(function(x) { var id = x.replace(/^#/, ''); if (id) lac[id] = true; });
+				}
+				return wm;
+			});
+			clean.replace(/<(lem|rdg)\b([^>]*)>([\s\S]*?)<\/\1>/g, function(rm, tag, ra, inner) {
+				var ws = (attr(ra, 'wit') || '').split(/\s+/).map(function(x) { return x.replace(/^#/, ''); }).filter(Boolean);
+				if (!ws.length) return rm; // conjecture <lem> without @wit is not a witness
+				if (/lac/i.test(attr(ra, 'type') || '') || isSuppliedOnly(inner)) {
+					ws.forEach(function(id) { lac[id] = true; });
+					return rm;
+				}
+				var norm = foldTransitionText(inner.replace(/<[^>]*>/g, ' '));
+				ws.forEach(function(id) { if (!lac[id]) byWit[id] = norm; });
+				return rm;
+			});
+			var extantWits = wits.filter(function(w) { return Object.prototype.hasOwnProperty.call(byWit, w) && !lac[w]; });
+			for (var i = 0; i < extantWits.length; i++) {
+				for (var j = i + 1; j < extantWits.length; j++) {
+					var aId = extantWits[i], bId = extantWits[j];
+					var key = pairs[aId + '|' + bId] ? (aId + '|' + bId) : (bId + '|' + aId);
+					if (!pairs[key]) continue;
+					pairs[key].extant++;
+					if (byWit[aId] === byWit[bId]) pairs[key].agree++;
+				}
+			}
+			// Singular readings: a witness whose reading is shared by no other extant witness in this unit
+			if (extantWits.length >= 2) {
+				var groups = {};
+				extantWits.forEach(function(w) { (groups[byWit[w]] = groups[byWit[w]] || []).push(w); });
+				Object.keys(groups).forEach(function(txt) {
+					if (groups[txt].length === 1) {
+						var sw = groups[txt][0];
+						if (singular[sw]) singular[sw].push({ loc: loc, reading: txt || '(om.)' });
+					}
+				});
+			}
+			return m;
+		});
+		Object.keys(pairs).forEach(function(k) {
+			var p = pairs[k];
+			p.pct = p.extant ? Number(((p.agree / p.extant) * 100).toFixed(1)) : null;
+		});
+		var matrix = wits.map(function(w1) {
+			return wits.map(function(w2) {
+				if (w1 === w2) return 100;
+				var p = pairs[w1 + '|' + w2] || pairs[w2 + '|' + w1];
+				return p ? p.pct : null;
+			});
+		});
+		return { witnesses: wits, pairs: pairs, matrix: matrix, singular: singular };
+	}
+
+	function agreementMarkdown(res) {
+		if (!res || !res.witnesses || !res.witnesses.length) return '';
+		var header = '| Witness | ' + res.witnesses.join(' | ') + ' |';
+		var sep = '| --- | ' + res.witnesses.map(function() { return '---:'; }).join(' | ') + ' |';
+		var rows = res.witnesses.map(function(w, i) {
+			return '| ' + w + ' | ' + res.matrix[i].map(function(v) { return v == null ? '—' : v + '%'; }).join(' | ') + ' |';
+		});
+		var sing = res.witnesses.filter(function(w) { return res.singular[w] && res.singular[w].length; })
+			.map(function(w) { return '- **' + w + '** (' + res.singular[w].length + '): ' + res.singular[w].slice(0, 8).map(function(s) { return s.loc + ' “' + s.reading + '”'; }).join('; '); });
+		return [header, sep].concat(rows).concat(sing.length ? ['', '### Singular readings'].concat(sing) : []).join('\n');
+	}
+
+	X.agreement = agreement;
+	X.agreementMarkdown = agreementMarkdown;
+
 })((typeof globalThis !== 'undefined' ? (globalThis.T3TOOLS_PARTS = globalThis.T3TOOLS_PARTS || {}) : (window.T3TOOLS_PARTS = window.T3TOOLS_PARTS || {})));

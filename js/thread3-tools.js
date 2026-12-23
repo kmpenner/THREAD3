@@ -70,6 +70,8 @@ var T3TOOLS = (function(X) {
 		witnessTokens: X.witnessTokens,
 		wordFrequency: X.wordFrequency,
 		witnessAgreement: X.witnessAgreement,
+		agreement: X.agreement,
+		agreementMarkdown: X.agreementMarkdown,
 		variationHeatmap: X.variationHeatmap,
 		// interchange.js
 		itseeExport: X.itseeExport,
