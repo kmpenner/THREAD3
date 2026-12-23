@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.3.0 — 2026-12-23
+
+THREAD3 is now presented as a platform: editors can share a project, readers can
+work with a published edition, and several editions can form one corpus.
+
+### Working together
+
+- Share a project through a GitHub repository. A colleague's published phase is
+  never overwritten.
+- List the corpus and phase editors and their assignments, with credit in the TEI.
+- Propose work from a fork without write access, and review such proposals.
+- Readers can suggest corrections as GitHub issues; the editor decides.
+- List, track, publish and search several works as one corpus.
+
+### For readers of a published edition
+
+- Choose the witnesses and base text of the apparatus.
+- Interlinear and reverse interlinear views, with editable glosses and word order.
+- Find, cite and link a passage under several reference systems.
+- Keep private notes, and share the ones you choose.
+- Search for phrases, leave words out, link to a search, download its results,
+  and find all the tagged spellings of a name together.
+- `llms.txt`, `credit.json` and `index.md` describe the edition to AI assistants
+  and other programs.
+
+### For editors
+
+- Tag words with senses from any list, and gloss in several languages.
+- Classify parallels as quotation, citation, allusion, echo and so on.
+- Scholars' names and entry notes are printed in the apparatus.
+- An apparatus that stands inside the text is imported as an apparatus.
+- MiDRASH: import page readings, find witnesses, and draft a catalogue entry
+  from KTIV. Aligning a copy with a reference text is unfinished.
+- A loupe for page images, a button back to where you were, and use without a
+  network after the first visit.
+
+### Honest marking
+
+- A published edition names the parts no editor has checked, on its pages and in
+  its Word, LaTeX and data files.
+
+### Fixed
+
+- Hebrew dagesh and shin or sin dot stay next to their letter.
+- The index of names no longer runs an abbreviation and its expansion together.
+
+### For programs
+
+- The read-only MCP server has two more tools, `coverage` and `search_text`.
+- The DTS files follow the DTS 1.0 object shapes.
+
 ## 0.2.0 — 2026-12-21
 
 First public release of THREAD3, a static-site TEI edition workbench: guided

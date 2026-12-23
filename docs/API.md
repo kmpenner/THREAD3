@@ -175,6 +175,15 @@ only files the site has. `T3PUB.llmsTxt(xml, opts, files)` writes it from
 `T3PUB.coverage(xml, opts)`, the same record the MCP `coverage` tool returns
 (§2). A corpus site has one that points to those of its works.
 
+### `credit.json` and `index.md`
+
+`credit.json` is the edition's credit line as data: `{ edition, editor,
+source, license, licenseUrl, changes, quality, review, text }`. `quality` is
+`unreviewed-machine-draft`, `partly-reviewed`, `curator-approved` or
+`not-recorded`, and `review` has the status of each part. `editor` and
+`license` are empty when the edition states none. `index.md` is the reading
+text and translation as Markdown, passage by passage, with the same credit.
+
 ### Beside the API
 
 The same bundle carries the edition as data, for frontends that want the
@@ -293,7 +302,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (394). Signatures not given there
+Appendix A lists every exported name (399). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -415,7 +424,7 @@ Key entry points by concern:
   `parseTesseraeResults(…)`/`queryTesserae(…)`, `stopFor(…)`/`profileFor(…)`,
   `parseCSV(text)`/`csvToTable(…)`, `parseOAIPMH(xml)`.
 
-Appendix B lists all 110 exports.
+Appendix B lists all 142 exports.
 
 ### 3.3 `T3PUB` — publishing (`js/thread3-publish.js`)
 
@@ -440,7 +449,7 @@ Appendix B lists all 110 exports.
   `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
   `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
 
-Appendix C lists all 91 exports.
+Appendix C lists all 93 exports.
 
 ### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
 
@@ -622,7 +631,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (394)
+## Appendix A. `T3ED` exports in full (399)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -675,7 +684,7 @@ mergePageReplies, plainError, distinctPages,
 graftWords, graftLikeness, transcriptionLines, locatedFromBoxes, graftRecord, runawayRepeat,
 TASK_CLASS, CLASS_TIER, reasoningOf, indexLocorum, indexVerborum, indexDivs,
 findColumns, findLines, findBoxes, boxesSurface, readBoxesSurface, lineBoxesFacsimile,
-lineCount, boxesFor, cropFor, lineCheckPrompt, glyphRefs, glyphMatchPrompt,
+lineCount, boxesFor, cropFor, lineCheckPrompt, glyphRefs, glyphMatchPrompt, marksFor, addMark, clearMarks, buildBackupFiles, mergeBackup,
 modelBoxesPrompt, parseModelBoxes, linkQuestions, applyLinkDecisions, normalizeClean, hebrewMarkOrder,
 midrashMarks, htrUnchangedShare, reviewFindings, parseDecisions, unlandedDecisions, pageJoinDuplicates,
 croppedEdgeFragments, modelFor, taskClass, tierLadder, nextTierModel, family,
@@ -691,7 +700,7 @@ senseBatch, sensePrompt, readSenses,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 
-## Appendix B. `T3TOOLS` exports in full (113)
+## Appendix B. `T3TOOLS` exports in full (142)
 
 From `js/thread3-tools.js` (parts in `js/tools/`).
 
@@ -699,7 +708,7 @@ fold, lev, applyRulesWord, applyRulesText, decisions, learnRules, scoreRules, in
 parseVariantDict, variantDictWord, variantForm, classifyVariant, checkApparatus,
 apparatusFromCollation, ptaCollationExport, reconstructWitness, correctors, parseApps,
 openCbgmExport, TRANSITION_TYPES, classifyTransition, teiphyExport, localStemmaDOT, collateRubrics,
-alignmentCSV, witnessTokens, wordFrequency, witnessAgreement, variationHeatmap,
+alignmentCSV, witnessTokens, wordFrequency, witnessAgreement, agreement, agreementMarkdown, variationHeatmap,
 itseeExport, readITSEE, collationUnits, readCollationUnits, isCollationUnits, hexaplaExport, parseTF, findReferences, linkReferences, dtsFetch, dssWitness,
 dssScrolls, tfExport, readOtype, dssPassage, SQE_API, sqeEditionsURL, sqeTextURL, sqeFind,
 sqeWitness, parseRef, rulesCheck, plainErrors, validateTEI, schemaFor, validateWith, workLines,
@@ -710,16 +719,20 @@ clusterMentions, attributeSuggestions, applyAttributes, parseCSV, csvToTable, pa
 alignTranslation, STOPS, stopFor, PROFILES, profileFor, reuse, gatherReuse, mentions,
 parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareReadings, smoothingRate,
 voteCorrections, wordZoneId,
-independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
+independentOf, htrTextOf, htrDisagreements, midrashToTEI, teiToMidrash, ktivMsDesc, ktivDateOf, MIDRASH_SCRIPT_EN,
+MIDRASH_VIEWER, MIDRASH_INDEX_FILES, midrashFold, midrashKey, midrashWorks, midrashCopiesTable,
+midrashWitness, libraryList, MIDRASH_API, bboxToBox, midrashPage, midrashGeniza, midrashGenizaPage,
+midrashLines, trigramOverlap, lis, refAlign, ladderStart, lineKey, lineCheckRows, sideOf,
+lineCheckNote, checks, prompt, note, prepare, pct
 
-## Appendix C. `T3PUB` exports in full (91)
+## Appendix C. `T3PUB` exports in full (93)
 
 From `js/thread3-publish.js` (parts in `js/publish/`).
 
 renditions, styleRules, styleSheet, lookCSS, designCSS, DESIGN_STYLES, DESIGN_SCRIPTS,
 DESIGN_PRESETS, PAGE_SIZES, designLayer, lenPt, PAGE_PT, oddDocument, parseRules, INLINE, BLOCK,
 displayGaps, displayGapsText, displayRules, displayRulesMarkdown, MEDIA, html, imagesOf,
-pageImagesOf, word, latex, docx, site, siteFiles, roCrate, ctsUrns, dtsFiles, vref, usfm, stamStore, usfmRef,
+pageImagesOf, word, latex, docx, site, siteFiles, creditRecord, editionMarkdown, roCrate, ctsUrns, dtsFiles, vref, usfm, stamStore, usfmRef,
 hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, readMsd, viewerPage,
 madePage, namesPage, nameTable, coverage, llmsTxt, reviewNote, reviewOf, searchPassages, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
 teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,

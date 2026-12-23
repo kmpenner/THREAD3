@@ -6,8 +6,8 @@ abstract: "A free, open, browser-based platform for making TEI editions of manus
 authors:
   - family-names: Penner
     given-names: "Ken M."
-version: 0.2.0
-date-released: 2026-12-21
+version: 0.3.0
+date-released: 2026-12-23
 license: MIT
 repository-code: "https://github.com/kmpenner/THREAD3"
 url: "https://kmpenner.github.io/THREAD3/"
