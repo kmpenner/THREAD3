@@ -233,4 +233,31 @@ export const blocks = [
 		openProject(projects.filter(p => p.id === b.id)[0] || null); view = b.view; sideTab = b.side; render();
 	}, before);
 	} },
+	{ name: 'the kind of each parallel, chosen in Tools and filtered by readers', run: async (ctx) => {
+		const { page, check, browser } = ctx;
+	const before = await page.evaluate(() => ({ id: P && P.id, view, side: sideTab, hash: location.hash }));
+	await page.evaluate(async () => {
+		const W = '<div type="parallels"><note target="#Isa.1.1"><ref cRef="Isa 1:18">Isa 1:18</ref> (R1) one.</note>\n<note target="#Isa.1.2" type="parallel" subtype="echo">(R1) two.</note></div>';
+		const p = T3ED.newProject({ witness: 'Kinds witness', section: 'f. 1', title: 'Kinds' }), b = { WORK: W, NOTES: '', STATUS: 'ok' };
+		p.phases.parallels.status = 'active'; p.phases.parallels.cycles = [{ n: 1, guidance: '', prompt: 'P', response: 'R', blocks: b, curated: { ...b } }]; p.current = 'parallels';
+		await Store.put(p); await loadProjects(); openProject(p); view = 'parallels'; render(); window._kindsId = p.id;
+	});
+	const shown = await page.$$eval('[data-par-kind]', e => e.map(x => x.value + (x.disabled ? ' off' : '')));
+	check('Parallels lists each parallel with its kind', JSON.stringify(shown) === '["","echo"]', JSON.stringify(shown));
+	await page.select('[data-par-kind="0"]', 'allusion').catch(() => {});
+	const set = await page.evaluate(() => ({ w: lastCycle('parallels').curated.WORK, sum: $('#parKinds summary').text(), focus: $(document.activeElement).data('par-kind') }));
+	check('choosing a kind writes it into the TEI', /<note target="#Isa.1.1" type="parallel" subtype="allusion">/.test(set.w) && /all 2 classified/.test(set.sum) && set.focus === 0, JSON.stringify(set));
+	const html = await page.evaluate(W => T3PUB.html('<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt><title>T</title></titleStmt><publicationStmt><p>x</p></publicationStmt><sourceDesc><p>x</p></sourceDesc></fileDesc></teiHeader><text><body><div type="edition" subtype="normalized" xml:lang="grc"><ab n="v1">α</ab><ab n="v2">β</ab></div>' + W + '</body></text></TEI>', {}), set.w);
+	const reader = await browser.newPage(); await reader.setContent(html);
+	await reader.select('#t3Kind', 'echo').catch(() => {});
+	const vis = () => reader.$$eval('#t3-parallels > *', e => e.filter(x => x.offsetHeight).map(x => x.tagName));
+	const one = await vis(); await reader.select('#t3Kind', '').catch(() => {}); const all = await vis();
+	check('a reader can show one kind of parallel, and all again', one.join() === 'H3,P' && all.join() === 'H3,P,H3,P', JSON.stringify({ one, all }));
+	await reader.close();
+	await page.evaluate(async b => {
+		await Store.del(window._kindsId); await loadProjects();
+		if (b.hash) location.hash = b.hash;
+		openProject(projects.filter(p => p.id === b.id)[0] || null); view = b.view; sideTab = b.side; render();
+	}, before);
+	} },
 ];

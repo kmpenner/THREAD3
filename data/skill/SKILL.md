@@ -320,7 +320,9 @@ them (for example `reason` on `gap`, `type` on `div`, `place` on `add`, the
 `hand` identifiers). A closed list on `div/@type` must keep the types the
 later stages write: `layout`, `edition`, `translation`, `collation`,
 `apparatus`, `parallels`, `commentary`, `introduction` and `sigla`, for the
-stages in scope. Document each decision in NOTES, or in a short `<desc>`
+stages in scope. A closed list on `note/@type` must keep `parallel` when Parallels
+is in scope, and `note/@subtype` must not exclude `quotation`, `citation`,
+`allusion`, `echo`, `verbal` or `version`. Document each decision in NOTES, or in a short `<desc>`
 inside the `<elementSpec>` or `<attDef>` it concerns (never `<remarks>` or
 `<p>` directly inside `<schemaSpec>`: TEI does not allow them there).
 Mark an attribute every occurrence must carry with `usage="req"` on its
@@ -742,7 +744,22 @@ the parallel. Write the citation in canonical form as
 `<ref cRef="Isa 1:18">Isa 1:18</ref>` (abbreviated book, chapter:verse;
 ranges `Isa 1:16-20`, whole chapters `Gen 1-4`) — never as plain text — and
 only for passages you have checked: THREAD3 flags citations it cannot
-resolve (a chapter the book does not have). Also return NOTES, REQUESTS, PLAN CHANGES and STATUS.
+resolve (a chapter the book does not have). Classify every note by putting
+`type="parallel"` and one of these `subtype` values on it, for example
+`<note target="#v17" type="parallel" subtype="allusion">`:
+
+- `quotation`: reproduces the words of the other text, marked as a quotation or not;
+- `citation`: names or points to the other text explicitly, with or without its words;
+- `allusion`: refers to the other text on purpose, without quoting or naming it;
+- `echo`: recalls it faintly, and the author may not have intended it;
+- `verbal`: shares wording, with no claim that either depends on the other;
+- `version`: the same passage in another version, translation or witness.
+
+The kind describes the relation between the two texts, whichever came first.
+Claim no more than the evidence shows: when dependence is not established,
+prefer `verbal` or `echo`, and say in the note what the choice rests on. Put
+parallels of different kinds in separate notes. The editor reviews every kind.
+Also return NOTES, REQUESTS, PLAN CHANGES and STATUS.
 
 ## Stage: commentary
 

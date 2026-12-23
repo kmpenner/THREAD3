@@ -323,19 +323,27 @@
 		return by;
 	}
 
+	// the kinds of parallel (T3ED.PARALLEL_TYPES; a published page may be made without T3ED)
+	var KINDS = { quotation: 'Quotation', citation: 'Citation', allusion: 'Allusion', echo: 'Echo', verbal: 'Verbal parallel', version: 'Other version' };
+	function kindOf(n) {
+		var k = attr(n, 'subtype') || attr(n, 'type');
+		return Object.prototype.hasOwnProperty.call(KINDS, k) ? k : '';
+	}
+
 	function notesBy(div) {
-		var by = {}, order = [];
+		var by = {}, order = [], parallels = div && attr(div, 'type') === 'parallels';
 		if (!div) return { by: by, order: order };
 		all(div, 'note').forEach(function(n) {
 			if (n.parentNode && n.parentNode.localName === 'note') return;
 			var u = unitOf(attr(n, 'target')) || 'general';
 			if (!by[u]) { by[u] = []; order.push(u); }
 			var bibl = els(n, 'bibl')[0], ref = els(n, 'ref')[0];
-			var label = bibl ? para(bibl) : ref ? esc(attr(ref, 'cRef')) : '';
+			var label = bibl ? para(bibl) : ref ? esc(attr(ref, 'cRef')) || para(ref) : ''; // a <ref> without @cRef still names its passage
 			var unverified = bibl && /unverified|memory/.test(attr(bibl, 'source'));
 			var body = kids(n).filter(function(c) { return !(c.nodeType === 1 && (c.localName === 'bibl' || c.localName === 'ref') && (c === bibl || c === ref)); })
 				.map(function(c) { return inline(c, null); }).join('').replace(/\s+/g, ' ').trim();
-			by[u].push((label ? '<b>' + label + '</b>' + (unverified ? ' <span class="flag">unverified</span>' : '') + ' ' : '') + body);
+			var kind = parallels ? kindOf(n) : '';
+			by[u].push((kind ? '<span class="ptype" data-kind="' + kind + '">' + KINDS[kind] + '</span> ' : '') + (label ? '<b>' + label + '</b>' + (unverified ? ' <span class="flag">unverified</span>' : '') + ' ' : '') + body);
 		});
 		return { by: by, order: order };
 	}
@@ -601,7 +609,7 @@
 
 	P.esc = esc; P.kids = kids; P.els = els; P.all = all; P.first = first; P.attr = attr; P.text = text;
 	P.isRTL = isRTL; P.langOf = langOf; P.layerNote = layerNote; P.wits = wits; P.inline = inline; P.para = para; P.INLINE = INLINE; P.BLOCK = BLOCK; P.PLAIN = PLAIN; P.displayGaps = displayGaps; P.displayGapsText = displayGapsText; P.displayRules = displayRules; P.displayRulesMarkdown = displayRulesMarkdown;
-	P.unitOf = unitOf; P.uniqList = uniqList; P.noteLetter = noteLetter; P.unitNodes = unitNodes; P.verses = verses; P.matchUnits = matchUnits; P.sideHTML = sideHTML; P.apparatus = apparatus; P.notesBy = notesBy; P.sectionHTML = sectionHTML; P.biblNodes = biblNodes;
+	P.PARALLEL_KINDS = KINDS; P.kindOf = kindOf; P.unitOf = unitOf; P.uniqList = uniqList; P.noteLetter = noteLetter; P.unitNodes = unitNodes; P.verses = verses; P.matchUnits = matchUnits; P.sideHTML = sideHTML; P.apparatus = apparatus; P.notesBy = notesBy; P.sectionHTML = sectionHTML; P.biblNodes = biblNodes;
 	P.frontParts = frontParts; P.frontHTML = frontHTML; P.settingsOf = settingsOf;
 	P.MEDIA = MEDIA; P.renditions = renditions; P.parseRules = parseRules; P.styleRules = styleRules;
 	P.lookCSS = lookCSS; P.styleSheet = styleSheet; P.oddDocument = oddDocument;

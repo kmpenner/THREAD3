@@ -140,6 +140,8 @@
 		}
 		var tr = translations(xml);
 		if (tr.length) out.translate = tr.map(function(t) { return t.xml; }).join('\n');
+		var par = findElement(xml, 'div', typed('parallels'));
+		if (par) out.parallels = par;
 		var standOff = findElement(xml, 'standOff');
 		if (standOff && /<linkGrp\b[^>]*type=["']translation-alignment["']/.test(standOff) && !out.parallels)
 			out.parallels = standOff;

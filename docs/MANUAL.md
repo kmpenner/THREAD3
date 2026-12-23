@@ -214,13 +214,28 @@ A **pinned conventions strip** above `WORK` keeps your approved editorial standa
 | 12 | **Constitute** | The chosen reading at each variation unit, with the reason | Each choice against the evidence given for it; every emendation marked as one. |
 | 13 | **Apparatus** | Critical `<listApp>` | Lemmata, witness sigla, and variant types (orthographic, substantive, transposition). |
 | 14 | **Translate** | Unit-aligned translation | Check proportion warnings (added/dropped text) and word-level alignments. |
-| 15 | **Parallels** | Text-reuse and parallel passages | Review candidates found in your materials and other projects; check unverified flags. |
+| 15 | **Parallels** | Text-reuse and parallel passages | Review candidates found in your materials and other projects; check unverified flags; confirm the kind of each parallel. |
 | 16 | **Commentary** | Scholarly notes on readings, language, and translation | Verify sources, `<quote>` lemmata, and `@target` anchors. |
 | 17 | **Assemble** | Complete TEI P5 document (`<include stage="…"/>` spliced) | Dangling pointers and full `tei_all.rng` RELAX NG validation. |
 | 18 | **Review** | Findings from reading the assembled edition whole | Fix each finding in the phase it names, or accept it with a reason. |
 | 19 | **Publish** | `<front>` matter (introduction, sigla) & publication settings | Claims in the introduction, licence, reading views, and target export formats. |
 
 ---
+
+### Kinds of parallel
+
+Each parallel is classified by how the two texts are related, whichever came first:
+
+| Kind | The one text… |
+|---|---|
+| **Quotation** | reproduces the words of the other, marked as a quotation or not |
+| **Citation** | names or points to the other explicitly, with or without its words |
+| **Allusion** | refers to the other on purpose, without quoting or naming it |
+| **Echo** | recalls the other faintly; the author may not have intended it |
+| **Verbal parallel** | shares wording, with no claim that either depends on the other |
+| **Other version** | is the same passage in another version, translation or witness |
+
+The model proposes a kind for each parallel. Under **Tools** in the Parallels phase, open **Kind of parallel** to correct or choose them; a check lists any left unclassified. The published edition labels each parallel, lets readers show one kind at a time, and gives the kind in the index of passages. In the TEI, a kind is written `<note type="parallel" subtype="allusion">`. If your project's schema has a closed list of note types without `parallel`, a check says so: reopen Schema and add it.
 
 ## 6. Witnesses and Interoperability
 

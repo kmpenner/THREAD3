@@ -105,15 +105,16 @@
 		var by = {}, order = [];
 		['parallels', 'commentary'].forEach(function(stage) {
 			var w = approvedWork(project, stage) || '';
-			var put = function(cRef, target) {
+			var put = function(cRef, target, kind) {
 				var e = by[cRef];
 				if (!e) { e = by[cRef] = { cRef: cRef, places: [] }; order.push(cRef); }
-				if (!e.places.some(function(p) { return p.stage === stage && p.target === target; })) e.places.push({ stage: stage, target: target });
+				if (!e.places.some(function(p) { return p.stage === stage && p.target === target; })) e.places.push(kind ? { stage: stage, target: target, kind: kind } : { stage: stage, target: target });
 			};
 			var rest = w.replace(/<note\b([^>]*)>([\s\S]*?)<\/note>/g, function(m, a, body) {
 				var t = (/\btarget="([^"]*)"/.exec(a) || [])[1] || '';
 				t = t.split(/\s+/).map(function(x) { return x.replace(/^#/, ''); }).join(' ');
-				body.replace(/<ref\b[^>]*\bcRef="([^"]+)"/g, function(r, c) { put(c, t); return r; });
+				var kind = stage === 'parallels' ? (E.parallelNotes('<note' + a + '></note>')[0] || {}).kind : '';
+				body.replace(/<ref\b[^>]*\bcRef="([^"]+)"/g, function(r, c) { put(c, t, kind); return r; });
 				return '';
 			});
 			rest.replace(/<ref\b[^>]*\bcRef="([^"]+)"/g, function(r, c) { put(c, ''); return r; });

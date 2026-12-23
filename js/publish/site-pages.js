@@ -95,7 +95,7 @@
 		var LABEL = { parallels: 'parallels', commentary: 'commentary' };
 		var body = '';
 		if (loc.length) body += '<h2 id="locorum">Index of passages cited</h2><ul>' + loc.map(function(e) {
-			return '<li><b>' + esc(e.cRef) + '</b>: ' + e.places.map(function(p) { return (p.target ? esc(p.target) + ' ' : '') + '<small>(' + LABEL[p.stage] + ')</small>'; }).join('; ') + '</li>';
+			return '<li><b>' + esc(e.cRef) + '</b>: ' + e.places.map(function(p) { return (p.target ? esc(p.target) + ' ' : '') + '<small>(' + LABEL[p.stage] + (p.kind && P.PARALLEL_KINDS[p.kind] ? ': ' + P.PARALLEL_KINDS[p.kind].toLowerCase() : '') + ')</small>'; }).join('; ') + '</li>';
 		}).join('\n') + '</ul>\n';
 		if (verb.length) body += '<h2 id="verborum">Index of words</h2><ul>' + verb.map(function(e) {
 			var forms = e.forms.filter(function(f) { return f !== e.lemma; });

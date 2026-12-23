@@ -471,7 +471,17 @@
 		}).join('');
 		var section = function(type, head) {
 			var body = sectionHTML(div(type), head);
-			return body ? '<h2>' + head + '</h2><div class="notes">' + body + '</div>' : '';
+			return body ? '<h2>' + head + '</h2>' + (type === 'parallels' ? kindFilter(body) : '') + '<div class="notes"' + (type === 'parallels' ? ' id="t3-parallels"' : '') + '>' + body + '</div>' : '';
+		};
+		// readers can show one kind of parallel; offered when the edition has more than one
+		var kindFilter = function(body) {
+			var KINDS = P.PARALLEL_KINDS, n = {}, total = (body.match(/<p>/g) || []).length;
+			body.replace(/class="ptype" data-kind="(\w+)"/g, function(m, k) { n[k] = (n[k] || 0) + 1; return m; });
+			var ks = Object.keys(KINDS).filter(function(k) { return n[k]; }), typed = ks.reduce(function(a, k) { return a + n[k]; }, 0);
+			if (!ks.length || (ks.length === 1 && typed === total)) return '';
+			return '<p class="kindbar"><label>Show <select id="t3Kind"><option value="">all kinds (' + total + ')</option>'
+				+ ks.map(function(k) { return '<option value="' + k + '">' + KINDS[k] + ' (' + n[k] + ')</option>'; }).join('')
+				+ (typed < total ? '<option value="-">Not classified (' + (total - typed) + ')</option>' : '') + '</select></label> <span id="t3KindN" role="status"></span></p>';
 		};
 		// commentary on the page as a whole is addressed to it ("#p175")
 		var com = div('commentary');
@@ -487,6 +497,7 @@
 			+ '<button type="button" onclick="window.print()">Print / PDF</button></div>\n';
 		var viewerCSS = '\n.t3-tools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.5rem 0 1rem;font-size:.82rem}'
 			+ '.t3-tools button{padding:.25rem .6rem;border:1px solid #cbd5e1;border-radius:4px;background:#fff;cursor:pointer;font-size:.82rem}'
+			+ '.ptype{font:600 .72rem system-ui,sans-serif;border:1px solid currentColor;border-radius:3px;padding:.05rem .35rem;opacity:.8;margin-right:.2rem;white-space:nowrap}.kindbar{font:.85rem system-ui,sans-serif}@media print{.kindbar{display:none}}'
 			+ '.t3-id{display:none;font-family:monospace;font-size:.72em;color:#64748b;margin-right:.3rem}'
 			+ 'body.t3-ids .t3-id{display:inline}'
 			+ 'body.t3-no-trans .col-trans{display:none}body.t3-no-trans .facing{grid-template-columns:1fr}'
@@ -506,6 +517,8 @@
 			+ 'var rn=0;document.querySelectorAll(".facing .v").forEach(function(el){if(el.classList.contains("col-norm")&&el.id){var s=document.createElement("span");s.className="t3-id";s.textContent=el.id;el.insertBefore(s,el.firstChild);}if(el.classList.contains("col-dipl")||(el.classList.contains("col-norm")&&!el.previousElementSibling?.classList.contains("col-dipl")))rn++;el.dataset.row=rn;});'
 			+ 'document.addEventListener("mouseover",function(e){var v=e.target.closest("[data-row]");if(!v)return;document.querySelectorAll("[data-row=\\""+v.dataset.row+"\\"]").forEach(function(el){el.classList.add("sync-hi");});});'
 			+ 'document.addEventListener("mouseout",function(e){var v=e.target.closest("[data-row]");if(!v)return;document.querySelectorAll("[data-row=\\""+v.dataset.row+"\\"]").forEach(function(el){el.classList.remove("sync-hi");});});'
+			+ 'var kd=document.getElementById("t3Kind"),kb=document.getElementById("t3-parallels");if(kd&&kb)kd.onchange=function(){var h=null,n=0;[].slice.call(kb.children).forEach(function(c){if(c.tagName==="H3"){h=c;h.hidden=!!kd.value;return;}'
+			+ 'var s=c.querySelector(".ptype"),k=s?s.getAttribute("data-kind"):"-";c.hidden=!!kd.value&&k!==kd.value;if(!c.hidden){n++;if(h)h.hidden=false;}});document.getElementById("t3KindN").textContent=kd.value?n+" shown":"";};'
 			+ 'if(typeof IntersectionObserver!=="undefined"){var units=[].slice.call(document.querySelectorAll(".facing .v.col-norm[id]")),seen=new Set(),tm=0;'
 			+ 'if(units.length){var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting)seen.add(x.target);else seen.delete(x.target);});'
 			+ 'clearTimeout(tm);tm=setTimeout(function(){var top=units.find(function(u){return seen.has(u);});if(top&&top.id&&location.hash!=="#"+top.id){try{history.replaceState(null,"","#"+encodeURIComponent(top.id));}catch(e){}}},250);},{rootMargin:"0px 0px -75% 0px"});'

@@ -108,6 +108,7 @@ function toolsPanel(s) {
 	}).join('');
 	if ((s === 'commentary' || s === 'parallels') && curWork(s) && T3TOOLS.linkReferences(curWork(s)).linked) h += '<div class="actions"><button id="linkRefs" title="Wrap passage citations (Isa 1:18, Gen 2.1–3, Genesis 1–4) in &lt;ref cRef="…"&gt;…&lt;/ref&gt;">Link passage references</button></div>';
 	if (s === 'parallels') {
+		h += parallelKindsHTML();
 		var tessOk = /^(grc|el|greek|la|lat|latin|en|eng|english)$/i.test((P.item && P.item.language || '').trim());
 		h += '<div class="actions"><button id="impTessResults" title="Import a Tesserae v6 CSV, TSV or JSON result export as grounded material for Parallels">Import Tesserae results…</button><input type="file" id="impTessFile" accept=".csv,.tsv,.json,text/csv,text/tab-separated-values,application/json" style="display:none"/><button id="queryTessApi"' + (tessOk ? ' title="Query a user-configured Tesserae v6 REST endpoint and add the hits as grounded material"' : ' disabled title="Tesserae v6 only indexes Greek, Latin, and English"') + '>Query Tesserae v6 API…</button></div>';
 	}
@@ -144,6 +145,27 @@ $(document).on('click', '.pageFlag', function() {
 		if (note === null) return;
 		T3ED.flagPage(P, s, k, note || 'flagged'); save(); renderMain();
 	});
+});
+// each parallel with its kind, to classify by hand or correct what the model proposed
+function parallelKindsHTML() {
+	var w = curWork('parallels'), notes = w ? T3ED.parallelNotes(w) : [];
+	if (!notes.length) return '';
+	var c = lastCycle('parallels'), open = P.phases.parallels.status !== 'approved' && c && c.curated && c.curated.WORK, left = notes.filter(function(n) { return !n.kind; }).length;
+	return '<details id="parKinds" style="margin:.8rem 0"' + (left ? ' open' : '') + '><summary><b>Kind of parallel</b> · ' + (left ? left + ' of ' + notes.length + ' to classify' : 'all ' + notes.length + ' classified') + '</summary>'
+		+ '<p class="hint">' + T3ED.PARALLEL_TYPES.map(function(t) { return '<b>' + esc(t.label) + '</b> ' + esc(t.help); }).join('; ') + '.' + (open ? '' : ' Reopen the phase to change a kind.') + '</p>'
+		+ notes.map(function(n) {
+			return '<div class="par-kind"><select data-par-kind="' + n.i + '" aria-label="' + esc('Kind of parallel ' + (n.i + 1) + (n.target ? ', ' + n.target : '')) + '"' + (open ? '' : ' disabled') + '><option value="">Not classified</option>'
+				+ T3ED.PARALLEL_TYPES.map(function(t) { return '<option value="' + t.id + '"' + (t.id === n.kind ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') + '</select>'
+				+ '<span><b>' + esc(n.target.replace(/#/g, '')) + '</b> ' + esc(n.text.length > 160 ? n.text.slice(0, 160).replace(/\s+\S*$/, '') + '…' : n.text) + '</span></div>';
+		}).join('') + '</details>';
+}
+$(document).on('change', '[data-par-kind]', function() {
+	var c = lastCycle('parallels'), i = +$(this).data('par-kind');
+	if (P.phases.parallels.status === 'approved' || !c || !c.curated || !c.curated.WORK) return;
+	c.curated.WORK = T3ED.setParallelType(c.curated.WORK, i, this.value);
+	c.checks = T3ED.check(P, 'parallels', c.curated);
+	save(); renderMain();
+	$('#parKinds').prop('open', true).find('[data-par-kind="' + i + '"]').trigger('focus');
 });
 function curWork(s) {
 	var c = lastCycle(s);

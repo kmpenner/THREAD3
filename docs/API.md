@@ -238,7 +238,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (340). Signatures not given there
+Appendix A lists every exported name (343). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -285,6 +285,9 @@ Key entry points by concern:
   `dssScrolls(…)`, `dssPassage(features, passage)` (local ETCBC/dss copy),
   `SQE_API`, `sqeEditionsURL`/`sqeTextURL`/`sqeFind`/`sqeWitness` (Scripta
   Qumranica Electronica), `parseRef(…)`.
+- **Kinds of parallel:** `PARALLEL_TYPES` (`[{ id, label, help }]`), `parallelNotes(work)`
+  → `[{ i, target, kind, given, text }]`, `setParallelType(work, i, kind)` → the
+  phase's TEI with note `i` marked `type="parallel" subtype="…"`. These three are on `T3ED`.
 - **Translate/parallels/tables:** `alignTranslation(src, tr)`,
   `reuse(source, corpus, opts)`, `gatherReuse(…)`, `mentions(…)`,
   `parseTesseraeResults(…)`/`queryTesserae(…)`, `stopFor(…)`/`profileFor(…)`,
@@ -497,7 +500,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (340)
+## Appendix A. `T3ED` exports in full (343)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -554,7 +557,8 @@ lineCount, boxesFor, cropFor, lineCheckPrompt, glyphRefs, glyphMatchPrompt,
 modelBoxesPrompt, parseModelBoxes, linkQuestions, applyLinkDecisions, normalizeClean, hebrewMarkOrder,
 midrashMarks, htrUnchangedShare, reviewFindings, parseDecisions, unlandedDecisions, pageJoinDuplicates,
 croppedEdgeFragments, modelFor, taskClass, tierLadder, nextTierModel, family,
-familyInfo, secondReaderModel, ladderStart
+familyInfo, secondReaderModel, ladderStart,
+PARALLEL_TYPES, parallelNotes, setParallelType
 
 ## Appendix B. `T3TOOLS` exports in full (113)
 

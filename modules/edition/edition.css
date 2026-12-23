@@ -330,6 +330,8 @@ details.more > summary { display: inline; cursor: pointer; }
 .repo-diff .gap { color: #888; display: block; }
 .gh-form { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0; } .gh-form input { flex: 1 1 8rem; min-width: 0; }
 .gh-open { width: 100%; box-sizing: border-box; padding: .5rem .6rem; font: inherit; border: 1px solid var(--t3-border, #c9b8a0); border-radius: 6px; background: transparent; color: inherit; }
+.par-kind { display: flex; gap: .6rem; align-items: flex-start; padding: .4rem 0; border-top: 1px solid var(--t3-border); } .par-kind select { flex: 0 0 10rem; } .par-kind span { min-width: 0; font-size: .9rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .par-kind { flex-direction: column; } .par-kind select { flex: none; width: 100%; } }
 
 /* Student mode (default): fold technical controls away. The Advanced button in the
    phase bar removes body.simple; ids are listed here rather than tagged in markup. */

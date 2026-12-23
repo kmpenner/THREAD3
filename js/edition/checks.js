@@ -37,7 +37,7 @@
 		fidelity: 'hebrew_pointing script_mix greek_sigma lacuna_fit literal_tag ink_lines line_count line_per_column line_measure page_all_gap page_twice recalled words_not_in_witness unsupported_reading missed_variant silent_witness bracket_gap leiden_shorthand bracket_token hyphen_split long_s_left long_s_reg copied_column quote_untraced label_echo stale_part baseline unverifiable unverified align_added align_omitted align_possible invented_parsing overnormalized htr_guess htr_checked alignment_coverage alignment siglum single_witness low_conf paratext reading_order midrash_marks_left htr_unchanged recall_only same_family_reader reference_checkable decision_unlanded page_join_dup cropped_edge',
 		schema: 'odd odd_constraint odd_constraints odd_elements odd_epidoc odd_missing odd_modules odd_required odd_unchecked odd_unknown odd_values renditions formats formats_dropped msdesc_fields catalogue_ktiv_date schema missing missing_units status',
 		structure: 'not_witness_text constitution_shape constitute_unit_missing constitute_lemma constitute_no_reason unmarked_conjecture conjecture_unsigned constitution stemma_nodes review_shape review_stage review_open review_accept_reason review_fixed_unchanged review not_reviewed word_drift markup_lost unmarked_change orig_untraced unexpanded interpreted identical_readings undeclared_witness witness_twice two_lemmas unused_witness witnesses front no_introduction introduction_thin no_bibliography misplaced spec no_edition stray_text bare_text layer_drift stale_layers stale_material stale_brief stale_upstream need_materials not_applicable request',
-		semantic: 'lemma_spelling unlinked_reference unresolvable_reference claim_evidence com_lemma com_no_notes com_target commentary decision_voice hedge language_conflict same_language ref_unchecked model_credit unearned_confidence unsourced unsourced_com'
+		semantic: 'lemma_spelling unlinked_reference unresolvable_reference claim_evidence com_lemma com_no_notes com_target commentary parallel_type decision_voice hedge language_conflict same_language ref_unchecked model_credit unearned_confidence unsourced unsourced_com'
 	};
 	Object.keys(AXIS_CODES).forEach(function(a) { AXIS_CODES[a].split(' ').forEach(function(c) { AXIS_OF[c] = a; }); });
 	function checkAxis(code) { return AXIS_OF[code] || (/^odd_/.test(code) ? 'schema' : /^stale_/.test(code) ? 'structure' : null); }
@@ -453,6 +453,7 @@
 			if (stage === 'parallels' && bad.length)
 				add('warn', 'unsourced', bad.length + ' note(s) do not say where they come from (' + bad.slice(0, 10).join(', ')
 					+ '). Each should name a supplied material (R1, R2 …) or say “from memory, unverified”.');
+			if (stage === 'parallels') E.parallelTypeCheck(work, add);
 			if (stage === 'commentary') {
 				// CATMA/Recogito notes carry a source URI; THREAD3 notes name a material.
 				// Either counts as provenance; neither is left unremarked.
