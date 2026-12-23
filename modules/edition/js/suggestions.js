@@ -25,11 +25,14 @@ var Suggest = (function() {
 	}
 	return {
 		panel: function() {
-			if (!P || P.sample) return '';
+			if (!P) return '';
 			var g = Repo.github(), repo = P.suggestTo || (g && g.repo), done = (P.contributions || []).filter(function(c) { return c.status === 'accepted'; }).length;
 			var h = '<details class="u-mt5" id="sugPanel"' + (got && got.id === P.id ? ' open' : '') + '><summary><b>Suggestions from readers</b>' + (done ? ' (' + done + ' accepted)' : '') + '</summary>';
 			if (!repo) return h + '<p class="hint">Readers of the published edition can suggest corrections through your GitHub repository. Connect one under <b>Share through GitHub or a folder</b> first.</p></details>';
-			h += '<label class="u-pointer"><input type="checkbox" id="sugOn"' + (P.suggestTo ? ' checked' : '') + '/> Invite suggestions in the published edition</label>'
+			// the sample's address is part of the sample
+			if (P.sample) h += '<p class="hint">Readers’ suggestions for the sample go to ' + esc(repo) + '. Checking for them changes only your own copy.</p>'
+				+ '<div class="actions"><button id="sugCheck"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Checking…' : 'Check for suggestions') + '</button></div><div id="sugList" aria-live="polite">';
+			else h += '<label class="u-pointer"><input type="checkbox" id="sugOn"' + (P.suggestTo ? ' checked' : '') + '/> Invite suggestions in the published edition</label>'
 				+ '<p class="hint">Adds a button beside each verse or line that opens a filled-in issue on ' + esc(repo) + '. The repository must be public, and readers need a GitHub account. Publish the edition again after changing this.</p>'
 				+ '<div class="actions"><button id="sugCheck"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Checking…' : 'Check for suggestions') + '</button></div><div id="sugList" aria-live="polite">';
 			if (got && got.id === P.id) {

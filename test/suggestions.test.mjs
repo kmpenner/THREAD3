@@ -87,6 +87,8 @@ test('open suggestions are read, without the token when it does not cover issues
 
 test('the published page invites suggestions only when asked, never in print, and safely', () => {
 	const p = sample(), xml = T3ED.publication(p).xml;
+	assert.equal(p.suggestTo, 'kmpenner/THREAD3', 'the sample invites suggestions');
+	delete p.suggestTo;
 	assert.doesNotMatch(T3PUB.html(xml, { project: p }), /sugForm/);
 	p.suggestTo = 'me/ed';
 	assert.match(T3PUB.html(xml, { project: p }), /"repo":"me\/ed"/);
