@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A dot below a Syriac letter is kept as the scribe's point. It was mistaken for
+  the Leiden sign for a doubtful letter: Transcribe and Reread warned about it,
+  and converting the sigla to TEI removed the dot and marked the letter unclear.
+
 ## 0.3.1 — 2026-12-23
 
 - A machine-approved phase has an **Approve as it stands** button, and approving

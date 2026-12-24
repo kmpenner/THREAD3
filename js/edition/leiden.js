@@ -139,7 +139,8 @@
 
 	function underdots(st, s, opts) {
 		s = s.replace(/[ạẹịọụỵẠẸỊỌỤỴ]/g, function(ch) { return ch.normalize('NFD'); });
-		s = s.replace(/(?:\p{L}(?:(?!\u0323)\p{M})*\u0323\p{M}*)+/gu, function(m) { return st.put('<unclear>', 'open', 'unclear') + m.replace(/\u0323/g, '') + st.put('</unclear>', 'close', 'unclear'); });
+		// not in Syriac, where a dot below is an ordinary point (it tells men from man)
+		s = s.replace(/(?:(?!\p{Script=Syriac})\p{L}(?:(?!\u0323)\p{M})*\u0323\p{M}*)+/gu, function(m) { return st.put('<unclear>', 'open', 'unclear') + m.replace(/\u0323/g, '') + st.put('</unclear>', 'close', 'unclear'); });
 		if (opts.djd) {
 			// DJD: a dot above a probable letter, a circlet above a possible one
 			s = s.replace(/(?:\p{L}(?:(?!\u05C4)\p{M})*\u05C4\p{M}*)+/gu, function(m) { return st.put('<unclear>', 'open', 'unclear') + m.replace(/\u05C4/g, '') + st.put('</unclear>', 'close', 'unclear'); });
@@ -154,7 +155,7 @@
 		[[abc]] erased; <abc> omitted by the scribe; {abc} written in error;
 		\abc/ added above the line, /abc\ below; κ(ύριο)ς an abbreviation
 		expanded; vac.3 or vacat a space left blank; an underdot a doubtful
-		letter; "1. " at the head of every line a line number. opts.djd also
+		letter (except in Syriac); "1. " at the head of every line a line number. opts.djd also
 		reads the DJD dot and circlet above Hebrew letters. Remarks in brackets
 		([illegible], [lacuna 2 words]) become gaps too.
 	*/
@@ -210,7 +211,7 @@
 		see(/(?:^|[^\p{L}])(vac(?:at|\.)(?:\s?(?:\d+|\?))?)(?!\p{L})/gu);
 		see(/[\p{L}\p{M}]*(?:\([\p{L}\p{M}]+\)[\p{L}\p{M}]*)+/gu, function(t) { return !!t.replace(/\([^)]*\)/g, ''); });
 		see(/(?:^|[\s\uE001])(\.(?:\d+|\?))(?![\d.])/g);
-		see(/[\p{L}\p{M}]*(?:\p{L}(?:(?!\u0323)\p{M})*\u0323|[ạẹịọụỵẠẸỊỌỤỴ])[\p{L}\p{M}]*/gu);
+		see(/[\p{L}\p{M}]*(?:(?!\p{Script=Syriac})\p{L}(?:(?!\u0323)\p{M})*\u0323|[ạẹịọụỵẠẸỊỌỤỴ])[\p{L}\p{M}]*/gu);
 		if (opts.djd) see(/[\p{L}\p{M}]*\p{L}\p{M}*[\u05C4\u05AF][\p{L}\p{M}]*/gu);
 		return found;
 	}
@@ -238,7 +239,7 @@
 			['ℵ', 'Codex Sinaiticus'], ['𝔐', 'Majority or Masoretic text'], ['𝔓', 'papyrus'], ['𝔊', 'Old Greek (BHS)'], ['𝔖', 'Peshitta (BHS)'], ['𝔗', 'Targum (BHS)'], ['𝔙', 'Vulgate (BHS)'],
 			['α′', 'Aquila'], ['σ′', 'Symmachus'], ['θ′', 'Theodotion'], ['οἱ γ′', 'the Three'], ['†', 'a crux: corrupt beyond repair']] },
 		{ id: 'diacritics', label: 'Diacritics', combining: true, chars: [
-			['̣', 'dot below: a doubtful letter (Leiden)'], ['̅', 'overline: nomen sacrum, abbreviation, numeral'], ['̄', 'macron'], ['̆', 'breve'], ['̇', 'dot above'],
+			['̣', 'dot below: a doubtful letter (Leiden); in Syriac, an ordinary point'], ['̅', 'overline: nomen sacrum, abbreviation, numeral'], ['̄', 'macron'], ['̆', 'breve'], ['̇', 'dot above'],
 			['̈', 'diaeresis; Syriac seyame'], ['̃', 'tilde: a nasal suspension'], ['́', 'acute'], ['̀', 'grave'], ['͂', 'perispomeni'],
 			['̓', 'smooth breathing (psili)'], ['̔', 'rough breathing (dasia)'], ['ͅ', 'iota subscript'], ['̶', 'stroke through: a cancelled letter']] },
 		{ id: 'greek', label: 'Greek', script: 'Greek', match: /greek|koine|septuag/i, chars: [

@@ -158,3 +158,14 @@ test('the sign palette reads the script from the approved text when no language 
 	assert.deepEqual(g.map(x => x.id).slice(1, 4), ['critical', 'apparatus', 'diacritics']);
 	assert.equal(g.length, 9);
 });
+
+test('a dot below a Syriac letter is the scribe’s point, not a doubtful letter', () => {
+	// men and man, told apart by the dot; hwa with its dot and vowel
+	const syr = 'ܡ\u0323ܢ ܡ\u0307ܢ ܗ\u0747ܘ\u0323\u0735ܐ';
+	assert.equal(L(syr), syr);
+	assert.deepEqual(T3ED.leidenShorthand(syr), []);
+	// the other sigla still work around Syriac, and the dot still marks doubt in other scripts
+	assert.equal(L('[ܡ\u0323ܢ] λο\u0323γος'), '<supplied reason="lost">ܡ\u0323ܢ</supplied> λ<unclear>ο</unclear>γος');
+	assert.equal(L('ש\u0323לום'), '<unclear>ש</unclear>לום');
+	assert.deepEqual(T3ED.leidenShorthand(syr + ' λο\u0323γος'), ['λο\u0323γος']);
+});
