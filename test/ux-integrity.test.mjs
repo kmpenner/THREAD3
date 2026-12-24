@@ -92,6 +92,40 @@ test('a page reply that repeats an earlier page is dropped from the merge, and N
 	assert.equal((T3ED.parseBlocks(two).WORK.match(/line number 3 of/g) || []).length, 2, 'different pages are kept');
 });
 
+// a regular book: every page has the same layout, so its records are nearly the same words
+const layoutReply = (n, body) => '=== WORK ===\n' + (body || ['page: ' + n, 'read from: numeral "' + n + '", upper corner', 'columns: 1', 'lines: 17', 'starts: before this page',
+	'ends: continues on the next page', 'paratext: page numeral, modern hand', 'damage: none'].join('\n')) + '\n=== STATUS ===\ndone\n';
+const layoutPages = (replies, files) => {
+	const b = T3ED.parseBlocks(T3ED.mergePageReplies(replies, files.map((f, i) => ({ id: 'R' + (i + 1), file: f }))));
+	return { work: b.WORK, notes: b.NOTES || '' };
+};
+
+test('Layout keeps every page of a book whose pages are laid out alike', () => {
+	const nums = Array.from({ length: 15 }, (_, i) => i + 1);
+	const rec = layoutPages(nums.map(n => layoutReply(n)), nums.map(n => 'p' + n + '.jpg'));
+	assert.equal(T3ED.parseLayoutRecord(rec.work).map(r => r.page).join(' '), nums.join(' '));
+	assert.doesNotMatch(rec.notes, /Dropped/);
+	const tei = nums.map(n => layoutReply(n, T3ED.layoutRecordToTEI(T3ED.parseBlocks(layoutReply(n)).WORK)));
+	const got = layoutPages(tei, nums.map(n => 'p' + n + '.jpg'));
+	assert.equal((got.work.match(/<pb\b[^>]*>/g) || []).length, 15, 'the same holds for Layout given as TEI');
+	const twice = layoutPages([layoutReply(1), layoutReply(2), layoutReply(2)], ['a.jpg', 'b.jpg', 'b-again.jpg']);
+	assert.equal(T3ED.parseLayoutRecord(twice.work).length, 2, 'a page given twice is still dropped');
+	assert.match(twice.notes, /R3\/b-again\.jpg/);
+});
+
+test('a phase with no draft in it cannot be approved, and an earlier approval is kept', () => {
+	const p = T3ED.newProject({ witness: 'w', section: 's' });
+	T3ED.startCycle(p, 'orient', { user: 'x' });
+	assert.throws(() => T3ED.approve(p, 'orient'), /no draft/);
+	assert.notEqual(p.phases.orient.status, 'approved');
+	const ph = p.phases.orient, cyc = ph.cycles[ph.cycles.length - 1];
+	ph.approved = { NOTES: 'kept' };
+	cyc.curated = { WORK: '  ', NOTES: '' };
+	assert.throws(() => T3ED.approve(p, 'orient'), /no draft/);
+	assert.deepEqual(ph.approved, { NOTES: 'kept' });
+	assert.equal(cyc.approved == null, true);
+});
+
 test('provider errors are given in plain words', () => {
 	assert.match(T3ED.plainError(Object.assign(new Error('{"error":{"code":429,"message":"Resource exhausted, free tier"}}'), { status: 429 })), /quota is used up.*free tier.*another model/);
 	assert.match(T3ED.plainError(Object.assign(new Error('overloaded'), { status: 529 }), true), /^The model is busy \(HTTP 529\)\.$/);

@@ -285,9 +285,10 @@
 	function distinctPages(works) {
 		var seen = {}, seenPb = {}, keep = [], dropped = [];
 		works.forEach(function(w, i) {
-			var ls = textLines(w), rep = ls.filter(function(l) { return seen[l]; }).length;
-			if (ls.length >= 5 && rep / ls.length >= 0.6) { dropped.push(i); return; }
-			var ns = pbNames(w);
+			var ls = textLines(w), rep = ls.filter(function(l) { return seen[l]; }).length, ns = pbNames(w);
+			// Layout describes a page and does not quote it: pages laid out alike read alike, so there only the page's name can repeat
+			var layout = ns.length && (isLayoutRecord(w) || /<div\b[^>]*\stype\s*=\s*["']layout["']/.test(w));
+			if (!layout && ls.length >= 5 && rep / ls.length >= 0.6) { dropped.push(i); return; }
 			if (ns.length && ns.every(function(n) { return seenPb[n]; })) { dropped.push(i); return; }
 			ns.forEach(function(n) { seenPb[n] = 1; });
 			ls.forEach(function(l) { seen[l] = 1; });

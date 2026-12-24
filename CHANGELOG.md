@@ -5,6 +5,11 @@
 - A dot below a Syriac letter is kept as the scribe's point. It was mistaken for
   the Leiden sign for a doubtful letter: Transcribe and Reread warned about it,
   and converting the sigla to TEI removed the dot and marked the letter unclear.
+- Layout keeps every page of a book whose pages are laid out alike. When it was
+  drafted one page at a time, a page whose record read much like earlier ones was
+  taken for a second image of the same sheet and left out.
+- A phase with no draft in it can no longer be approved. The command line allowed
+  it, which marked the phase approved with nothing in it.
 
 ## 0.3.1 — 2026-12-23
 

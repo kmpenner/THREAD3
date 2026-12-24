@@ -173,6 +173,9 @@
 		var ph = project.phases[stage];
 		var cyc = ph.cycles[ph.cycles.length - 1];
 		if (!cyc) throw new Error('nothing to approve');
+		// a prepared cycle whose draft has not come in yet: approving it would replace the phase's text with nothing
+		if (!Object.keys(cyc.curated || {}).some(function(k) { return String(cyc.curated[k] || '').trim(); }))
+			throw new Error('Nothing to approve: ' + stage + ' has no draft yet.');
 		var up = STAGES.slice(0, STAGES.indexOf(stage)).filter(function(s) { return isStale(project, s); });
 		if (up.length) throw new Error('Re-approve ' + up.join(', ') + ' first: they are out of date, and this phase rests on them.');
 		var errs = check(project, stage, cyc.curated).filter(function(c) { return c.level === 'error'; });
