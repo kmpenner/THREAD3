@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A word with both a manuscript form and an edited form is no longer printed with
+  the two run together in the index of words (on the site, in the TEI, Word and
+  LaTeX) or in the Text-Fabric export. The index gives the edited form; the export
+  gives the edited form as `text` and the manuscript's as `orig`.
 - A dot below a Syriac letter is kept as the scribe's point. It was mistaken for
   the Leiden sign for a doubtful letter: Transcribe and Reread warned about it,
   and converting the sigla to TEI removed the dot and marked the letter unclear.

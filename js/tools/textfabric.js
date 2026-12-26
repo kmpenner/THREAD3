@@ -237,8 +237,9 @@
 
 	/*
 		An edition's words as a Text-Fabric dataset: slot type word, one
-		node per <ab> (unit, with feature n), features text, after, lemma,
-		msd and cert where any word has them. -> { 'otype.tf': text, ... }
+		node per <ab> (unit, with feature n), features text (the edition's form),
+		orig (the manuscript's, where it differs), after, lemma, msd and cert
+		where any word has them. -> { 'otype.tf': text, ... }
 	*/
 	function tfExport(xml, meta) {
 		meta = meta || {};
@@ -249,7 +250,8 @@
 			var n = (/\bn="([^"]*)"/.exec(m[1]) || [])[1] || String(units.length + 1), first = words.length + 1, wm, wre = /<w\b([^>]*)>([\s\S]*?)<\/w>/g;
 			while ((wm = wre.exec(m[2]))) {
 				var at = function(k) { var r = new RegExp('\\b' + k + '="([^"]*)"').exec(wm[1]); return r ? r[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : ''; };
-				words.push({ text: wm[2].replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ''), lemma: at('lemma'), msd: at('msd') || at('ana'), cert: at('cert') });
+				var form = function(ms) { return X.oneForm(wm[2], ms).replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ''); }, ed = form(false), was = form(true);
+				words.push({ text: ed, orig: was === ed ? '' : was, lemma: at('lemma'), msd: at('msd') || at('ana'), cert: at('cert') });
 			}
 			if (words.length >= first) units.push({ n: n, from: first, to: words.length });
 		}
@@ -258,13 +260,14 @@
 		function tfLine(v) { return String(v).replace(/\\/g, '\\\\').replace(/\t/g, '\\t').replace(/\n/g, '\\n'); }
 		files['otype.tf'] = '@node\n@valueType=str\n' + head + '\n1-' + W + '\tword\n' + (units.length ? (W + 1) + '-' + (W + units.length) + '\tunit\n' : '');
 		files['oslots.tf'] = '@edge\n@valueType=str\n' + head + '\n' + units.map(function(u, i) { return (i ? '' : (W + 1) + '\t') + u.from + '-' + u.to; }).join('\n') + '\n';
-		files['otext.tf'] = '@config\n' + head + '@fmt:text-orig-full={text}{after}\n@sectionFeatures=n\n@sectionTypes=unit\n\n';
+		files['otext.tf'] = '@config\n' + head + '@fmt:text-orig-full={text}{after}\n' + (words.some(function(w) { return w.orig; }) ? '@fmt:text-manuscript-full={orig/text}{after}\n' : '') + '@sectionFeatures=n\n@sectionTypes=unit\n\n';
 		function feature(name, desc, vals, startAt) {
 			var rows = [], prev = 0;
 			vals.forEach(function(v, i) { var node = startAt + i; if (v === '' || v == null) return; rows.push((node === prev + 1 ? '' : node + '\t') + tfLine(v)); prev = node; });
 			if (rows.length) files[name + '.tf'] = '@node\n@description=' + desc + '\n@valueType=str\n' + head + '\n' + rows.join('\n') + '\n';
 		}
-		feature('text', 'the word as written in the edition', words.map(function(w) { return w.text; }), 1);
+		feature('text', 'the word as the edition reads it', words.map(function(w) { return w.text; }), 1);
+		feature('orig', 'the word as the manuscript has it, where the edition expands, regularizes or corrects it', words.map(function(w) { return w.orig; }), 1);
 		feature('after', 'space after the word', words.map(function() { return ' '; }), 1);
 		feature('lemma', 'dictionary form (TEI @lemma)', words.map(function(w) { return w.lemma; }), 1);
 		feature('msd', 'morphology (TEI @msd or @ana)', words.map(function(w) { return w.msd; }), 1);

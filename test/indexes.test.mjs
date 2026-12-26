@@ -60,3 +60,18 @@ test('the indexes go into the TEI <back>, and Word and LaTeX print them', () => 
 	p.phases.publish.approved.SETTINGS = '{"indexes": []}';
 	assert.doesNotMatch(T3ED.publication(p).xml, /type="index"/);
 });
+
+test('index verborum gives the edited form of a word that has two, never both run together', () => {
+	const p = project();
+	p.phases.annotate = ok('<ab n="1:1"><w lemma="κύριος"><choice><abbr>ΚϹ<am>¯</am></abbr><expan>κ<ex>ύριο</ex>ς</expan></choice></w> <w lemma="χήρα"><choice><orig>ΧΗΡΑ</orig><reg>χήρᾳ</reg></choice><note>so B</note></w>'
+		+ ' <w lemma="λέγω"><choice><sic><choice><abbr>ΛΕΓ</abbr><expan>λεγι</expan></choice></sic><corr>λέγει</corr></choice></w> <w lemma="θεός"><app><lem>θεός</lem><rdg wit="#B">κύριος</rdg></app></w> <w lemma="καί">κα<del>τ</del>ὶ</w></ab>');
+	assert.deepEqual(Object.fromEntries(T3PUB.indexVerborum(p).map(e => [e.lemma, e.forms])), { 'θεός': ['θεός'], 'καί': ['καὶ'], 'κύριος': ['κύριος'], 'λέγω': ['λέγει'], 'χήρα': ['χήρᾳ'] });
+});
+
+test('no form in the sample edition\'s index joins a word\'s two forms', () => {
+	const p = JSON.parse(fs.readFileSync('data/sample/marchalianus-p175.json', 'utf8'));
+	const v = T3PUB.indexVerborum(p.project || p);
+	assert.ok(v.length > 50);
+	assert.deepEqual(v.flatMap(e => e.forms).filter(f => /\p{Lu}{2}/u.test(f) || /¯/.test(f)), []);
+	assert.deepEqual(v.find(e => e.lemma === 'ἀπέναντι').forms, ['ἀπέναντι']);
+});

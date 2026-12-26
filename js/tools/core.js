@@ -30,6 +30,29 @@
 			.replace(/[ςϲ]/g, 'σ').replace(/є/g, 'ε').replace(/[ѡⲱ]/g, 'ω').replace(/ſ/g, 's')
 			.replace(/[ⲁ-ⲱ]/g, function(c) { return COPTIC[c] || c; });
 	}
+	/*
+		One form of a word, its markup still inside. Read once, never run
+		together: of a <choice> the edition's form (expan, reg, corr) or, with
+		ms, the manuscript's (abbr, orig, sic); of an <app> its lemma; no
+		<note>; and struck-out letters only in the manuscript's form.
+	*/
+	function oneForm(inner, ms) {
+		var s = String(inner || '').replace(/<note\b[^>]*?(?:\/>|>[\s\S]*?<\/note>)/g, ''), was;
+		var part = function(b, names) {
+			for (var i = 0; i < names.length; i++) {
+				var m = new RegExp('<' + names[i] + '\\b[^>]*?(?:/>|>([\\s\\S]*?)</' + names[i] + '>)').exec(b);
+				if (m) return m[1] || '';
+			}
+			return b;
+		};
+		var ed = ['expan', 'reg', 'corr'], wit = ['abbr', 'orig', 'sic'], order = ms ? wit.concat(ed) : ed.concat(wit);
+		do {	// innermost first, as one may stand inside another
+			was = s;
+			s = s.replace(/<(choice|app)\b[^>]*>((?:(?!<(?:choice|app)\b)[\s\S])*?)<\/\1>/g, function(m, el, b) { return part(b, el === 'app' ? ['lem', 'rdg'] : order); });
+		} while (s !== was);
+		return ms ? s : s.replace(/<del\b[^>]*?(?:\/>|>[\s\S]*?<\/del>)/g, '');
+	}
+
 	function wordsOf(text) { return (String(text || '').match(/[\p{L}\p{M}]+/gu) || []); }
 	function stripNotes(xml) { return String(xml || '').replace(/<note\b[\s\S]*?<\/note>/g, ' ').replace(/<!--[\s\S]*?-->/g, ' '); }
 	function lev(a, b) {
@@ -83,5 +106,5 @@
 	*/
 	function pct(x) { return x == null ? '–' : Math.round(x * 100) + '%'; }
 
-	X.COPTIC = COPTIC; X.esc = esc; X.escRe = escRe; X.decode = decode; X.strip = strip; X.attr = attr; X.fold = fold; X.wordsOf = wordsOf; X.stripNotes = stripNotes; X.lev = lev; X.approvedWork = approvedWork; X.lastCycle = lastCycle; X.units = units; X.unitKey = unitKey; X.pct = pct;
+	X.COPTIC = COPTIC; X.esc = esc; X.escRe = escRe; X.decode = decode; X.strip = strip; X.attr = attr; X.fold = fold; X.wordsOf = wordsOf; X.oneForm = oneForm; X.stripNotes = stripNotes; X.lev = lev; X.approvedWork = approvedWork; X.lastCycle = lastCycle; X.units = units; X.unitKey = unitKey; X.pct = pct;
 })((typeof globalThis !== 'undefined' ? (globalThis.T3TOOLS_PARTS = globalThis.T3TOOLS_PARTS || {}) : (window.T3TOOLS_PARTS = window.T3TOOLS_PARTS || {})));

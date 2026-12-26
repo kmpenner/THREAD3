@@ -614,7 +614,7 @@ Project folders, publishing, and interchange:
 | `update` | `update DIR` | Bring the managed files (`AGENTS.md`, `CLAUDE.md`, workflow) up to date; a file the user edited gets `FILE.new` beside it instead of being overwritten. |
 | `opm` | `opm DIR [OUT]` | Write the approved edition as an opm (Open Processing Model) project: EPUB, Word, Typst PDF, static site. |
 | `pdf` | `pdf DIR [--out FILE.pdf\|FILE.html] [--medium print\|screen]` | The reading edition from the approved stages (PDF via Chrome/Chromium). |
-| `tf` | `tf DIR [--out FOLDER] [--license L]` | Write the edition's words as a Text-Fabric dataset (default `DIR/tf`). |
+| `tf` | `tf DIR [--out FOLDER] [--license L]` | Write the edition's words as a Text-Fabric dataset (default `DIR/tf`). `text` is the edition's form of a word; `orig` is the manuscript's, where the two differ. |
 | `mcp` | `mcp DIR` | The read-only MCP server of §2. |
 
 ---
