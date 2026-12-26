@@ -14,7 +14,8 @@
 	  place  { key, page, line, text, readings: [{ text, from: [...] }], unclear, start, end, at: [from, to] }
 	         start/end are offsets in work; at is the place in the line, 0 to 1, in reading order
 	  skipped  lines whose readings are too unlike to compare
-	settleText(work, place, choice)  -> { xml } or { error }; choice null marks the place unclear
+	settleText(work, place, choice, project)  -> { xml } or { error }; choice null marks the place unclear, and
+	         letters in square brackets, as in corpu[s], are put in <supplied>: lost, but certain
 	settle(project, blocks, place, choice) -> '' or an error; edits blocks.WORK and blocks.DECISIONS, and records it
 	unsettle(project, blocks, key)   -> true when the text could be put back as it was
 	settleSpot(project, work, page, line, at) -> { key, x, y, w, pitch } or null: where on which image, as
@@ -176,9 +177,17 @@
 		});
 		// a place settled earlier may still differ from a reading: found by its line and the words it began at
 		var done = project && project.settled || {};
-		return { places: places.filter(function(p) {
+		var open = places.filter(function(p) {
 			return !Object.keys(done).some(function(k) { var d = done[k]; return pageOf(d.page) === pageOf(p.page) && d.line === p.line && letters(d.choice) === letters(p.text) && (k === p.key || d.word === +p.key.split('|')[2]); });
-		}), skipped: skipped.map(function(l) { return (l.page ? l.page + '.' : '') + l.n; }) };
+		});
+		// what a closer look read there (closer.js) is one more choice; the key stays as it was
+		open.forEach(function(p) {
+			var k = (project && project.looks || {})[p.key];
+			if (!k || !letters(k.reading)) return;
+			var r = p.readings.filter(function(x) { return x.text === k.reading; })[0];
+			if (r) r.from.push('closer look'); else p.readings.push({ text: k.reading, from: ['closer look'] });
+		});
+		return { places: open, skipped: skipped.map(function(l) { return (l.page ? l.page + '.' : '') + l.n; }) };
 	}
 
 	function balanced(s) {
@@ -206,7 +215,12 @@
 			return [a, z];
 		}
 	}
-	function settleText(work, place, choice) {
+	// the reason the edition's schema allows for lost text
+	function lostReason(project) {
+		var a = project && E.specAttributes ? (E.specAttributes('supplied', project) || {}).reason : null, v = a && a.closed && a.values || [];
+		return !v.length ? 'lost' : ['lost', 'damaged', 'damage', 'illegible'].filter(function(x) { return v.indexOf(x) >= 0; })[0] || v[0];
+	}
+	function settleText(work, place, choice, project) {
 		var xml = String(work || ''), chars = place.chars, a = place.start, z = place.end;
 		if (choice == null) {
 			if (place.unclear) return { xml: xml };
@@ -216,6 +230,8 @@
 		}
 		var want = Array.from(String(choice).normalize('NFC').replace(/\s+/g, ' ').trim());
 		if (!want.length) return { error: 'Write the reading first.' };
+		var had = chars.some(function(c) { return /[\[\]]/.test(c.ch); }), lost = !had && /[\[\]]/.test(want.join(''));
+		if (lost && /[\[\]]/.test(want.join('').replace(/\[[\p{L}\p{M}\p{N}]+\]/gu, ''))) return { error: 'Put only the lost letters in square brackets, as in corpu[s].' };
 		var have = chars.map(function(c) { return c.ch; }), i = 0, j = 0;
 		while (i < want.length && i < have.length && want[i] === have[i]) i++;
 		while (j < want.length - i && j < have.length - i && want[want.length - 1 - j] === have[have.length - 1 - j]) j++;
@@ -225,7 +241,7 @@
 			var old = xml.slice(from, to);
 			if (/<(?!\/?unclear\b)/.test(old)) return { error: MARKED };
 			// an unclear tag inside the change is kept, empty of letters, so that the tags still pair; it is taken off below
-			var tags = (old.match(TAG) || []).join(''), put = esc(want.slice(i, want.length - j).join('')) + tags;
+			var tags = (old.match(TAG) || []).join(''), put = esc(want.slice(i, want.length - j).join('')).replace(/\[([^\[\]]+)\]/g, lost ? '<supplied reason="' + lostReason(project) + '">$1</supplied>' : '$&') + tags;
 			xml = xml.slice(0, from) + put + xml.slice(to);
 			z += put.length - old.length;
 		}
@@ -240,7 +256,7 @@
 	function lineOf(xml, page, n) { return lines(xml).filter(function(l) { return l.n === n && pageOf(l.page) === pageOf(page); })[0]; }
 
 	function settle(project, blocks, place, choice) {
-		var r = settleText(blocks.WORK, place, choice);
+		var r = settleText(blocks.WORK, place, choice, project);
 		if (r.error) return r.error;
 		var before = blocks.WORK.slice(place.lineStart, place.lineEnd), said = choice == null ? place.text : String(choice).normalize('NFC').replace(/\s+/g, ' ').trim();
 		blocks.WORK = r.xml;
@@ -330,5 +346,6 @@
 	}
 
 	E.lineCounts = lineCounts; E.settleSpot = settleSpot; E.settleExamples = settleExamples; E.imageOfPage = imageOf; E.linePointsKey = pointsKey;
+	E.settleLines = lines; E.settleLetters = letters;
 	E.settlePlaces = settlePlaces; E.settleText = settleText; E.settle = settle; E.unsettle = unsettle;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

@@ -409,8 +409,14 @@ Key entry points by concern:
   puts the editor's reading into `blocks.WORK` and a line into `blocks.DECISIONS`, records it in
   `project.settled`, and returns `''` or why it could not; `choice` null marks the place unclear.
   `unsettle(project, blocks, key)` takes it back. `settleText(work, place, choice)` gives the edited
-  text alone. `settleSpot(project, work, page, line, at)` says where on which image a place is, from
+  text alone; letters in square brackets (`corpu[s]`) go into `<supplied>`. `settleSpot(project, work, page, line, at)` says where on which image a place is, from
   `project.linePoints` or matching line boxes, or null.
+- **A closer look at one place:** `settleCrops(project, work, place)` returns `[{ kind, key, label, box }]`, the
+  parts of the images to cut (`line`, `word`, `alike`, `letter`; `box` in shares of the image);
+  `settleAlike(work, place, max)` the clear words most like the readings, and `settleDiffer(place)` the letters
+  they differ in. `T3ENH.cut(src, boxes)` cuts them, enlarged. `lookPrompt(project, place, crops)` asks a model,
+  with a `url` on each crop; `readLook(text)` returns `{ reading, why, strokes, sure }` or null; and
+  `setLook(project, place, look)` keeps it in `project.looks`, so that `settlePlaces` offers it as a reading.
 - **Line boxes:** `findBoxes(gray, w, h, n, areas)` proposes `{ width, height, columns: [{ box, lines }] }`
   from a grey image, in `n` columns or inside the boxes `areas`. A line is `[x0, y0, x1, y1]`, with a fifth
   member `{ mid: [[x, y], ...], half }` when it was followed: its middle from left to right, and its reach
@@ -665,7 +671,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (432)
+## Appendix A. `T3ED` exports in full (438)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -735,6 +741,7 @@ senseBatch, sensePrompt, readSenses,
 WORD_PAIRS, textWords, readWordList, wordListText, setWordList, wordPairs, unknownWords, checksForModel,
 signNote, setSignList, proposeSignList, planStrips, stripTargets, insertStrips,
 lineCounts, settlePlaces, settleText, settle, unsettle, settleSpot, settleExamples, imageOfPage, linePointsKey,
+settleAlike, settleDiffer, settleCrops, lookPrompt, readLook, setLook,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

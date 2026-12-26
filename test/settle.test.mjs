@@ -69,3 +69,12 @@ test('letters are compared with clear words on other lines', () => {
 	const w = wrap('בנימין', 'בית <unclear>נר</unclear>', 'נתן'), pl = { page: '1r', line: '1' };
 	assert.deepEqual(T3ED.settleExamples(w, ['נ'], pl).map(x => [x.line, x.word]), [['3', 'נתן']]);
 });
+
+test('letters in square brackets are supplied: lost, but certain', () => {
+	const w = wrap('donec <unclear reason="damaged">corpus</unclear> <gap/>'), pl = T3ED.settlePlaces({}, w, '', '').places[0];
+	assert.equal(T3ED.settleText(w, pl, 'corpu[s]').xml, wrap('donec corpu<supplied reason="lost">s</supplied> <gap/>'));
+	for (const bad of ['corpu[s', 'corpu[]', 'corpu[.]']) assert.match(T3ED.settleText(w, pl, bad).error, /square brackets/);
+	const p = {}, b = { WORK: w, DECISIONS: '' };
+	T3ED.settle(p, b, pl, 'corpu[s]');
+	assert.equal(T3ED.settlePlaces(p, b.WORK, '', '').places.length, 0);
+});

@@ -138,7 +138,32 @@ var T3ENH = (function() {
 		});
 	}
 
-	return { enhance: enhance, skew: skew, url: url, strips: strips };
+	/*
+		Small pieces of an image, enlarged: boxes are [x0, y0, x1, y1] in shares
+		of the image. Each comes out up to 3 times its size, about 300 pixels
+		high or 1600 wide. → Promise of data URLs.
+	*/
+	function cut(src, boxes) {
+		return new Promise(function(resolve, reject) {
+			var im = new Image();
+			im.crossOrigin = 'anonymous';
+			im.onload = function() {
+				try {
+					var W = im.naturalWidth, H = im.naturalHeight;
+					resolve(boxes.map(function(b) {
+						var w = Math.max(1, (b[2] - b[0]) * W), h = Math.max(1, (b[3] - b[1]) * H), k = Math.min(3, 1600 / w, 300 / h);
+						var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+						var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, b[0] * W, b[1] * H, w, h, 0, 0, c.width, c.height);
+						return c.toDataURL('image/jpeg', 0.92);
+					}));
+				} catch (err) { reject(new Error('The image cannot be cut (the server does not allow it): ' + err.message)); }
+			};
+			im.onerror = function() { reject(new Error('Could not load the page image')); };
+			im.src = src;
+		});
+	}
+
+	return { enhance: enhance, skew: skew, url: url, strips: strips, cut: cut };
 })();
 if (typeof window !== 'undefined') window.T3ENH = T3ENH;
 if (typeof module !== 'undefined') module.exports = T3ENH;

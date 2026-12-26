@@ -26,6 +26,19 @@ export const blocks = [
 			await new Promise(r => setTimeout(r, 300));
 			const m = await page.evaluate(() => ({ pts: Object.values(P.linePoints || {}).map(x => x.points.length), wins: document.querySelectorAll('.st-big').length, scroll: [document.querySelector('.st-win').scrollLeft, document.querySelectorAll('.st-win')[1].scrollTop] }));
 			check('Settle readings: four clicks mark the lines, and each card shows the page at its place', /the end of the first line.*2 of 4/.test(step) && m.pts[0] === 4 && m.wins === 3 && m.scroll[0] > 0 && m.scroll[1] > 0, JSON.stringify([step, m]));
+			// a closer look: the crops go to the model, its reading is one more choice, and what was typed stays
+			await page.evaluate(() => {
+				window._st = { ready: T3LLM.ready, complete: T3LLM.complete, asked: null };
+				T3LLM.ready = () => true;
+				T3LLM.complete = async q => { window._st.asked = q; return { text: 'STROKES: four letters\nREADING: גנזת\nWHY: The third letter has no foot.\nSURE: fairly', model: 'test' }; };
+				const c = document.querySelectorAll('.st-card')[1]; c.querySelector('.st-own input').value = 'typed'; c.querySelector('.st-ex').open = true; c.querySelector('[data-st-look]').click();
+			});
+			await page.waitForFunction(() => /גנזת/.test((document.querySelectorAll('.st-card')[1].querySelector('.st-look') || {}).textContent || ''), { timeout: 8000 });
+			const lk = await page.evaluate(() => { const c = document.querySelectorAll('.st-card')[1], q = window._st.asked; return { pics: q.parts.filter(x => x.type === 'image_url' && /^data:image\/jpeg/.test(x.image_url.url)).length, text: c.querySelector('.st-look').textContent, picks: [...c.querySelectorAll('[data-st-pick]')].map(b => b.textContent), typed: c.querySelector('.st-own input').value, near: c.querySelector('.st-near').clientHeight, open: c.querySelector('.st-ex').open, work: lastCycle('reread').curated.WORK }; });
+			check('Settle readings: a closer look sends crops, gives a reading and a reason, and changes nothing itself', lk.pics >= 2 && /no foot.*fairly sure/.test(lk.text) && lk.picks.includes('גנזת') && lk.typed === 'typed' && lk.open && lk.near > 100 && !lk.work.includes('גנזת'), JSON.stringify(lk));
+			await page.evaluate(() => { T3LLM.complete = async () => ({ text: 'No idea.' }); document.querySelector('[data-st-look]').click(); });
+			await page.waitForFunction(() => /gave no reading/.test(document.body.innerText) && !document.querySelector('[data-st-look][disabled]'), { timeout: 8000 });
+			check('Settle readings: a reply without a reading is reported, and the button works again', true);
 			const state = () => page.evaluate(() => { const c = lastCycle('reread'); return { w: c.curated.WORK, d: c.curated.DECISIONS, open: document.querySelectorAll('.st-card').length, done: (document.querySelector('.st-done') || {}).textContent || '' }; });
 			await page.evaluate(() => { [...document.querySelectorAll('.st-card')[0].querySelectorAll('[data-st-pick]')].find(b => b.textContent === 'בנימן').click(); });
 			let r = await state();
@@ -38,6 +51,7 @@ export const blocks = [
 			r = await state();
 			check('Settle readings: undo puts the text and the card back', r.w.includes('בני בנימין ליטול') && !/בנימן/.test(r.d) && r.open === 1, JSON.stringify(r));
 		} finally {
+			await page.evaluate(() => { if (window._st) { T3LLM.ready = window._st.ready; T3LLM.complete = window._st.complete; delete window._st; } });
 			await page.evaluate(async b => {
 				await Store.del('settle-test'); await loadProjects();
 				if (b.hash) location.hash = b.hash;
