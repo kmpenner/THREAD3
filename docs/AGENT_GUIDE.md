@@ -202,6 +202,10 @@ page can also export it and publish it as a site.
   materials it found. Approving, returning, correcting, reopening and adding
   your own materials are yours. The skills tell the agent so, and the
   project records who did each thing.
+- **The word list.** If you give the project a list of known Syriac words
+  (`wordlist DIR --file FILE`), look at the result yourself with
+  `wordlist DIR --show`. Do not ask the agent to, and do not let it read the
+  list: its readings should come from the image.
 - **Cost.** The agent drafts with your agent subscription's model. THREAD3
   itself calls no paid service from the command line.
 - **A model for each stage.** Each stage has an effort tier: *high* where

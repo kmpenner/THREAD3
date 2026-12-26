@@ -93,6 +93,8 @@ bench's, and THREAD3's reason for existing.
   runaway-repeat guard on model output; and its searchable PDF with an
   invisible text layer. THREAD3 re-implements these in JavaScript
   (`js/edition/graft.js`, `js/publish/pdf.js`); no code is copied.
+- **CrispFolio** (CrispStrobe, MIT): the idea of flagging words that no known text
+  has. THREAD3's check is its own code (`js/edition/unknown-words.js`).
 
 ## Publishing and viewing editions
 
@@ -171,6 +173,9 @@ map is the DSETools 2.1 catalogue (doi:10.5281/zenodo.24085262).
 - **Symmachus** (Timothy A. Lee): its tagged witness transcriptions,
   morphological tag codes and alignment options shaped several Annotate and
   reading-edition decisions, including Hebrew final forms in search.
+- **Digital Syriac Corpus** (CC BY 4.0): the texts from which
+  `scripts/build-wordlist.mjs` can make a Syriac word list. The list is not part of
+  THREAD3.
 
 People whose published work THREAD3 has built on directly — often by porting
 an algorithm, adopting a check, or vendoring a table — include James Cuenod,

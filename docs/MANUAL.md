@@ -168,6 +168,11 @@ Checks appear above the blocks (`✓` ok, `⚠` warning, `✕` error):
 - **Quick fixes:** Where applicable, checks offer one-click actions (e.g., **Wrap in `<p>`** for loose text in element-only elements, **Reopen Schema** when a brief or draft uses a forbidden element, **Supply…** on open material requests, or side-by-side **Line-count** resolution choices).
 - **Mechanical ink line counts:** In Layout, Transcribe, and Reread, THREAD3 counts lines of writing from the image pixels (projection profile, requiring CORS-enabled images) and compares them against the model's `<lb/>` count. The count is approximate, and it includes notes written above and below the text. A large difference asks for your decision before you approve, and stops Autopilot. If the count is wrong, tick the box to go on, or click **Ignore this count** under the page in Materials.
 - **Recalled-text detection:** Flags transcriptions that match a supplied printed text too closely letter-for-letter.
+- **Unknown words (Syriac):** In Transcribe and Reread, open **Add a word list** under **Unknown words** and choose a file of known Syriac words. THREAD3 then lists each word of the draft that the list does not have, and any known word that differs by one similar letter. Compare them with the image, correct the text yourself, and tick **Checked against the image**. Change the pairs of similar letters to suit the scribe.
+  - It cannot find a misreading that makes another real word, so no unknown words does not mean no errors.
+  - It never changes the text or blocks approval, and the model is never told about it, since it might then prefer common words to what is written.
+  - To make a list from TEI files: `node scripts/build-wordlist.mjs FOLDER OUT.tsv --name NAME --source URL --licence LICENCE`. The [Digital Syriac Corpus](https://github.com/srophe/syriac-corpus) (CC BY 4.0) gives about 141,000 forms.
+  - From the command line: `wordlist DIR --file FILE`, then `wordlist DIR --show`. These are for the editor, not for an agent that drafts.
 - **Background TEI validation:** Validates `WORK` against TEI P5 (`tei_all.rng`) as you edit.
 - **Approval gate:** Before **Approve and continue** is enabled, open issues (errors, unverified claims, open requests, or unresolved reread disagreements) must be resolved or explicitly acknowledged/deferred in the approval sheet.
 

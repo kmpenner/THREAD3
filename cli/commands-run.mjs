@@ -77,7 +77,7 @@ export const runCommands = {
 					const stage = args.stage;
 					const work = workOf(stage);
 					if (!work) return { error: `no work to check in ${stage || '?'}`, tool: name };
-					return { stage, checks: T3ED.check(p, stage, { WORK: work }) };
+					return { stage, checks: T3ED.checksForModel(T3ED.check(p, stage, { WORK: work })) };
 				}
 				case 'export_phase': {
 					const stage = args.stage;

@@ -185,6 +185,7 @@
 		+ 'The command line machine-approves; you never call approve. Stop when it says so, and never reopen a stage a person approved.\n\n'
 		+ '## Do not\n\n'
 		+ '- edit history/, thread3.json or images/ (THREAD3 restores them);\n'
+		+ '- read wordlist.tsv while transcribing: it is for the editor, and a reading must come from the image;\n'
 		+ '- edit phases/ except as a person\'s reviewed edit (`check DIR`, then the editor runs `accept DIR STAGE --by NAME`);\n'
 		+ '- paste licensed texts (modern critical editions) into a reply.\n\n'
 		+ 'This file was written by THREAD3. If you change it, `node cli/thread3.mjs update DIR` keeps your copy and writes AGENTS.md.new beside it.\n';
@@ -247,6 +248,10 @@
 				});
 			});
 		});
+
+		// the word list, a large plain file that seldom changes
+		var wl = sk.wordList && fromDataURI(sk.wordList.url);
+		if (wl) { put('wordlist.tsv', wl.bytes, 'word list'); sk.wordList.url = { $file: 'wordlist.tsv', type: wl.type }; }
 
 		// the editors, apart from the machine file so that two people's changes to them can be merged
 		if (sk.team) { put('team.json', json(E.cleanTeam(sk.team)), 'team'); delete sk.team; }
@@ -319,6 +324,7 @@
 			}
 		});
 		if (files['team.json'] != null) { try { p.team = E.cleanTeam(JSON.parse(text(files, 'team.json'))); } catch (e) { p.team = []; } }
+		if (p.wordList && p.wordList.url && p.wordList.url.$file) p.wordList.url = toDataURI(p.wordList.url.type, bytes(files, p.wordList.url.$file));
 		(p.materials || []).forEach(function(m) {
 			(m.images || []).forEach(function(im) {
 				['url', 'thumb'].forEach(function(f) {
@@ -512,5 +518,5 @@
 
 	E.blobsOut = blobsOut; E.blobsIn = blobsIn; E.blobRefs = blobRefs;
 	E.toFolder = toFolder; E.fromFolder = fromFolder; E.folderChanges = folderChanges; E.applyFolderEdits = applyFolderEdits;
-	E.sha256 = sha256; E.wrapXML = wrapXML; E.unwrapXML = unwrapXML; E.STORE_FORMAT = FORMAT; E.folderWorkflow = folderWorkflow; E.folderAgents = folderAgents; E.folderZip = folderZip; E.unzipFolder = unzipFolder;
+	E.sha256 = sha256; E.toDataURI = toDataURI; E.fromDataURI = fromDataURI; E.wrapXML = wrapXML; E.unwrapXML = unwrapXML; E.STORE_FORMAT = FORMAT; E.folderWorkflow = folderWorkflow; E.folderAgents = folderAgents; E.folderZip = folderZip; E.unzipFolder = unzipFolder;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

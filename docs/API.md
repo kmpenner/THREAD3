@@ -302,7 +302,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (399). Signatures not given there
+Appendix A lists every exported name (407). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -384,6 +384,15 @@ Key entry points by concern:
   `sensePrompt(project, units)` returns `{ text, cut, empty }`, and `readSenses(units, list, reply)`
   puts the reply in as proposals and returns `{ set, unknown }`. `T3PUB.pageSenses(page)` reads the
   list a reading page carries, and `senseOf(list, key)` gives one entry with its domains.
+- **Unknown words:** `project.wordList` is `{ name, source, licence, date, words, sha, pairs, url }`,
+  where `url` holds the list as a data URI and `pairs` the letters a hand makes alike;
+  `project.wordChecks` holds the places the editor has checked. `readWordList(text)` parses a list,
+  `wordListText({ word: count }, about)` writes one, and `setWordList(project, text, about)` stores
+  it (`wordlist.tsv` in a project folder). `textWords(xml)` returns the Syriac words of a
+  transcription as `[{ word, raw, page, line, key, start, end, marked }]`, and
+  `unknownWords(project, xml)` returns `{ total, marked, unknown }`, each unknown word with
+  `similar` and `checked`. The check `unknown_word` gives only the count. `checksForModel(checks)`
+  leaves it out, and must be used wherever checks are shown to a model.
 - **Reference systems:** `project.refSchemes` is `[{ id, name, levels, table }]`, where each line of
   `table` is `passage = reference`. `refTable(text)` parses it, `refUnits(xml)` lists the passage
   numbers of the edited text, `refCheck(scheme, units)` returns `{ matched, unknown, uneven,
@@ -631,7 +640,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (399)
+## Appendix A. `T3ED` exports in full (407)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -697,6 +706,7 @@ cleanCorpus, corpusAdd, corpusStatus, ghCorpus, ghCorpusSave, ghWorkStatus,
 interlinearUnits, glossesXML, projectGlosses, setGlosses, moveWord, fillGlosses, glossTranslation,
 senseList, senseKey, senseUnits, sensesXML, projectSenses, setSenses, senseFind, senseEntry,
 senseBatch, sensePrompt, readSenses,
+WORD_PAIRS, textWords, readWordList, wordListText, setWordList, wordPairs, unknownWords, checksForModel,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

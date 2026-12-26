@@ -274,8 +274,10 @@ async function validatePhase(p, s) {
 function reportDraft(cyc, stage) {
 	const blocks = Object.keys(cyc.blocks);
 	console.log(`Draft of ${stage} (cycle ${cyc.n}) recorded: ${blocks.join(', ') || 'no blocks'}. STATUS: ${T3ED.status(cyc.blocks) || '(none)'}`);
-	for (const c of cyc.checks) console.log(`  ${c.level}: ${c.msg}`);
-	if (!cyc.checks.length) console.log('  no warnings');
+	// ingest is run by the drafting agent: notes meant for the editor alone are not printed (wordlist DIR --show)
+	const told = T3ED.checksForModel(cyc.checks);
+	for (const c of told) console.log(`  ${c.level}: ${c.msg}`);
+	if (!told.length) console.log('  no warnings');
 }
 
 export { fs, path, vm, crypto, createInterface, ROOT, scripts, T3ED, tierOf, tierLine, skill, sha, projectFile, isFolder, TEXT, readFolder, writeFolder, LEDGER, managed, writeManaged, reportManaged, pending, load, save, opts, stageOf, taskDir, MIME, draftOpts, writeTask, readTask, writeJobs, prepareStage, ingestStage, NO_TEI, teiRng, validatePhase, reportDraft };

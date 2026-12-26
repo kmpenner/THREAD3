@@ -31,6 +31,35 @@ export const coreCommands = {
 		console.log(`Added ${m.id}${m.request ? ` (answers ${m.request})` : ''}.`);
 	},
 
+	/*
+		The editor's word list for the unknown-word check. A model or agent must
+		not see what --show prints: a reading must come from the image.
+	*/
+	wordlist(dir, o) {
+		const p = load(dir);
+		if (o.file) {
+			const r = T3ED.setWordList(p, fs.readFileSync(o.file, 'utf8'), { name: o.name, source: o.source, licence: o.licence, date: o.date });
+			if (!r.words) throw new Error(r.problems.join(' '));
+			console.log(`Word list set: ${p.wordList.name || 'unnamed'}, ${r.words} forms. ${r.problems.join(' ')}`.trim());
+		}
+		if (o.remove) { delete p.wordList; console.log('Word list removed.'); }
+		if (o.pairs) {
+			if (!p.wordList) throw new Error('add a list first, with --file FILE');
+			p.wordList.pairs = T3ED.wordPairs(o.pairs).join(' ');
+			console.log(`Similar letters: ${p.wordList.pairs}`);
+		}
+		if (o.file || o.remove || o.pairs) save(dir, p);
+		if (o.show) {
+			const stage = stageOf(o.show === true ? 'transcribe' : o.show), ph = p.phases[stage], c = ph.cycles[ph.cycles.length - 1];
+			const xml = (ph.status === 'approved' && ph.approved && ph.approved.WORK) || (c && c.curated && c.curated.WORK);
+			if (!xml) throw new Error(`no text in ${stage}`);
+			const r = T3ED.unknownWords(p, xml);
+			if (!r) throw new Error('this project has no word list; add one with --file FILE');
+			console.log(`${r.unknown.length} of ${r.total} words are in no text of the list (${r.marked} already marked as doubtful, supplied or abbreviated are left out).`);
+			for (const w of r.unknown) console.log(`  ${w.page ? `p. ${w.page} ` : ''}l. ${w.line || '?'}  ${w.raw}${w.similar.length ? '  similar: ' + w.similar.map(s => `${s.word} (${s.count})`).join(', ') : ''}${w.checked ? '  [checked]' : ''}`);
+		} else if (!o.file && !o.remove && !o.pairs) console.log(p.wordList ? `Word list: ${p.wordList.name || 'unnamed'}, ${p.wordList.words} forms. Similar letters: ${p.wordList.pairs}` : 'This project has no word list.');
+	},
+
 	prepare(dir, o) {
 		const p = load(dir), stage = stageOf(o._[0]);
 		prepareStage(dir, p, stage, o.guidance || '', false);

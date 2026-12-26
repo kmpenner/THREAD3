@@ -617,3 +617,7 @@ body.pv-window .pv-dock { height: 100vh; margin: 0; border: 0; resize: none; box
 .t3b-se { right: -5px; bottom: -5px; cursor: nwse-resize; } .t3b-sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
 i.t3b-n { left: calc(50% - 5px); top: -5px; cursor: ns-resize; } .t3b-s { left: calc(50% - 5px); bottom: -5px; cursor: ns-resize; }
 .t3b-e { right: -5px; top: calc(50% - 5px); cursor: ew-resize; } .t3b-w { left: -5px; top: calc(50% - 5px); cursor: ew-resize; }
+/* unknown words: one to a line, with what the list offers and a tick */
+.uw-list { list-style: none; margin: .4rem 0; padding: 0; }
+.uw-word { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; padding: .2rem 0; border-bottom: 1px solid var(--t3-border); }
+.uw-word bdi { font-size: 1.15em; }

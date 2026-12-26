@@ -242,9 +242,10 @@
 			var since = opts.previous.at ? project.materials.filter(function(m) { return m.added > opts.previous.at; }) : [];
 			if (since.length) text('# Materials supplied since that draft\n\n' + since.map(function(m) { return m.id + (m.label ? ' (' + m.label + ')' : '') + (m.request ? ', in answer to ' + m.request : ''); }).join('\n')
 				+ '\n\nThey are among the materials above. Read them, and revise every field they bear on: do not carry a field over from the previous draft without checking it against them.');
-			if (opts.previous.checks && opts.previous.checks.length)
+			var told = E.checksForModel(opts.previous.checks);   // not the ones meant for the editor alone (unknown-words.js)
+			if (told.length)
 				text('# What THREAD3’s checks found in that draft (verbatim)\n\nFix every error; fix each warning or say in NOTES why it stands.\n\n'
-					+ opts.previous.checks.map(function(x) { return '- ' + x.level + ' [' + x.code + ']: ' + x.msg; }).join('\n'));
+					+ told.map(function(x) { return '- ' + x.level + ' [' + x.code + ']: ' + x.msg; }).join('\n'));
 			text('# The editor’s comments on that draft\n\n' + (opts.previous.feedback || '(none)')
 				+ (opts.previous.curatedChanged ? '\n\nThe editor also edited your draft; their version follows. Start from it.\n\n'
 					+ blocksToText(opts.previous.curated) : '')

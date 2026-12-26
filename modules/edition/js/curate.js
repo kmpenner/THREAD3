@@ -79,6 +79,7 @@ function curatePanel(s, c) {
 	if (s === 'annotate') html += Interlinear.panelHTML() + Senses.panelHTML();
 	html += samplePanel(s, c);
 	html += lowConfPanel(s, c);
+	html += UnknownWords.panelHTML(s, c);
 	if (typeof Boxes !== 'undefined') html += Boxes.panelHTML(s);
 	if (!aiOff()) html += '<details class="block fold" data-fold="' + esc(s) + ':guidance"' + (unfolded[s + ':guidance'] || c.feedback ? ' open' : '') + '><summary class="u-pointer"><strong><label for="feedback">Ask the model for changes</label></strong> <span class="hint">optional; written instructions sent with a redraft, if fixing the draft by hand is more work</span></summary>'
 		+ (byPage(s) ? '<p class="hint u-m0">Drafted one image at a time (' + byPage(s).length + ' calls): this text goes to each call, so write it for one page.</p>' : '')
@@ -295,7 +296,7 @@ function mountEditors() {
 			spec: T3ED.specReady() ? { element: T3ED.specElement, attributes: function(t) { return T3ED.specAttributes(t, P); }, children: function(t) { return T3ED.childrenAllowed(t, P); } } : null, onChange: function(xml) {
 			c.curated.WORK = xml;
 			clearTimeout(checkTimer);
-			checkTimer = setTimeout(function() { c.checks = T3ED.check(P, view, c.curated); $('#checks').html(checksHTML(c.checks)); refreshSheet(view); save(); autoValidate(view); }, 350);
+			checkTimer = setTimeout(function() { c.checks = T3ED.check(P, view, c.curated); $('#checks').html(checksHTML(c.checks)); refreshSheet(view); UnknownWords.draw(); save(); autoValidate(view); }, 350);
 		} });
 	} catch (e) { t3xEditor = null; host.innerHTML = '<p class="err">The draft is not well-formed TEI (' + esc(e.message) + '). Fix it in Source.</p>'; }
 	var el = document.getElementById('t3xOSD');

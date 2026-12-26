@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Transcribe and Reread can list the Syriac words that are in no text of a word
+  list you supply, with similar known words. It is for the editor only: nothing is
+  corrected, and the model is not told. `wordlist` does the same on the command line.
 - A word with both a manuscript form and an edited form is no longer printed with
   the two run together in the index of words (on the site, in the TEI, Word and
   LaTeX) or in the Text-Fabric export. The index gives the edited form; the export
