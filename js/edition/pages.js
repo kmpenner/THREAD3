@@ -53,7 +53,10 @@
 			// another image of a sheet already in the list is not a page of its own
 			if (m && m.sameSheetAs && ids.indexOf(m.sameSheetAs) >= 0) return;
 			(m && m.images || []).forEach(function(im) {
-				if (!ref.files || ref.files.indexOf(im.name) >= 0) out.push({ id: m.id, file: im.name });
+				if (ref.files && ref.files.indexOf(im.name) < 0) return;
+				var pg = { id: m.id, file: im.name }, px = imagePixels(im.url);
+				if (px) pg.px = px;
+				out.push(pg);
 			});
 		});
 		// an image the approved Layout records as "not a page" (a margin crop, a printed edition) is not drafted as a page
@@ -282,14 +285,60 @@
 	var OVERVIEW = /contact[ _-]?sheet|thumb|overview|mosaic|montage|gallery|grid/i;
 	function isOverview(m, file) { return !!(m && (m.overview || OVERVIEW.test(m.label || ''))) || OVERVIEW.test(file || ''); }
 
-	function distinctPages(works) {
-		var seen = {}, seenPb = {}, keep = [], dropped = [];
+	// width × height read from the header of a PNG or JPEG data: URL; 0 when it cannot be told
+	var PIXELS = {};
+	function imagePixels(url) {
+		var m = /^data:image\/[\w.+-]+;base64,/.exec(String(url || '').slice(0, 60));
+		if (!m) return 0;
+		var key = url.length + ':' + url.substr(m[0].length, 60) + url.slice(-60);
+		if (PIXELS[key] == null) PIXELS[key] = headerPixels(url.substr(m[0].length, 700000));
+		return PIXELS[key];
+	}
+	function headerPixels(b64) {
+		var s;
+		b64 = b64.replace(/=+$/, '');
+		try { s = atob(b64.slice(0, b64.length - b64.length % 4)); } catch (e) { return 0; }
+		function u16(i) { return (s.charCodeAt(i) << 8 | s.charCodeAt(i + 1)) || 0; }
+		if (s.slice(1, 4) === 'PNG') return (u16(16) * 65536 + u16(18)) * (u16(20) * 65536 + u16(22));
+		if (u16(0) !== 0xFFD8) return 0;
+		for (var i = 2; i + 9 <= s.length;) {
+			if (s.charCodeAt(i) !== 0xFF) return 0;
+			var k = s.charCodeAt(i + 1);
+			if (k === 0xFF) { i++; continue; }
+			// a start-of-frame segment holds the size; C4, C8 and CC are other tables
+			if (k >= 0xC0 && k <= 0xCF && k !== 0xC4 && k !== 0xC8 && k !== 0xCC) return u16(i + 5) * u16(i + 7);
+			i += 2 + u16(i + 2);
+		}
+		return 0;
+	}
+
+	/*
+		The replies to keep, one per page. Of two readings of one page the first
+		is kept, unless the later was made from a clearly larger image and reads
+		as much of the page: then it takes the first one's place. sizes: the
+		pixel count of each reply's image, where known.
+	*/
+	function distinctPages(works, sizes) {
+		var seen = {}, seenPb = {}, keep = [], dropped = [], info = [];
+		sizes = sizes || [];
+		function repeat(i) {
+			var me = info[i], pos = -1;
+			keep.forEach(function(k, j) {
+				if (pos < 0 && info[k].names === me.names && (me.names || info[k].lines.some(function(l) { return me.lines.indexOf(l) >= 0; }))) pos = j;
+			});
+			var was = keep[pos];
+			if (pos >= 0 && sizes[i] > 1.2 * sizes[was] && me.lines.length >= 0.8 * info[was].lines.length && me.chars >= 0.8 * info[was].chars) {
+				keep[pos] = i; dropped.push(was);
+				me.lines.forEach(function(l) { seen[l] = 1; });
+			} else dropped.push(i);
+		}
 		works.forEach(function(w, i) {
 			var ls = textLines(w), rep = ls.filter(function(l) { return seen[l]; }).length, ns = pbNames(w);
+			info[i] = { lines: ls, names: ns.slice().sort().join('|'), chars: ls.join('').length };
 			// Layout describes a page and does not quote it: pages laid out alike read alike, so there only the page's name can repeat
 			var layout = ns.length && (isLayoutRecord(w) || /<div\b[^>]*\stype\s*=\s*["']layout["']/.test(w));
-			if (!layout && ls.length >= 5 && rep / ls.length >= 0.6) { dropped.push(i); return; }
-			if (ns.length && ns.every(function(n) { return seenPb[n]; })) { dropped.push(i); return; }
+			if (!layout && ls.length >= 5 && rep / ls.length >= 0.6) { repeat(i); return; }
+			if (ns.length && ns.every(function(n) { return seenPb[n]; })) { repeat(i); return; }
 			ns.forEach(function(n) { seenPb[n] = 1; });
 			ls.forEach(function(l) { seen[l] = 1; });
 			keep.push(i);
@@ -317,10 +366,10 @@
 	}
 
 	function mergePageReplies(replies, pageList) {
-		var blocks0 = replies.map(parseBlocks), d = distinctPages(blocks0.map(function(b) { return b.WORK; })),
+		var blocks0 = replies.map(parseBlocks), d = distinctPages(blocks0.map(function(b) { return b.WORK; }), (pageList || []).map(function(p) { return p && p.px; })),
 			blocks = d.keep.map(function(i) { return blocks0[i]; }), out = {}, names = [], dropped = [];
 		var all = pageList || [];
-		var droppedNote = d.dropped.length ? 'Dropped from the merge because it repeats a page an earlier image already gave (another image of the same sheet): '
+		var droppedNote = d.dropped.length ? 'Dropped from the merge because another image of the same sheet gives the page too (the reading from the clearly larger image is kept, otherwise the first): '
 			+ d.dropped.map(function(i) { return all[i] ? all[i].id + '/' + all[i].file : 'page ' + (i + 1); }).join(', ')
 			+ '. Mark one material as the same sheet as the other to stop drafting it twice.' : '';
 		pageList = d.keep.map(function(i) { return all[i] || { id: '?', file: '?' }; });

@@ -34,7 +34,7 @@
 	var AXIS_OF = {};
 	var AXIS_CODES = {
 		syntax: 'greek_unicode xml json shape dup_ids ids dangling sameas_multi residue repeated runaway_repeat spacing css_in_work truncated',
-		fidelity: 'hebrew_pointing script_mix greek_sigma lacuna_fit literal_tag ink_lines ink_lines_far line_count line_per_column line_measure page_all_gap page_twice recalled words_not_in_witness unsupported_reading missed_variant silent_witness bracket_gap leiden_shorthand bracket_token hyphen_split long_s_left long_s_reg copied_column quote_untraced label_echo stale_part baseline unverifiable unverified unknown_word align_added align_omitted align_possible invented_parsing overnormalized htr_guess htr_checked alignment_coverage alignment siglum single_witness low_conf paratext reading_order midrash_marks_left htr_unchanged recall_only same_family_reader reference_checkable decision_unlanded page_join_dup cropped_edge',
+		fidelity: 'hebrew_pointing script_mix greek_sigma lacuna_fit literal_tag ink_lines ink_lines_far line_count line_per_column line_measure page_all_gap blank_lines page_twice recalled words_not_in_witness unsupported_reading missed_variant silent_witness bracket_gap leiden_shorthand bracket_token hyphen_split long_s_left long_s_reg copied_column quote_untraced label_echo stale_part baseline unverifiable unverified unknown_word align_added align_omitted align_possible invented_parsing overnormalized htr_guess htr_checked alignment_coverage alignment siglum single_witness low_conf paratext reading_order midrash_marks_left htr_unchanged recall_only same_family_reader reference_checkable decision_unlanded page_join_dup cropped_edge',
 		schema: 'odd odd_constraint odd_constraints odd_elements odd_epidoc odd_missing odd_modules odd_required odd_unchecked odd_unknown odd_values renditions formats formats_dropped msdesc_fields catalogue_ktiv_date schema missing missing_units status',
 		structure: 'sense_orphan sense_count gloss_shape gloss_orphan gloss_count not_witness_text constitution_shape constitute_unit_missing constitute_lemma constitute_no_reason unmarked_conjecture conjecture_unsigned constitution stemma_nodes review_shape review_stage review_open review_accept_reason review_fixed_unchanged review not_reviewed word_drift markup_lost unmarked_change orig_untraced unexpanded interpreted identical_readings undeclared_witness witness_twice two_lemmas unused_witness witnesses front no_introduction introduction_thin no_bibliography misplaced spec no_edition stray_text bare_text layer_drift stale_layers stale_material stale_brief stale_upstream need_materials not_applicable request',
 		semantic: 'lemma_spelling unlinked_reference unresolvable_reference claim_evidence com_lemma com_no_notes com_target commentary parallel_type decision_voice hedge language_conflict same_language ref_unchecked model_credit unearned_confidence unsourced unsourced_com'
@@ -42,6 +42,38 @@
 	Object.keys(AXIS_CODES).forEach(function(a) { AXIS_CODES[a].split(' ').forEach(function(c) { AXIS_OF[c] = a; }); });
 	function checkAxis(code) { return AXIS_OF[code] || (/^odd_/.test(code) ? 'schema' : /^stale_/.test(code) ? 'structure' : null); }
 	function axisCounts(checks) { var n = {}; AXES.forEach(function(a) { n[a[0]] = 0; }); (checks || []).forEach(function(k) { var a = k.level !== 'ok' && checkAxis(k.code); if (a) n[a]++; }); return n; }
+
+	/*
+		Written lines with nothing on them, by page: no letters and no <gap>,
+		<space> or <figure> to say why. Against `first` (Transcribe, for a Reread)
+		a line holding under a third of its letters counts too, on pages where
+		both have the same number of lines.
+	*/
+	function blankLines(work, first) {
+		function read(x) {
+			var out = {};
+			String(x || '').replace(/<note\b[^>]*\/>|<note\b[\s\S]*?<\/note>|<!--[\s\S]*?-->/g, '').split(/(?=<pb\b)/).forEach(function(part) {
+				var m = /^<pb\b[^>]*\sn="([^"]*)"/.exec(part), k = m ? m[1] : '';
+				var ls = part.split(/(?=<lb\b)/).filter(function(l) { return /^<lb\b/.test(l); }).map(function(l) {
+					var n = /^<lb\b[^>]*\sn="([^"]*)"/.exec(l);
+					return { n: n ? n[1] : '', len: (l.replace(/<[^>]*>/g, '').match(/[\p{L}\p{N}]/gu) || []).length, why: /<(gap|space|figure)\b/.test(l) };
+				});
+				if (ls.length) out[k] = (out[k] || []).concat(ls);
+			});
+			return out;
+		}
+		var now = read(work), was = first ? read(first) : {};
+		return Object.keys(now).map(function(k) {
+			var ls = now[k], old = was[k] && was[k].length === ls.length ? was[k] : null, short = 0, hit = [];
+			ls.forEach(function(l, i) {
+				if (l.why) return;
+				var scrap = l.len && old && old[i].len >= 10 && l.len < old[i].len / 3;
+				if (scrap) short++;
+				if (!l.len || scrap) hit.push(l.n || String(i + 1));
+			});
+			return { page: k, total: ls.length, short: short, lines: hit };
+		}).filter(function(p) { return p.lines.length; });
+	}
 
 	// Never ask for recall where the bench says recall fails (model-routing plan R2):
 	// catalogue facts, witness readings and patristic citations from memory score at
@@ -347,6 +379,12 @@
 			});
 			if (blank.length) add('error', 'page_all_gap', 'No text read on ' + blank.join(', ') + ': every line is a <gap>. Look at the image: if it is legible, redraft these pages (say in the guidance that they are legible); if it really cannot be read, say why in DECISIONS.',
 				blank.map(function(n) { return { label: n, find: 'n="' + n + '"' }; }));
+			blankLines(work, stage === 'reread' ? approvedWork(project, 'transcribe') : '').forEach(function(p) {
+				var many = p.lines.length >= 3 && p.lines.length / p.total >= 0.2;
+				add(many ? 'error' : 'warn', 'blank_lines', (p.page ? 'Page ' + p.page + ': ' : '') + p.lines.length + ' of ' + p.total + ' lines are blank' + (p.short ? ' or hold only a scrap of what Transcribe reads there' : '')
+					+ ' (' + p.lines.slice(0, 8).join(', ') + (p.lines.length > 8 ? '…' : '') + '). Read them on the image: write the text, or mark a line that cannot be read with <gap> and one the scribe left empty with <space>.',
+					p.page ? [{ label: p.page, find: 'n="' + p.page + '"' }] : null);
+			});
 		}
 		if ((stage === 'transcribe' || stage === 'reread') && work) {
 			var want = layoutLines(project), got = linesByPage(work), cols = columnsByPage(work), off = [], far = false, perCol = [];
