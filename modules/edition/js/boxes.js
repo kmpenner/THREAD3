@@ -112,7 +112,8 @@ var Boxes = (function() {
 		var i = st.data.columns.findIndex(inside);
 		return i < 0 ? own : i;
 	}
-	function put(col, l) { var L = st.data.columns[col].lines; L.push(l); L.sort(T3ED.lineOrder); return { col: col, line: L.indexOf(l) }; }
+	function order(a, b) { return T3ED.lineOrder(a, b, T3ED.textDir(P.item && P.item.language) === 'rtl'); }
+	function put(col, l) { var L = st.data.columns[col].lines; L.push(l); L.sort(order); return { col: col, line: L.indexOf(l) }; }
 	function useTool(e, r) {
 		if (r.line < 0) return;
 		var l = ref(r), x = (e.clientX - document.getElementById('t3bStage').getBoundingClientRect().left) / st.scale;
@@ -229,7 +230,7 @@ var Boxes = (function() {
 			el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up);
 			if (!moved) { draw(); return; }   // only selected: nothing to undo
 			var b = ref(r); for (var i = 0; i < 4; i++) b[i] = Math.round(b[i]);
-			if (r.line >= 0) { st.data.columns[r.col].lines.sort(T3ED.lineOrder); st.sel = { col: r.col, line: st.data.columns[r.col].lines.indexOf(b) }; }
+			if (r.line >= 0) { st.data.columns[r.col].lines.sort(order); st.sel = { col: r.col, line: st.data.columns[r.col].lines.indexOf(b) }; }
 			else st.data.columns[r.col].drawn = true;   // set by hand: Find lines looks inside it
 			draw();
 		}

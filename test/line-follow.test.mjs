@@ -110,3 +110,12 @@ test('halves at different heights join into one that follows both; strips join i
 	const s = T3ED.joinLines(T3ED.bendLine([0, 0, 100, 10], 2, 10), [0, 10, 100, 20]);
 	assert.ok(s[1] <= 0 && s[3] >= 20);
 });
+
+test('the pieces of a split line keep reading order, however the line slopes', () => {
+	for (const dy of [-60, 60]) {
+		const [a, b] = T3ED.splitLine(T3ED.bendLine([0, 100, 400, 130], 2, dy), 220);
+		assert.deepEqual([b, a].sort((p, q) => T3ED.lineOrder(p, q)), [a, b]);
+		assert.deepEqual([a, b].sort((p, q) => T3ED.lineOrder(p, q, true)), [b, a]);
+	}
+	assert.ok(T3ED.lineOrder([300, 10, 400, 30], [0, 60, 200, 80]) < 0);
+});

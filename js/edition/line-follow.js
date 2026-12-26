@@ -17,7 +17,8 @@
 	moveLine(line, dx, dy)       -> the line moved, its course with it
 	resizeLine(line, box)        -> the line with its ends, top and bottom moved to those of box
 	bendLine(line, part, dy, w, h) -> the line bent: part 0 its left end, 1 its middle, 2 its right end
-	lineOrder(a, b)              -> for sort: which of two lines stands higher, where both have writing
+	lineOrder(a, b)              -> for sort: which of two lines stands higher, where both have writing;
+	                                pieces of one line come in reading order (rtl: the right one first)
 	cropSlices(line)             -> [{ x, y, w, h }]: upright slices that, set side by side, show the line level
 
 	The method: ink is what is darker than the paper round it; writing is ink
@@ -317,9 +318,14 @@
 		});
 		return withCourse(mid, half);
 	}
-	function lineOrder(a, b) {
+	function lineOrder(a, b, rtl) {
 		var from = Math.max(a[0], b[0]), to = Math.min(a[2], b[2]);
-		if (from >= to) return a[1] + a[3] - b[1] - b[3];
+		if (from >= to) {
+			// pieces of one line, side by side: compare them where they come nearest, not at their middles, for a line may slope
+			var left = a[0] < b[0], gap = left ? lineYAt(a, a[2]) - lineYAt(b, b[0]) : lineYAt(a, a[0]) - lineYAt(b, b[2]);
+			var half = Math.min.apply(null, [a, b].map(function(l) { var c = course(l); return c ? c.half : (l[3] - l[1]) / 2; }));
+			return Math.abs(gap) < half ? (left === !rtl ? -1 : 1) : gap;
+		}
 		return lineYAt(a, (from + to) / 2) - lineYAt(b, (from + to) / 2);
 	}
 	function cropSlices(l) {
