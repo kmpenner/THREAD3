@@ -609,6 +609,18 @@ body.pv-window .pv-dock { height: 100vh; margin: 0; border: 0; resize: none; box
 .t3b-col { border: 2px dashed rgba(30, 100, 200, .8); }
 .t3b-line { border: 1.5px solid rgba(220, 60, 30, .85); background: rgba(220, 60, 30, .06); }
 .t3b-sel { outline: 2px solid #f5b800; z-index: 2; }
+/* a line that slopes: only its own shape shows and takes the pointer, since its box overlaps its neighbours */
+.t3b-bent { border: 0; background: none; pointer-events: none; }
+.t3b-bent > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.t3b-bent polygon { fill: rgba(220, 60, 30, .06); stroke: rgba(220, 60, 30, .85); stroke-width: 1.2; pointer-events: all; }
+.t3b-line:nth-child(even) polygon { fill: rgba(30, 100, 200, .08); stroke: rgba(30, 100, 200, .85); }
+.t3b-bent polyline { fill: none; stroke: rgba(220, 60, 30, .4); stroke-width: 1; }
+.t3b-bent.t3b-sel { outline: 0; }
+.t3b-bent.t3b-sel polygon { stroke: #f5b800; stroke-width: 2.5; }
+.t3b-bent.t3b-sel .t3b-h { pointer-events: auto; }
+.t3b-bent:not(.t3b-sel) .t3b-h { display: none; }
+.t3b-area { position: absolute; inset: 0; z-index: 5; cursor: crosshair; background: rgba(255, 255, 255, .15); }
+#t3bArea[aria-pressed="true"] { outline: 2px solid #f5b800; }
 .t3b-lbl { position: absolute; left: -1.9em; top: 0; font-size: 11px; color: #c0391f; background: rgba(255,255,255,.8); padding: 0 2px; }
 .t3b-col > .t3b-lbl { left: 0; top: -1.4em; color: #1e64c8; }
 .t3b-h { position: absolute; width: 10px; height: 10px; background: #fff; border: 1px solid #333; display: none; }
@@ -616,6 +628,8 @@ body.pv-window .pv-dock { height: 100vh; margin: 0; border: 0; resize: none; box
 .t3b-nw { left: -5px; top: -5px; cursor: nwse-resize; } .t3b-ne { right: -5px; top: -5px; cursor: nesw-resize; }
 .t3b-se { right: -5px; bottom: -5px; cursor: nwse-resize; } .t3b-sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
 i.t3b-n { left: calc(50% - 5px); top: -5px; cursor: ns-resize; } .t3b-s { left: calc(50% - 5px); bottom: -5px; cursor: ns-resize; }
+i.t3b-bend { width: 12px; height: 12px; border-radius: 50%; background: #f5b800; cursor: ns-resize; }
+.t3b-line:not(.t3b-sel) .t3b-bend { display: none; }
 .t3b-e { right: -5px; top: calc(50% - 5px); cursor: ew-resize; } .t3b-w { left: -5px; top: calc(50% - 5px); cursor: ew-resize; }
 /* unknown words: one to a line, with what the list offers and a tick */
 .uw-list { list-style: none; margin: .4rem 0; padding: 0; }

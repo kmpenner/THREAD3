@@ -195,7 +195,7 @@
 	*/
 	function locatedFromBoxes(pageBoxes) {
 		var out = [];
-		(pageBoxes && pageBoxes.columns || []).forEach(function(c) { c.lines.forEach(function(b) { out.push({ text: '', box: b }); }); });
+		(pageBoxes && pageBoxes.columns || []).forEach(function(c) { c.lines.forEach(function(b) { out.push({ text: '', box: b.slice(0, 4) }); }); });
 		return out;
 	}
 

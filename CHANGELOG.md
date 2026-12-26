@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Find lines** (Line boxes) follows each written line where it slopes or bends, and
+  finds lines on uneven or stained parchment that it used to miss. The image is not
+  changed: a line's crop is cut along it, so the crop is level and holds that line
+  alone. Lines can be bent by hand, the main text can be marked with **Draw text
+  area**, and the count is compared with the transcription. While the two differ,
+  line crops are not sent to a model.
 - Reread has **Settle readings**: a card for each place where the readings differ in
   their letters or that is marked unclear, with the page image, the readings
   proposed, a box for another, and "Can't tell". The choice goes into the text and

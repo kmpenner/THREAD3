@@ -173,6 +173,11 @@ Checks appear above the blocks (`✓` ok, `⚠` warning, `✕` error):
   - **Compare the letters on other lines** shows examples of the letters in question from words not marked unclear.
   - Differences in points, punctuation and abbreviation marks are not listed. Two readings can agree and both be wrong, so still read the page.
   - If Autopilot approved Reread, reopen it to settle its readings.
+- **Line boxes:** In Layout, Transcribe and Reread, open **Line boxes** to mark each written line on the image.
+  - **Find lines** proposes them from the ink and follows each line where it slopes or bends. The image itself is not turned; each line's crop is cut along the line, so it comes out level.
+  - If it takes in marginal notes or the edge of the page, press **Draw text area**, drag a box round the main text (one for each column), and press **Find lines** again.
+  - Drag a line to move it, its square handles to resize it, and its round handles to bend it.
+  - THREAD3 compares the number of lines with the transcription. While they differ, no crop is used, since it could show the wrong line. A matching count does not prove that every line is right, so look at them. Small, damaged fragments may need lines drawn by hand.
 - **Unknown words (Syriac):** In Transcribe and Reread, open **Add a word list** under **Unknown words** and choose a file of known Syriac words. THREAD3 then lists each word of the draft that the list does not have, and any known word that differs by one similar letter. Compare them with the image, correct the text yourself, and tick **Checked against the image**. Change the pairs of similar letters to suit the scribe.
   - It cannot find a misreading that makes another real word, so no unknown words does not mean no errors.
   - It never changes the text or blocks approval, and the model is never told about it, since it might then prefer common words to what is written.

@@ -21,6 +21,8 @@
 	         shares of its width (x, w) and height (y, pitch). From project.lineBoxes when the page has
 	         as many boxes as lines, else from project.linePoints[page|column] = { key, points }, four
 	         points [x, y] the editor marks: start and end of the first line, start and end of the last
+	lineCounts(project, key, work) -> { text, found, same } or null: the lines in each column of the text on that
+	         image, and the line boxes there. work is the approved transcription unless given
 	settleExamples(work, letters, place) -> [{ letter, page, line, word, at }], from words not marked unclear
 */
 (function(E) {
@@ -292,7 +294,22 @@
 		// boxes that do not match the text line for line would show the wrong line
 		if (!c0 || c0.lines.length !== N) return null;
 		var b = c0.lines[i], rtl = /[\u0590-\u08ff]/.test(joined(all[i].words));
-		return { key: key, x: (b[0] + (b[2] - b[0]) * (rtl ? 1 - mid : mid)) / lb.width, y: (b[1] + b[3]) / 2 / lb.height, w: (b[2] - b[0]) * len / lb.width, pitch: (b[3] - b[1]) / lb.height };
+		var x = b[0] + (b[2] - b[0]) * (rtl ? 1 - mid : mid);
+		return { key: key, x: x / lb.width, y: E.lineYAt(b, x) / lb.height, w: (b[2] - b[0]) * len / lb.width, pitch: (b[4] ? 2 * b[4].half : b[3] - b[1]) / lb.height };
+	}
+	function lineCounts(project, key, work) {
+		var lb = (project && project.lineBoxes || {})[key], tr = project && project.phases && project.phases.transcribe, cols = [], names = [];
+		if (work == null) work = tr && tr.approved && tr.approved.WORK || '';
+		if (!lb || !lb.columns || !work) return null;
+		lines(work).forEach(function(l) {
+			if (imageOf(project, l.page) !== key) return;
+			var c = pointsKey(l.page, l.n), i = names.indexOf(c);
+			if (i < 0) { i = names.push(c) - 1; cols.push(0); }
+			cols[i]++;
+		});
+		if (!cols.length) return null;
+		var found = lb.columns.map(function(c) { return c.lines.length; });
+		return { text: cols, found: found, same: cols.join() === found.join() };
 	}
 	function settleExamples(work, want, place) {
 		var out = [], L = lines(work);
@@ -312,6 +329,6 @@
 		return out;
 	}
 
-	E.settleSpot = settleSpot; E.settleExamples = settleExamples; E.imageOfPage = imageOf; E.linePointsKey = pointsKey;
+	E.lineCounts = lineCounts; E.settleSpot = settleSpot; E.settleExamples = settleExamples; E.imageOfPage = imageOf; E.linePointsKey = pointsKey;
 	E.settlePlaces = settlePlaces; E.settleText = settleText; E.settle = settle; E.unsettle = unsettle;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

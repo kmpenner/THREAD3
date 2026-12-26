@@ -161,7 +161,8 @@
 				// Transcribe and Reread also get each written line cut from the page, when the editor chose that in Layout.
 				// Opt-in: crops helped a clear Latin hand (CER 0.028 → 0.020) but hurt faint Greek majuscule (0.04 → 0.08).
 				var lb = (stage === 'transcribe' || stage === 'reread') && E.boxesFor && E.boxesFor(project, m.id, im.name);
-				if (lb && lb.sendCrops && lb.crops && lb.crops.length) {
+				var counts = lb && E.lineCounts(project, m.id + '/' + im.name);
+				if (lb && lb.sendCrops && lb.crops && lb.crops.length && !(counts && !counts.same)) {
 					parts.push({ type: 'text', text: 'Line crops of ' + m.id + '/' + im.name + ' follow, one per written line, cut from the boxes the editor set in Layout. Read each line from its crop (use the whole page for context), and number <lb n> as the crops are numbered; within a column, line N of the crop is <lb n="N"/>.' });
 					lb.crops.forEach(function(c) {
 						parts.push({ type: 'text', text: '[line ' + c.n + (lb.columns.length > 1 ? ' of column ' + c.col : '') + ']' });

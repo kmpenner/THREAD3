@@ -302,7 +302,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (415). Signatures not given there
+Appendix A lists every exported name (426). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -401,6 +401,13 @@ Key entry points by concern:
   `unsettle(project, blocks, key)` takes it back. `settleText(work, place, choice)` gives the edited
   text alone. `settleSpot(project, work, page, line, at)` says where on which image a place is, from
   `project.linePoints` or matching line boxes, or null.
+- **Line boxes:** `findBoxes(gray, w, h, n, areas)` proposes `{ width, height, columns: [{ box, lines }] }`
+  from a grey image, in `n` columns or inside the boxes `areas`. A line is `[x0, y0, x1, y1]`, with a fifth
+  member `{ mid: [[x, y], ...], half }` when it was followed: its middle from left to right, and its reach
+  above and below. In TEI that is the zone's `points`. `followLines(gray, w, h, box)` finds the lines of one
+  block and `textBlocks(gray, w, h, n)` the blocks. `lineYAt`, `linePolygon`, `polygonLine`, `moveLine`,
+  `resizeLine`, `bendLine` and `lineOrder` work on one line; `cropSlices(line)` gives the upright slices
+  that make its crop level. `lineCounts(project, key, work)` returns `{ text, found, same }`, or null.
 - **Reference systems:** `project.refSchemes` is `[{ id, name, levels, table }]`, where each line of
   `table` is `passage = reference`. `refTable(text)` parses it, `refUnits(xml)` lists the passage
   numbers of the edited text, `refCheck(scheme, units)` returns `{ matched, unknown, uneven,
@@ -648,7 +655,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (415)
+## Appendix A. `T3ED` exports in full (426)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -700,6 +707,7 @@ FRAME, PUBLISH_FORMATS, PAGE_STAGES, pages, mergeWork, bilingualLexicon, alignme
 mergePageReplies, plainError, distinctPages,
 graftWords, graftLikeness, transcriptionLines, locatedFromBoxes, graftRecord, runawayRepeat,
 TASK_CLASS, CLASS_TIER, reasoningOf, indexLocorum, indexVerborum, indexDivs,
+followLines, textBlocks, linePolygon, polygonLine, lineYAt, moveLine, resizeLine, bendLine, lineOrder, cropSlices,
 findColumns, findLines, findBoxes, boxesSurface, readBoxesSurface, lineBoxesFacsimile,
 lineCount, boxesFor, cropFor, lineCheckPrompt, glyphRefs, glyphMatchPrompt, marksFor, addMark, clearMarks, buildBackupFiles, mergeBackup,
 modelBoxesPrompt, parseModelBoxes, linkQuestions, applyLinkDecisions, normalizeClean, hebrewMarkOrder,
@@ -715,7 +723,7 @@ interlinearUnits, glossesXML, projectGlosses, setGlosses, moveWord, fillGlosses,
 senseList, senseKey, senseUnits, sensesXML, projectSenses, setSenses, senseFind, senseEntry,
 senseBatch, sensePrompt, readSenses,
 WORD_PAIRS, textWords, readWordList, wordListText, setWordList, wordPairs, unknownWords, checksForModel,
-settlePlaces, settleText, settle, unsettle, settleSpot, settleExamples, imageOfPage, linePointsKey,
+lineCounts, settlePlaces, settleText, settle, unsettle, settleSpot, settleExamples, imageOfPage, linePointsKey,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

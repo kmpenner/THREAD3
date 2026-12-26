@@ -35,6 +35,7 @@
 	  leiden.js      Leiden sigla ([ ] 〚 〛 ( ) < > { } underdots) to EpiDoc TEI
 	  layout.js      PAGE/ALTO/hOCR layout import, IIIF manifests and zones
   lines.js       column and line boxes (find, TEI zones, crops for reading)
+	  line-follow.js  lines followed across the page, sloping or bent
 	  alignment.js   word alignment, Alpheios, Ugarit, NAACL, TSV and TMX
 	  interlinear.js a gloss and a reading order for each word
 	  senses.js the sense of each word, from a list the project supplies
@@ -61,7 +62,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'settle.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'settle.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -187,6 +188,9 @@ var T3ED = (function(E) {
 		iiifAnnotationList: E.iiifAnnotationList,
 		iiifManifest3: E.iiifManifest3,
 		layoutTEI: E.layoutTEI,
+		// line-follow.js
+		followLines: E.followLines, textBlocks: E.textBlocks, linePolygon: E.linePolygon, polygonLine: E.polygonLine, lineYAt: E.lineYAt,
+		moveLine: E.moveLine, resizeLine: E.resizeLine, bendLine: E.bendLine, lineOrder: E.lineOrder, cropSlices: E.cropSlices,
 		// lines.js
 		findColumns: E.findColumns, findLines: E.findLines, findBoxes: E.findBoxes, boxesSurface: E.boxesSurface, readBoxesSurface: E.readBoxesSurface, lineBoxesFacsimile: E.lineBoxesFacsimile, lineCount: E.lineCount, boxesFor: E.boxesFor, cropFor: E.cropFor, lineCheckPrompt: E.lineCheckPrompt, glyphRefs: E.glyphRefs, glyphMatchPrompt: E.glyphMatchPrompt, marksFor: E.marksFor, addMark: E.addMark, clearMarks: E.clearMarks, modelBoxesPrompt: E.modelBoxesPrompt, parseModelBoxes: E.parseModelBoxes,
 		buildBackupFiles: E.buildBackupFiles, mergeBackup: E.mergeBackup,
@@ -228,6 +232,7 @@ var T3ED = (function(E) {
 		unknownWords: E.unknownWords,
 		checksForModel: E.checksForModel,
 		// settle.js
+		lineCounts: E.lineCounts,
 		settlePlaces: E.settlePlaces,
 		settleText: E.settleText,
 		settle: E.settle,

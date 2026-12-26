@@ -25,6 +25,7 @@ import { blocks as blocks_interlinear } from './usability/interlinear.mjs';
 import { blocks as blocks_senses } from './usability/senses.mjs';
 import { blocks as blocks_unknown } from './usability/unknown-words.mjs';
 import { blocks as blocks_settle } from './usability/settle.mjs';
+import { blocks as blocks_line_follow } from './usability/line-follow.mjs';
 import { blocks as blocks_notes } from './usability/notes.mjs';
 import { blocks as blocks_references } from './usability/references.mjs';
 import { blocks as blocks_proposals } from './usability/proposals.mjs';
@@ -101,6 +102,7 @@ try {
 		{ name: 'senses', blocks: blocks_senses },
 		{ name: 'unknown words', blocks: blocks_unknown },
 		{ name: 'settle readings', blocks: blocks_settle },
+		{ name: 'line boxes', blocks: blocks_line_follow },
 		{ name: 'notes', blocks: blocks_notes },
 		{ name: 'proposals', blocks: blocks_proposals },
 		{ name: 'approval-themes', blocks: blocks_approval_themes },
