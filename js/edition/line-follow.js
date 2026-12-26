@@ -288,6 +288,35 @@
 			return [p[0], clamp(p[1] + dy * Math.max(0, 1 - Math.abs(t - part)), 0, h == null ? Infinity : h)];
 		}), half, w, h);
 	}
+	// cut in two at x; null when x is too near an end
+	function splitLine(l, x) {
+		x = Math.round(x);
+		if (x - l[0] < 8 || l[2] - x < 8) return null;
+		return [resizeLine(l, [l[0], l[1], x, l[3]]), resizeLine(l, [x, l[1], l[2], l[3]])].map(function(p, i) {
+			// a piece keeps the height of the whole and its own part of the course
+			var c = course(l);
+			if (!c) return p;
+			var a = i ? x : l[0], b = i ? l[2] : x, mid = [[a, lineYAt(l, a)]].concat(c.mid.filter(function(q) { return q[0] > a + 1 && q[0] < b - 1; }), [[b, lineYAt(l, b)]]);
+			return withCourse(mid, c.half);
+		});
+	}
+	// two lines as one: halves side by side, or strips one above the other
+	function joinLines(a, b) {
+		var x0 = Math.min(a[0], b[0]), x1 = Math.max(a[2], b[2]), over = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+		var stacked = over > .5 * Math.min(a[2] - a[0], b[2] - b[0]), level = Math.abs(a[1] + a[3] - b[1] - b[3]) <= 4;
+		if (!course(a) && !course(b) && (stacked || level)) return [x0, Math.min(a[1], b[1]), x1, Math.max(a[3], b[3])];
+		var reach = function(l) { var c = course(l); return c ? c.half : (l[3] - l[1]) / 2; }, half = Math.max(reach(a), reach(b)), xs = [x0, x1], mid = [];
+		[a, b].forEach(function(l) { var c = course(l); xs = xs.concat(c ? c.mid.map(function(p) { return p[0]; }) : [l[0], l[2]]); });
+		xs.map(Math.round).sort(function(p, q) { return p - q; }).forEach(function(x) {
+			if (mid.length && x - mid[mid.length - 1][0] < 2 && x !== x1) return;
+			var on = [a, b].filter(function(l) { return x >= l[0] && x <= l[2]; });
+			if (!on.length || mid.length && x <= mid[mid.length - 1][0]) return;
+			var top = Math.min.apply(null, on.map(function(l) { return lineYAt(l, x) - reach(l); })), bottom = Math.max.apply(null, on.map(function(l) { return lineYAt(l, x) + reach(l); }));
+			if (stacked) half = Math.max(half, (bottom - top) / 2);
+			mid.push([x, (top + bottom) / 2]);
+		});
+		return withCourse(mid, half);
+	}
 	function lineOrder(a, b) {
 		var from = Math.max(a[0], b[0]), to = Math.min(a[2], b[2]);
 		if (from >= to) return a[1] + a[3] - b[1] - b[3];
@@ -302,5 +331,5 @@
 	}
 
 	E.followLines = followLines; E.textBlocks = textBlocks; E.linePolygon = linePolygon; E.polygonLine = polygonLine;
-	E.lineYAt = lineYAt; E.moveLine = moveLine; E.resizeLine = resizeLine; E.bendLine = bendLine; E.lineOrder = lineOrder; E.cropSlices = cropSlices;
+	E.lineYAt = lineYAt; E.moveLine = moveLine; E.resizeLine = resizeLine; E.bendLine = bendLine; E.lineOrder = lineOrder; E.splitLine = splitLine; E.joinLines = joinLines; E.cropSlices = cropSlices;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

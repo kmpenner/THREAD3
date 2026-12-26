@@ -9,7 +9,8 @@
 */
 var Boxes = (function() {
 	'use strict';
-	var st = null;   // { m, im, key, img, scale, data, sel: {col, line}, area }
+	var st = null;   // { m, im, key, img, scale, data, sel: {col, line}, area, tool: 'split' | 'join', first, was, undo, redo }
+	var ZOOM = [1, 1.5, 2, 3, 4, 6], zoom = 1;
 
 	function imagesWithKeys() {
 		var out = [];
@@ -22,11 +23,11 @@ var Boxes = (function() {
 		if (!ims.length) return '';
 		var set = ims.filter(function(x) { return T3ED.boxesFor(P, x.m.id, x.im.name); }).length;
 		return '<details class="block fold" data-fold="layout:boxes"><summary class="u-pointer"><strong>Line boxes</strong> <span class="hint">' + set + ' of ' + ims.length + ' page' + (ims.length > 1 ? 's' : '') + ' set; Transcribe and Reread can read a crop of each line</span></summary>'
-			+ '<p class="hint u-m0">A box round each column and each written line. Find lines proposes them from the ink and follows each line where it slopes or bends. If it takes in notes or the edge of the page, press Draw text area, drag a box round the main text (one for each column), and press Find lines again. Drag a line to move it, its square handles to resize it, its round ones to bend it. Select a box and press Delete to remove it.</p>'
+			+ '<p class="hint u-m0">A box round each column and each written line. Find lines proposes them from the ink and follows each line where it slopes or bends. If it takes in notes or the edge of the page, press Draw text area, drag a box round the main text (one for each column), and press Find lines again. Drag a line to move it, its square handles to resize it, its round ones to bend it. Split line and Join lines work by clicking lines; Undo takes back any change. Select a box and press Delete to remove it.</p>'
 			+ '<div class="t3b-bar"><select id="t3bImg">' + ims.map(function(x, i) { return '<option value="' + i + '">' + esc(x.key) + (T3ED.boxesFor(P, x.m.id, x.im.name) ? ' ✓' : '') + '</option>'; }).join('') + '</select>'
 			+ ' <label class="hint">Columns <input type="number" id="t3bCols" min="1" max="6" value="1" style="width:3.5em"></label>'
-			+ ' <button id="t3bArea" aria-pressed="false">Draw text area</button> <button id="t3bFind">Find lines</button> <button id="t3bAsk" title="Ask the model for boxes instead of the ink finder (costs a call; the ink finder is steadier)">Ask the model</button> <button id="t3bAdd">Add line</button> <button id="t3bDel">Delete box</button> <label class="hint" title="Helps clear hands; on faint or crowded scripts it made readings worse in testing"><input type="checkbox" id="t3bSend"> Send line crops to Transcribe and Reread</label> <label class="hint" title="In Reread, each line the blind reading disputes is read once more from its crop alone, shown neither reading (about one small call per disputed line, up to 40)"><input type="checkbox" id="t3bCheck"' + (P.lineCheck === false ? '' : ' checked') + '> Blind line check in Reread</label> <button id="t3bSave" class="primary">Save boxes</button> <button id="t3bClear" class="link">Clear page</button> <span id="t3bMsg" class="hint"></span></div>'
-			+ '<div id="t3bStage" class="t3b-stage" tabindex="0"></div></details>';
+			+ ' <button id="t3bArea" aria-pressed="false">Draw text area</button> <button id="t3bFind">Find lines</button> <button id="t3bAsk" title="Ask the model for boxes instead of the ink finder (costs a call; the ink finder is steadier)">Ask the model</button> <button id="t3bAdd">Add line</button> <button id="t3bSplit" aria-pressed="false" title="Then click a line where it should be cut">Split line</button> <button id="t3bJoin" aria-pressed="false" title="Then click the two lines that belong together">Join lines</button> <button id="t3bDel">Delete box</button> <button id="t3bUndo" title="Ctrl+Z" disabled>Undo</button> <button id="t3bRedo" title="Ctrl+Shift+Z" disabled>Redo</button> <span role="group" aria-label="Zoom"><button id="t3bOut" aria-label="Zoom out">−</button> <span id="t3bZoom" class="hint">100%</span> <button id="t3bIn" aria-label="Zoom in">+</button></span> <label class="hint" title="Helps clear hands; on faint or crowded scripts it made readings worse in testing"><input type="checkbox" id="t3bSend"> Send line crops to Transcribe and Reread</label> <label class="hint" title="In Reread, each line the blind reading disputes is read once more from its crop alone, shown neither reading (about one small call per disputed line, up to 40)"><input type="checkbox" id="t3bCheck"' + (P.lineCheck === false ? '' : ' checked') + '> Blind line check in Reread</label> <button id="t3bSave" class="primary">Save boxes</button> <button id="t3bClear" class="link">Clear page</button> <span id="t3bMsg" class="hint"></span></div>'
+			+ '<div id="t3bView" class="t3b-view"><div id="t3bStage" class="t3b-stage" tabindex="0"></div></div></details>';
 	}
 
 	function gray(img) {
@@ -43,7 +44,7 @@ var Boxes = (function() {
 		img.crossOrigin = 'anonymous';
 		img.onload = function() {
 			var have = P.lineBoxes && P.lineBoxes[x.key];
-			st = { m: x.m, im: x.im, key: x.key, img: img, sel: null,
+			st = { m: x.m, im: x.im, key: x.key, img: img, sel: null, undo: [], redo: [],
 				data: have ? JSON.parse(JSON.stringify({ width: have.width, height: have.height, columns: have.columns, words: have.words, graft: have.graft })) : { width: img.naturalWidth, height: img.naturalHeight, columns: [] } };
 			$('#t3bSend').prop('checked', !!(have && have.sendCrops));
 			draw();
@@ -56,6 +57,14 @@ var Boxes = (function() {
 	function draw() {
 		var stage = document.getElementById('t3bStage');
 		if (!stage || !st) return;
+		remember();
+		stage.style.width = zoom * 100 + '%';
+		$('#t3bView').toggleClass('t3b-zoomed', zoom > 1);
+		$('#t3bZoom').text(Math.round(zoom * 100) + '%');
+		$('#t3bOut').prop('disabled', zoom === ZOOM[0]); $('#t3bIn').prop('disabled', zoom === ZOOM[ZOOM.length - 1]);
+		$('#t3bUndo').prop('disabled', !st.undo.length); $('#t3bRedo').prop('disabled', !st.redo.length);
+		$('#t3bSplit').attr('aria-pressed', String(st.tool === 'split')); $('#t3bJoin').attr('aria-pressed', String(st.tool === 'join'));
+		if (st.tool) stage.setAttribute('data-tool', st.tool); else stage.removeAttribute('data-tool');
 		var w = stage.clientWidth || 800;
 		st.scale = w / st.data.width;
 		stage.innerHTML = '';
@@ -68,6 +77,59 @@ var Boxes = (function() {
 		$('#t3bArea').attr('aria-pressed', String(!!st.area));
 		if (st.area) areaLayer(stage);
 		msg(T3ED.lineCount(st.data) + ' lines in ' + st.data.columns.length + ' column' + (st.data.columns.length === 1 ? '' : 's') + (st.area ? '. Drag a box round the main text.' : '.' + countNote()));
+	}
+	// every change ends in draw(), so this is where the state before it is kept
+	function remember() {
+		var now = JSON.stringify(st.data);
+		if (st.was && st.was !== now) { st.undo.push(st.was); if (st.undo.length > 100) st.undo.shift(); st.redo = []; }
+		st.was = now;
+	}
+	function back(from, to) {
+		if (!st || !st[from].length) return;
+		st[to].push(st.was); st.was = st[from].pop(); st.data = JSON.parse(st.was);
+		st.sel = null; st.first = null; draw();
+	}
+	// zoom about a point of the window, or else its middle; the page stays where it was under that point
+	function zoomTo(step, cx, cy) {
+		if (!st) return;
+		var v = document.getElementById('t3bView'), r = v.getBoundingClientRect(), i = Math.max(0, Math.min(ZOOM.length - 1, ZOOM.indexOf(zoom) + step)), b = st.sel && ref(st.sel);
+		if (ZOOM[i] === zoom) return;
+		var x = cx == null ? v.clientWidth / 2 : cx - r.left, y = cy == null ? v.clientHeight / 2 : cy - r.top, k = st.scale;
+		var px = b && cx == null ? (b[0] + b[2]) / 2 : (v.scrollLeft + x) / k, py = b && cx == null ? (b[1] + b[3]) / 2 : (v.scrollTop + y) / k;
+		zoom = ZOOM[i]; draw();
+		if (cy == null) y = v.clientHeight / 2;
+		v.scrollLeft = px * st.scale - x; v.scrollTop = py * st.scale - y;
+	}
+	var HOW = { split: 'Click a line where it should be cut.', join: 'Click the first of the two lines.' };
+	function tool(t) {
+		if (!st) return;
+		st.tool = st.tool === t ? null : t; st.first = null; st.area = false; st.sel = null; draw();
+		if (st.tool) { msg(HOW[st.tool]); document.getElementById('t3bStage').focus({ preventScroll: true }); }
+	}
+	function columnAt(x, own) {
+		var inside = function(c) { return x >= c.box[0] && x <= c.box[2]; };
+		if (inside(st.data.columns[own])) return own;
+		var i = st.data.columns.findIndex(inside);
+		return i < 0 ? own : i;
+	}
+	function put(col, l) { var L = st.data.columns[col].lines; L.push(l); L.sort(T3ED.lineOrder); return { col: col, line: L.indexOf(l) }; }
+	function useTool(e, r) {
+		if (r.line < 0) return;
+		var l = ref(r), x = (e.clientX - document.getElementById('t3bStage').getBoundingClientRect().left) / st.scale;
+		if (st.tool === 'split') {
+			var two = T3ED.splitLine(l, x);
+			if (!two) { msg('Too near the end of the line. Click further in.'); return; }
+			st.data.columns[r.col].lines.splice(r.line, 1);
+			two.forEach(function(p) { put(columnAt((p[0] + p[2]) / 2, r.col), p); });
+			draw(); msg('Cut in two. Click another line, or press Esc.' + countNote());
+			return;
+		}
+		if (!st.first) { st.first = l; st.sel = r; draw(); msg('Now click the line it belongs with.'); return; }
+		if (st.first === l) { st.first = null; st.sel = null; draw(); msg(HOW.join); return; }
+		var one = T3ED.joinLines(st.first, l), col = st.sel.col;
+		st.data.columns.forEach(function(c) { c.lines = c.lines.filter(function(q) { return q !== l && q !== st.first; }); });
+		st.first = null; st.sel = null; put(col, one); draw();
+		msg('Joined. Click the first of another pair, or press Esc.' + countNote());
 	}
 	// how the boxes compare with the text of this page, if it has been transcribed
 	function counts() {
@@ -139,6 +201,9 @@ var Boxes = (function() {
 	}
 	function start(e, r, h, el) {
 		e.preventDefault(); e.stopPropagation();
+		// or the keys would go to whatever had the focus before
+		document.getElementById('t3bStage').focus({ preventScroll: true });
+		if (st.tool) { useTool(e, r); return; }
 		st.sel = r;
 		var moved = false, b0 = ref(r).slice(), x0 = e.clientX, y0 = e.clientY, k = st.scale;
 		$('#t3bStage .t3b-sel').removeClass('t3b-sel'); $(el).addClass('t3b-sel');
@@ -162,9 +227,10 @@ var Boxes = (function() {
 		}
 		function up() {
 			el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up);
+			if (!moved) { draw(); return; }   // only selected: nothing to undo
 			var b = ref(r); for (var i = 0; i < 4; i++) b[i] = Math.round(b[i]);
 			if (r.line >= 0) { st.data.columns[r.col].lines.sort(T3ED.lineOrder); st.sel = { col: r.col, line: st.data.columns[r.col].lines.indexOf(b) }; }
-			else if (moved) st.data.columns[r.col].drawn = true;   // set by hand: Find lines looks inside it
+			else st.data.columns[r.col].drawn = true;   // set by hand: Find lines looks inside it
 			draw();
 		}
 		el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
@@ -241,8 +307,19 @@ var Boxes = (function() {
 	document.addEventListener('toggle', function(e) { if (e.target.matches && e.target.matches('details[data-fold="layout:boxes"]') && e.target.open) { st = null; load(+$('#t3bImg').val() || 0); } }, true);
 	$(document).on('change', '#t3bImg', function() { load(+this.value); });
 	$(document).on('change', '#t3bCheck', function() { P.lineCheck = this.checked ? undefined : false; save(); });
-	$(document).on('click', '#t3bArea', function() { if (st) { st.area = !st.area; draw(); } }).on('click', '#t3bFind', find).on('click', '#t3bAsk', ask).on('click', '#t3bAdd', add).on('click', '#t3bDel', del).on('click', '#t3bSave', saveBoxes).on('click', '#t3bClear', clear);
-	$(document).on('keydown', '#t3bStage', function(e) { if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(); } });
+	$(document).on('click', '#t3bArea', function() { if (st) { st.area = !st.area; st.tool = null; draw(); } }).on('click', '#t3bFind', find).on('click', '#t3bAsk', ask).on('click', '#t3bAdd', add).on('click', '#t3bDel', del).on('click', '#t3bSplit', function() { tool('split'); }).on('click', '#t3bJoin', function() { tool('join'); })
+		.on('click', '#t3bUndo', function() { back('undo', 'redo'); }).on('click', '#t3bRedo', function() { back('redo', 'undo'); }).on('click', '#t3bIn', function() { zoomTo(1); }).on('click', '#t3bOut', function() { zoomTo(-1); })
+		.on('click', '#t3bSave', saveBoxes).on('click', '#t3bClear', clear);
+	$(document).on('keydown', 'details[data-fold="layout:boxes"]', function(e) {
+		if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
+		if ((e.key === 'Delete' || e.key === 'Backspace') && e.target.id === 't3bStage') { e.preventDefault(); del(); }
+		else if (e.key === 'Escape' && st && st.tool) { e.preventDefault(); tool(st.tool); }
+		else if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); if (e.shiftKey || /y/i.test(e.key)) back('redo', 'undo'); else back('undo', 'redo'); }
+	});
+	document.addEventListener('wheel', function(e) {
+		if (!e.ctrlKey || !st || !e.target.closest || !e.target.closest('#t3bView')) return;
+		e.preventDefault(); zoomTo(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY);
+	}, { passive: false });
 
 	return { panelHTML: panelHTML, _state: function() { return st; } };
 })();

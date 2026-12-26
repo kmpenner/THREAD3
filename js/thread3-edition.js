@@ -193,7 +193,7 @@ var T3ED = (function(E) {
 		layoutTEI: E.layoutTEI,
 		// line-follow.js
 		followLines: E.followLines, textBlocks: E.textBlocks, linePolygon: E.linePolygon, polygonLine: E.polygonLine, lineYAt: E.lineYAt,
-		moveLine: E.moveLine, resizeLine: E.resizeLine, bendLine: E.bendLine, lineOrder: E.lineOrder, cropSlices: E.cropSlices,
+		moveLine: E.moveLine, resizeLine: E.resizeLine, bendLine: E.bendLine, lineOrder: E.lineOrder, splitLine: E.splitLine, joinLines: E.joinLines, cropSlices: E.cropSlices,
 		// lines.js
 		findColumns: E.findColumns, findLines: E.findLines, findBoxes: E.findBoxes, boxesSurface: E.boxesSurface, readBoxesSurface: E.readBoxesSurface, lineBoxesFacsimile: E.lineBoxesFacsimile, lineCount: E.lineCount, boxesFor: E.boxesFor, cropFor: E.cropFor, lineCheckPrompt: E.lineCheckPrompt, glyphRefs: E.glyphRefs, glyphMatchPrompt: E.glyphMatchPrompt, marksFor: E.marksFor, addMark: E.addMark, clearMarks: E.clearMarks, modelBoxesPrompt: E.modelBoxesPrompt, parseModelBoxes: E.parseModelBoxes,
 		buildBackupFiles: E.buildBackupFiles, mergeBackup: E.mergeBackup,

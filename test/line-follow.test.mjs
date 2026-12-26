@@ -90,3 +90,23 @@ test('Settle readings finds the place on a sloping line', () => {
 	assert.ok(Math.abs(left.y - .3) < .01 && right.y > .6, JSON.stringify([left, right]));
 	assert.equal(right.pitch, .2);
 });
+
+test('a line is split at a point, each part keeping its course and height, and joined again', () => {
+	const l = T3ED.bendLine([100, 50, 300, 70], 2, 20), [a, b] = T3ED.splitLine(l, 180);
+	assert.deepEqual([a[0], a[2], b[0], b[2]], [100, 180, 180, 300]);
+	for (const x of [110, 150, 180]) assert.ok(Math.abs(T3ED.lineYAt(a, x) - T3ED.lineYAt(l, x)) < 1);
+	for (const x of [180, 250, 300]) assert.ok(Math.abs(T3ED.lineYAt(b, x) - T3ED.lineYAt(l, x)) < 1);
+	assert.equal(a[4].half, l[4].half);
+	const j = T3ED.joinLines(b, a);
+	assert.deepEqual([j[0], j[2], j[4].half], [100, 300, l[4].half]);
+	for (const x of [100, 170, 190, 300]) assert.ok(Math.abs(T3ED.lineYAt(j, x) - T3ED.lineYAt(l, x)) < 1);
+	assert.equal(T3ED.splitLine(l, 103), null);
+	assert.deepEqual(T3ED.splitLine([0, 0, 100, 20], 40), [[0, 0, 40, 20], [40, 0, 100, 20]]);
+});
+test('halves at different heights join into one that follows both; strips join into one that covers both', () => {
+	const j = T3ED.joinLines([0, 0, 100, 20], [120, 10, 200, 30]);
+	assert.deepEqual([j[0], j[2], T3ED.lineYAt(j, 50), T3ED.lineYAt(j, 160), j[4].half], [0, 200, 10, 20, 10]);
+	assert.deepEqual(T3ED.joinLines([0, 0, 100, 10], [5, 10, 100, 22]), [0, 0, 100, 22]);
+	const s = T3ED.joinLines(T3ED.bendLine([0, 0, 100, 10], 2, 10), [0, 10, 100, 20]);
+	assert.ok(s[1] <= 0 && s[3] >= 20);
+});

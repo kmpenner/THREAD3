@@ -57,5 +57,77 @@ export const blocks = [
 				openProject(projects.find(p => p.id === b.id) || null); view = b.view; sideTab = b.side; render();
 			}, before);
 		}
+	} },
+	{ name: 'line boxes: zoom, undo, split, join', run: async ({ page, check }) => {
+		const before = await page.evaluate(() => ({ id: P && P.id, view, side: sideTab, hash: location.hash }));
+		const pause = ms => new Promise(r => setTimeout(r, ms));
+		try {
+			await page.evaluate(async () => {
+				const cv = document.createElement('canvas'); cv.width = 900; cv.height = 600; const x = cv.getContext('2d'); x.fillStyle = '#eee'; x.fillRect(0, 0, 900, 600);
+				const p = T3ED.newProject({ title: 'Tools', witness: 'W', section: 'S' }); p.id = 'line-tools-test';
+				p.materials = [{ id: 'M1', kind: 'image', label: 'page', images: [{ name: '1.png', url: cv.toDataURL('image/png') }] }];
+				p.lineBoxes = { 'M1/1.png': { width: 900, height: 600, columns: [{ box: [50, 50, 420, 550], lines: [[60, 100, 840, 130], [60, 200, 400, 230]] }, { box: [480, 50, 850, 550], lines: [[490, 300, 840, 330]] }] } };
+				p.phases.transcribe.status = 'approved'; p.phases.transcribe.approved = { WORK: '<ab><lb n="1"/>aaa<lb n="2"/>bbb<cb/><lb n="3"/>ccc</ab>' };
+				p.current = 'transcribe'; await Store.put(p); await loadProjects();
+				openProject(projects.find(q => q.id === 'line-tools-test')); view = 'transcribe'; render();
+				document.querySelector('details[data-fold="layout:boxes"]').open = true;
+			});
+			await pause(500);
+			const lines = () => page.evaluate(() => Boxes._state().data.columns.map(c => c.lines.map(l => l.slice(0, 4).map(Math.round))));
+			const press = id => page.evaluate(i => document.getElementById(i).click(), id);
+			// a point of the page image, in the window; the stage is brought into view first
+			const at = (x, y) => page.evaluate((x, y) => {
+				const s = document.getElementById('t3bStage'), k = Boxes._state().scale; let r = s.getBoundingClientRect();
+				window.scrollBy(0, r.top + y * k - innerHeight / 2);
+				const v = document.getElementById('t3bView'); v.scrollLeft = x * k - v.clientWidth / 2;
+				document.querySelectorAll('*').forEach(e => { if (e !== document.documentElement && e.contains(s) && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) { r = s.getBoundingClientRect(); e.scrollTop += r.top + y * k - innerHeight / 2; } });
+				r = s.getBoundingClientRect(); const X = r.left + x * k, Y = r.top + y * k, h = document.elementFromPoint(X, Y);
+				return { x: X, y: Y, hit: !!h && s.contains(h) };
+			}, x, y);
+			const click = async (x, y) => { const p = await at(x, y); await page.mouse.click(p.x, p.y); return p.hit; };
+			const keys = async (...k) => { for (const q of k.slice(0, -1)) await page.keyboard.down(q); await page.keyboard.press(k[k.length - 1]); for (const q of k.slice(0, -1)) await page.keyboard.up(q); };
+			const first = JSON.stringify(await lines());
+
+			await press('t3bSplit');
+			const hit = await click(450, 115); await page.keyboard.press('Escape');
+			let l = await lines();
+			check('Line boxes: Split line cuts where it is clicked, and the far half goes to its own column', hit && l[0].length === 2 && l[1].length === 2 && Math.abs(l[0][0][2] - 450) <= 2 && l[1][0][0] === l[0][0][2] && l[1][0][2] === 840, JSON.stringify([hit, l]));
+			const off = await page.evaluate(() => [Boxes._state().tool, document.getElementById('t3bSplit').getAttribute('aria-pressed')]);
+			check('Line boxes: Esc leaves the tool', !off[0] && off[1] === 'false', JSON.stringify(off));
+
+			await press('t3bJoin'); await click(200, 115); await click(700, 115); await page.keyboard.press('Escape');
+			l = await lines();
+			check('Line boxes: Join lines makes the halves one line again', JSON.stringify(l) === first, JSON.stringify(l));
+
+			await click(200, 215);
+			const steps = await page.evaluate(() => Boxes._state().undo.length);
+			await keys('Control', 'z'); const cut = await lines(); await keys('Control', 'z'); const whole = await lines();
+			await keys('Control', 'Shift', 'Z'); const again = await lines();
+			check('Line boxes: undo and redo step through the changes, and a click alone is not one', steps === 2 && cut[1].length === 2 && JSON.stringify(whole) === first && JSON.stringify(again) === JSON.stringify(cut), JSON.stringify({ steps, cut, whole, again }));
+			await press('t3bUndo'); await press('t3bClear'); await press('t3bUndo');
+			check('Line boxes: Clear can be undone', JSON.stringify(await lines()) === first, JSON.stringify(await lines()));
+
+			const scale = () => page.evaluate(() => Boxes._state().scale), k0 = await scale();
+			await press('t3bIn'); await press('t3bIn'); const k2 = await scale();
+			const p = await at(200, 215); await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x, p.y + 10 * k2, { steps: 4 }); await page.mouse.up();
+			l = await lines();
+			check('Line boxes: zoomed in, a drag moves a line by the right amount on the page', Math.abs(k2 / k0 - 2) < .1 && p.hit && Math.abs(l[0][1][1] - 210) <= 1 && l[0][1][0] === 60, JSON.stringify([k0, k2, p, l]));
+			// the wheel zooms about the pointer
+			const q = await at(300, 215), under = () => page.evaluate(q => { const r = document.getElementById('t3bStage').getBoundingClientRect(), k = Boxes._state().scale; return [(q.x - r.left) / k, (q.y - r.top) / k]; }, q);
+			await page.mouse.move(q.x, q.y); const u0 = await under();
+			await page.keyboard.down('Control'); await page.mouse.wheel({ deltaY: -100 }); await page.keyboard.up('Control'); await pause(100);
+			const u1 = await under(), k3 = await scale();
+			check('Line boxes: Ctrl and the wheel zoom about the pointer', k3 > k2 * 1.3 && Math.abs(u1[0] - u0[0]) < 6 && Math.abs(u1[1] - u0[1]) < 6, JSON.stringify([k2, k3, u0, u1]));
+			if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+			await press('t3bOut'); await press('t3bOut'); await press('t3bOut'); await press('t3bSave');
+			const saved = await page.evaluate(() => { const r = P.lineBoxes['M1/1.png']; return { n: r.crops.length, extra: Object.keys(r).sort().join() }; });
+			check('Line boxes: the saved record holds the edited lines and no history', saved.n === 3 && !/undo|redo|tool/.test(saved.extra), JSON.stringify(saved));
+		} finally {
+			await page.evaluate(async b => {
+				await Store.del('line-tools-test'); await loadProjects();
+				if (b.hash) location.hash = b.hash;
+				openProject(projects.find(p => p.id === b.id) || null); view = b.view; sideTab = b.side; render();
+			}, before);
+		}
 	} }
 ];

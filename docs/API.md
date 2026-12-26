@@ -422,7 +422,8 @@ Key entry points by concern:
   member `{ mid: [[x, y], ...], half }` when it was followed: its middle from left to right, and its reach
   above and below. In TEI that is the zone's `points`. `followLines(gray, w, h, box)` finds the lines of one
   block and `textBlocks(gray, w, h, n)` the blocks. `lineYAt`, `linePolygon`, `polygonLine`, `moveLine`,
-  `resizeLine`, `bendLine` and `lineOrder` work on one line; `cropSlices(line)` gives the upright slices
+  `resizeLine`, `bendLine` and `lineOrder` work on one line; `splitLine(line, x)` gives its two parts, or null too near an
+  end, and `joinLines(a, b)` makes one line of two; `cropSlices(line)` gives the upright slices
   that make its crop level. `lineCounts(project, key, work)` returns `{ text, found, same }`, or null.
 - **Reference systems:** `project.refSchemes` is `[{ id, name, levels, table }]`, where each line of
   `table` is `passage = reference`. `refTable(text)` parses it, `refUnits(xml)` lists the passage
@@ -671,7 +672,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (438)
+## Appendix A. `T3ED` exports in full (440)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -723,7 +724,7 @@ FRAME, PUBLISH_FORMATS, PAGE_STAGES, pages, mergeWork, bilingualLexicon, alignme
 mergePageReplies, plainError, distinctPages,
 graftWords, graftLikeness, transcriptionLines, locatedFromBoxes, graftRecord, runawayRepeat,
 TASK_CLASS, CLASS_TIER, reasoningOf, indexLocorum, indexVerborum, indexDivs,
-followLines, textBlocks, linePolygon, polygonLine, lineYAt, moveLine, resizeLine, bendLine, lineOrder, cropSlices,
+followLines, textBlocks, linePolygon, polygonLine, lineYAt, moveLine, resizeLine, bendLine, lineOrder, splitLine, joinLines, cropSlices,
 findColumns, findLines, findBoxes, boxesSurface, readBoxesSurface, lineBoxesFacsimile,
 lineCount, boxesFor, cropFor, lineCheckPrompt, glyphRefs, glyphMatchPrompt, marksFor, addMark, clearMarks, buildBackupFiles, mergeBackup,
 modelBoxesPrompt, parseModelBoxes, linkQuestions, applyLinkDecisions, normalizeClean, hebrewMarkOrder,

@@ -179,6 +179,10 @@ Checks appear above the blocks (`✓` ok, `⚠` warning, `✕` error):
   - **Find lines** proposes them from the ink and follows each line where it slopes or bends. The image itself is not turned; each line's crop is cut along the line, so it comes out level.
   - If it takes in marginal notes or the edge of the page, press **Draw text area**, drag a box round the main text (one for each column), and press **Find lines** again.
   - Drag a line to move it, its square handles to resize it, and its round handles to bend it.
+  - **Split line:** press it, then click a line where it should be cut. If one half lies in another column, it goes to that column.
+  - **Join lines:** press it, then click the two lines that belong together. They can be halves side by side, or two strips of one line. Press Esc to leave either tool.
+  - **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) cover every change to the boxes of the page you have open, **Find lines** and **Clear** included.
+  - **−** and **+** zoom the page, up to six times; so does turning the wheel with Ctrl held. Scroll to move about.
   - THREAD3 compares the number of lines with the transcription. While they differ, no crop is used, since it could show the wrong line. A matching count does not prove that every line is right, so look at them. Small, damaged fragments may need lines drawn by hand.
 - **Sign list:** Pages are read one at a time, so one page may write *corpꝰ* and the next *corp'*. After the first page or two, open **Sign list** in Transcribe or Reread and say how to write each letter form and abbreviation mark, one to a line.
   - **Propose from the pages read so far** lists the signs in the text with examples, and any sign the pages write in two ways. It copies what the draft wrote, errors included, so correct the list against the image before you press **Save the sign list**.
