@@ -432,6 +432,11 @@ reading (MiDRASH HTR) is supplied as material, correct it line by line
 against the image: do not retype the page from scratch, keep each line's
 `facs`, and settle every line against the image before you keep it - a
 line carried over unchanged is still your responsibility.
+Where the page is followed by its columns cut out at full resolution, read
+from these pieces, line by line, and use the whole page to place them and for
+what lies outside the columns.
+Where a sign list for this manuscript is given, write every letter form and
+mark as it says.
 Record an abbreviation as written: `<abbr>` with its mark in `<am>` (for
 example `<abbr>q<am>̄</am></abbr>`), and a sign that stands for a whole word
 (such as `⁊`) as the sign itself. Do not expand it, even where only one
@@ -485,9 +490,9 @@ subheadings included, counted from the top of each column (L, then R), then
 the foot (F). A heading is line 1 of its column, not a `<head>` outside the
 numbering. Write the transcription once, as a single div, with each label
 used once; do not repeat a column, and do not write numbers such as 1.1.
-After the page come its columns (or, for one column, its upper and lower
-halves) cut out at full resolution; read from these, and use the whole page
-only to place them.
+Where the page is followed by its columns cut out at full resolution, read
+from these pieces, and use the whole page to place them and for what lies
+outside the columns. Where it is not, read the page closely, column by column.
 
 ## Stage: reread
 
@@ -527,11 +532,10 @@ entry counts as undecided. Also return NOTES, REQUESTS, PLAN CHANGES
 and STATUS. PLAN CHANGES is `{}` unless a later stage's brief must change:
 one JSON object, nothing before or after it.
 
-Where the page is followed by its columns cut out at full resolution, one
-image per column, in order from left to right (right to left in a
-right-to-left script), read from the column images and use the whole page
-only to place them. Where it is not, read the largest image of the page
-closely, column by column.
+Where the page is followed by its columns cut out at full resolution, in
+reading order, read from these pieces and use the whole page to place them
+and for what lies outside the columns. Where it is not, read the largest
+image of the page closely, column by column.
 
 ## Stage: normalize
 

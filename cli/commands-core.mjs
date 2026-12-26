@@ -60,6 +60,29 @@ export const coreCommands = {
 		} else if (!o.file && !o.remove && !o.pairs) console.log(p.wordList ? `Word list: ${p.wordList.name || 'unnamed'}, ${p.wordList.words} forms. Similar letters: ${p.wordList.pairs}` : 'This project has no word list.');
 	},
 
+	/*
+		The manuscript's sign list, which every page's prompt then carries. The
+		editor settles it; --propose only prints a first list from the text so far.
+	*/
+	signs(dir, o) {
+		const p = load(dir);
+		if (o.propose) {
+			const stage = o.propose === true ? ['reread', 'transcribe'].find(s => p.phases[s].cycles.some(c => c.curated && c.curated.WORK)) : stageOf(o.propose);
+			const ph = stage && p.phases[stage], c = ph && ph.cycles[ph.cycles.length - 1];
+			const xml = ph && ((ph.status === 'approved' && ph.approved && ph.approved.WORK) || (c && c.curated && c.curated.WORK));
+			if (!xml) throw new Error('no transcription yet: transcribe a page or two first');
+			const r = T3ED.proposeSignList(xml);
+			console.log(r.text || 'The text has no special letters or marks.');
+			if (r.choices.length) console.log(`\nWritten in two ways so far; choose one:\n${r.choices.map(x => '- ' + x.text).join('\n')}`);
+			return;
+		}
+		if (o.file || o.remove) {
+			T3ED.setSignList(p, o.remove ? '' : fs.readFileSync(o.file, 'utf8'));
+			save(dir, p);
+			console.log(p.signList ? `Sign list set: ${p.signList.text.split('\n').filter(l => /^\s*-/.test(l)).length} signs. It goes to every later draft of Transcribe and Reread.` : 'Sign list removed.');
+		} else console.log(p.signList ? p.signList.text : 'This project has no sign list.');
+	},
+
 	prepare(dir, o) {
 		const p = load(dir), stage = stageOf(o._[0]);
 		prepareStage(dir, p, stage, o.guidance || '', false);

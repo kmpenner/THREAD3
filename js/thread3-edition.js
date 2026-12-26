@@ -35,6 +35,7 @@
 	  leiden.js      Leiden sigla ([ ] 〚 〛 ( ) < > { } underdots) to EpiDoc TEI
 	  layout.js      PAGE/ALTO/hOCR layout import, IIIF manifests and zones
   lines.js       column and line boxes (find, TEI zones, crops for reading)
+	  strips.js      a page cut into its columns, for a model to read at full size
 	  line-follow.js  lines followed across the page, sloping or bent
 	  alignment.js   word alignment, Alpheios, Ugarit, NAACL, TSV and TMX
 	  interlinear.js a gloss and a reading order for each word
@@ -43,6 +44,7 @@
 	  annotations.js Web Annotation JSON-LD, Hypothes.is, CSL-JSON and Tesserae
 	  script.js      letter checks (look-alikes, Greek NFC, sigma) and lacuna fit
 	  unknown-words.js words that are in no text of a supplied word list
+	  signs.js       how this edition writes each sign of the scribe, for every page's prompt
 	  settle.js      the doubtful places of a Reread, settled by the editor
 	  checks.js      the automatic checks
 	  checks-review.js siglum, Constitute and Review checks (called by checks.js)
@@ -62,7 +64,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'settle.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'strips.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'signs.js', 'settle.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -194,6 +196,8 @@ var T3ED = (function(E) {
 		// lines.js
 		findColumns: E.findColumns, findLines: E.findLines, findBoxes: E.findBoxes, boxesSurface: E.boxesSurface, readBoxesSurface: E.readBoxesSurface, lineBoxesFacsimile: E.lineBoxesFacsimile, lineCount: E.lineCount, boxesFor: E.boxesFor, cropFor: E.cropFor, lineCheckPrompt: E.lineCheckPrompt, glyphRefs: E.glyphRefs, glyphMatchPrompt: E.glyphMatchPrompt, marksFor: E.marksFor, addMark: E.addMark, clearMarks: E.clearMarks, modelBoxesPrompt: E.modelBoxesPrompt, parseModelBoxes: E.parseModelBoxes,
 		buildBackupFiles: E.buildBackupFiles, mergeBackup: E.mergeBackup,
+		// strips.js
+		planStrips: E.planStrips, stripTargets: E.stripTargets, insertStrips: E.insertStrips,
 		// graft.js
 		graftWords: E.graftWords, graftLikeness: E.graftLikeness, transcriptionLines: E.transcriptionLines, locatedFromBoxes: E.locatedFromBoxes, graftRecord: E.graftRecord, runawayRepeat: E.runawayRepeat,
 		lowConfidence: E.lowConfidence,
@@ -222,6 +226,8 @@ var T3ED = (function(E) {
 		senseBatch: E.senseBatch,
 		sensePrompt: E.sensePrompt,
 		readSenses: E.readSenses,
+		// signs.js
+		signNote: E.signNote, setSignList: E.setSignList, proposeSignList: E.proposeSignList,
 		// unknown-words.js
 		WORD_PAIRS: E.WORD_PAIRS,
 		textWords: E.textWords,

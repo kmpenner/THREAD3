@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import { DOMParser as XDOMParser } from '@xmldom/xmldom';
 import { createInterface } from 'node:readline';
 import { ROOT, scripts } from '../test/scripts.mjs';
+import { cutStrips } from './strips.mjs';
 
 globalThis.DOMParser = class {
 	parseFromString(src, type) {
@@ -137,6 +138,8 @@ function draftOpts(p, stage, cyc) {
 }
 // one task folder: prompt.md, its images, and packet.json with their hashes
 function writeTask(td, prompt, packet, p) {
+	// Transcribe and Reread read the page's columns at full resolution, as in the browser
+	if (p && T3ED.PAGE_STAGES.includes(packet.stage) && packet.stage !== 'layout') prompt = cutStrips(T3ED, p, prompt);
 	if (p) Object.defineProperty(packet, '_p', { value: p, enumerable: false });
 	fs.mkdirSync(path.join(td, 'images'), { recursive: true });
 	const files = {};

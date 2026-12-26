@@ -410,6 +410,7 @@ function renderMain() {
 			+ (ph.imported ? '<div class="panel"><h2>Imported <span class="who h">' + esc(ph.imported.file) + '</span></h2><p class="hint">Imported ' + esc(ph.imported.date.slice(0, 10)) + '. The checks below were run on it as on a draft; reopen the phase to correct it.</p><div id="checks">' + checksHTML(ph.importChecks || []) + '</div></div>' : '')
 			+ (a.WORK && s !== 'publish' && typeof phaseExportsHTML === 'function' ? phaseExportsHTML(s) : '')
 			+ (a.WORK && (s === 'transcribe' || s === 'reread') && typeof Boxes !== 'undefined' && Boxes.panelHTML(s) ? '<div class="panel">' + Boxes.panelHTML(s) + '</div>' : '')
+			+ (a.WORK && !aiOff() ? Signs.panelHTML(s) : '')
 			+ (s === 'odd' ? '<div class="panel"><h2>The schema</h2><div class="actions"><button class="primary" id="dlODD">Download odd.xml</button></div></div>' : '')
 			+ (s === 'publish' ? publishPanel() : '')
 			+ (P.current ? '<div class="actions"><span class="sp"></span><a class="t3-btn primary" href="#' + P.current + '">Continue to ' + esc(info(P.current).label) + ' →</a></div>' : '')
@@ -437,6 +438,7 @@ function renderMain() {
 			+ '<label for="guidance">Your guidance for the model (sent with the next draft)</label><textarea class="guide" id="guidance" placeholder="' + esc(guidancePlaceholder(s)) + '">' + esc(P.phases[s].draftGuidance || '') + '</textarea>'
 			+ (T3ED.pages(P, s).length > 1 ? '<label class="hint" style="display:block;margin:.4rem 0"><input type="checkbox" id="byPage"' + (P.phases[s].byPage === false ? '' : ' checked') + '/> Draft page by page: ' + T3ED.pages(P, s).length + ' pages, one reply each, joined into one draft for you to curate</label>' : '')
 			+ (s === 'annotate' ? Interlinear.guideHTML() : '')
+			+ (s === 'transcribe' || s === 'reread' ? '<label class="hint" style="display:block;margin:.4rem 0"><input type="checkbox" id="useStrips"' + (P.strips === false ? '' : ' checked') + '/> Send each page’s columns at full resolution after the whole page. The model sees the marks better; each call costs more.</label>' + Signs.panelHTML(s) : '')
 			+ briefConflictHTML(s)
 			+ '<div class="actions">' + draftButtons() + '<span class="sp"></span>'
 			+ (s !== 'orient' && s !== 'plan' && s !== 'assemble' ? '<button id="skipPhase">' + (oneWitnessCollate(s) ? 'Skip Collate and Apparatus' : 'Skip this phase') + '</button>' : '') + '</div>'

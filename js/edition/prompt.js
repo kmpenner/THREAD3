@@ -225,7 +225,7 @@
 			+ ids.slice(0, 300).join(' ') + (ids.length > 300 ? ' (and ' + (ids.length - 300) + ' more)' : ''));
 		text('# Well-formed XML\n\nEvery element you open in WORK must be closed inside its parent; THREAD3 parses the draft before any other check.');
 		if (PAGE_STAGES.indexOf(stage) >= 0) { var ik = inkNote(project, opts.page); if (ik) text(ik); }
-		if (stage === 'transcribe' || stage === 'reread') { var sp = scriptProfile(project); if (sp) text(sp); }
+		if (stage === 'transcribe' || stage === 'reread') { var sp = scriptProfile(project); if (sp) text(sp); var sn = E.signNote(project); if (sn) text(sn); }
 		text('# Your task: stage ' + stage + '\n\n' + skill.stages[stage]);
 		text(conductNote(stage));
 		if (opts.page) text(pageNote(opts.page));
@@ -281,6 +281,9 @@
 		parts = parts.concat(mp);
 		var ik = inkNote(project, page);
 		if (ik) parts.push({ type: 'text', text: ik });
+		// the list says how signs are written, not what the page reads, so the reading stays blind
+		var sn = E.signNote(project);
+		if (sn) parts.push({ type: 'text', text: sn });
 		parts.push({ type: 'text', text: '# Your task\n\n' + skill.independent });
 		if (page) parts.push({ type: 'text', text: pageNote(page) });
 		return { system: skill.common, parts: parts };

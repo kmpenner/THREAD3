@@ -14,7 +14,25 @@ function modelName(s) { return T3ED.phaseModel(P, s) || T3LLM.settings().model; 
 
 // what a kept partial draft must match to be reused: the same pages, guidance, model and kind of draft
 function pageSig(pg, guidance, previous, s) {
-	return JSON.stringify([pg.map(function(p) { return p.file || p.label || p.index; }), guidance || '', !!previous, modelName(s)]);
+	return JSON.stringify([pg.map(function(p) { return p.file || p.label || p.index; }), guidance || '', !!previous, modelName(s), P.signList ? P.signList.text : '', P.strips === false]);
+}
+
+/*
+	Transcribe and Reread read from the page's columns at full resolution, cut after the page they
+	come from (edition/strips.js). An image that cannot be cut goes as the whole page only. A page's
+	pieces are cut once for the calls of one draft.
+*/
+function pageStrips(s) {
+	var cache = {};
+	return function(prompt) {
+		if ((s !== 'transcribe' && s !== 'reread') || typeof T3ENH === 'undefined' || !T3ENH.strips) return Promise.resolve(prompt);
+		var rtl = /^(he|ar|syr|arc|fa|ur)\b|hebrew|arabic|syriac|aramaic|persian|urdu/i.test(String(P.item && P.item.language || '')), cut = {};
+		return Promise.all(T3ED.stripTargets(P, prompt).map(function(t) {
+			t.rtl = rtl;
+			cache[t.key] = cache[t.key] || T3ENH.strips(prompt.parts[t.at].image_url.url, t).catch(function() { return []; });
+			return cache[t.key].then(function(x) { cut[t.key] = x; });
+		})).then(function() { return T3ED.insertStrips(prompt, cut); });
+	};
 }
 
 function draft(s, guidance, previous, onlyPages) {
@@ -83,21 +101,7 @@ function draft(s, guidance, previous, onlyPages) {
 			return T3ENH.url(x.image_url.url).then(function(r) { return { type: 'image_url', image_url: { url: r.dataURL } }; }, function() { return x; });
 		})).then(function(parts) { return Object.assign({}, prompt, { parts: parts }); });
 	}
-	// Reread reads from full-resolution strips of the page: its columns as Layout counts them (or two bands for one column)
-	function withTiles(prompt, page) {
-		if (s !== 'reread' || typeof T3ENH === 'undefined' || !T3ENH.tiles) return Promise.resolve(prompt);
-		var cols = T3ED.layoutColumns ? T3ED.layoutColumns(P, page) : 0;
-		var rtl = /^(he|ar|syr|arc|fa|ur)\b|hebrew|arabic|syriac|aramaic|persian|urdu/i.test(String(P.item && P.item.language || ''));
-		return Promise.all(prompt.parts.map(function(x) {
-			if (x.type !== 'image_url') return [x];
-			return T3ENH.tiles(x.image_url.url, { cols: cols || 1, rows: 2, rtl: rtl }).then(function(urls) {
-				var what = cols > 1 ? 'column' : 'band (top to bottom)';
-				return [x].concat([].concat.apply([], urls.map(function(u, k) {
-					return [{ type: 'text', text: '[the same page, ' + what + ' ' + (k + 1) + ' of ' + urls.length + ', at full resolution]' }, { type: 'image_url', image_url: { url: u } }];
-				})));
-			}, function() { return [x]; });
-		})).then(function(ps) { return Object.assign({}, prompt, { parts: [].concat.apply([], ps) }); });
-	}
+	var strips = pageStrips(s);
 	// Reread: each line the two readings dispute is read once more from its crop alone, one call per
 	// line and blind to both candidates; the reads go into the reread prompt (P.lineCheck false turns it off)
 	dopts.lineReads = {};
@@ -122,7 +126,7 @@ function draft(s, guidance, previous, onlyPages) {
 		var onProg = onProgFor(key), onRetry = onRetryFor(key);
 		var bj = jobAt(key === 'all' ? 0 : key, 'blind'), dj = jobAt(key === 'all' ? 0 : key, 'draft');
 		var first = bj
-			? (step(key, 'blind reading'), forModel(T3ED.draftPrompt(P, s, SKILL, bj, dopts, replies)).then(function(fp) { return withTiles(fp, page); }).then(function(ip) { return T3LLM.complete(ip, { settings: modelFor('independent'), signal: ctl.signal, onProgress: onProg, onRetry: onRetry }); }).then(function(r) {
+			? (step(key, 'blind reading'), forModel(T3ED.draftPrompt(P, s, SKILL, bj, dopts, replies)).then(function(fp) { return strips(fp); }).then(function(ip) { return T3LLM.complete(ip, { settings: modelFor('independent'), signal: ctl.signal, onProgress: onProg, onRetry: onRetry }); }).then(function(r) {
 				add(r, label); step(key, 'adjudicating');
 				replies[bj.key] = r.text;
 				indeps.push(T3ED.parseBlocks(r.text).WORK || r.text);
@@ -132,7 +136,7 @@ function draft(s, guidance, previous, onlyPages) {
 		return first.then(function() {
 			var prompt = T3ED.draftPrompt(P, s, SKILL, dj, dopts, replies);
 			c.prompt = (c.prompt ? c.prompt + '\n\n' : '') + T3ED.jobPromptText(plan, dj, prompt);
-			return forModel(prompt).then(function(fp) { return withTiles(fp, page); }).then(function(fp) { return T3LLM.complete(fp, { settings: modelFor(s), signal: ctl.signal, onProgress: onProg, onRetry: onRetry }); });
+			return forModel(prompt).then(function(fp) { return strips(fp); }).then(function(fp) { return T3LLM.complete(fp, { settings: modelFor(s), signal: ctl.signal, onProgress: onProg, onRetry: onRetry }); });
 		}).then(function(r) { replies[dj.key] = r.text; return add(r, label); });
 	}
 	var done = pg ? (function() {

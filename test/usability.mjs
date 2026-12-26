@@ -24,6 +24,7 @@ import { blocks as blocks_reading_pages } from './usability/reading-pages.mjs';
 import { blocks as blocks_interlinear } from './usability/interlinear.mjs';
 import { blocks as blocks_senses } from './usability/senses.mjs';
 import { blocks as blocks_unknown } from './usability/unknown-words.mjs';
+import { blocks as blocks_signs } from './usability/signs.mjs';
 import { blocks as blocks_settle } from './usability/settle.mjs';
 import { blocks as blocks_line_follow } from './usability/line-follow.mjs';
 import { blocks as blocks_notes } from './usability/notes.mjs';
@@ -101,6 +102,7 @@ try {
 		{ name: 'references', blocks: blocks_references },
 		{ name: 'senses', blocks: blocks_senses },
 		{ name: 'unknown words', blocks: blocks_unknown },
+		{ name: 'sign list', blocks: blocks_signs },
 		{ name: 'settle readings', blocks: blocks_settle },
 		{ name: 'line boxes', blocks: blocks_line_follow },
 		{ name: 'notes', blocks: blocks_notes },

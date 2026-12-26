@@ -393,6 +393,16 @@ Key entry points by concern:
   `unknownWords(project, xml)` returns `{ total, marked, unknown }`, each unknown word with
   `similar` and `checked`. The check `unknown_word` gives only the count. `checksForModel(checks)`
   leaves it out, and must be used wherever checks are shown to a model.
+- **Sign list:** `project.signList` is `{ text, date }`: how the edition writes each letter form and
+  abbreviation mark, in plain text. `setSignList(project, text)` stores it (empty text removes it),
+  `signNote(project)` returns the section that Transcribe, Reread and the independent reading are sent, or
+  `''`, and `proposeSignList(work)` returns `{ text, choices, signs }` from a transcription: a first list, the
+  signs its pages write in two ways, and the counts and examples of each sign.
+- **Column pieces:** `stripTargets(project, prompt)` lists the page images of a prompt to cut into columns,
+  each `{ at, key, id, file, cols, lines, boxes }`; `planStrips(boxes, { lines, trusted, rtl })` says where to
+  cut, as `[{ col, cols, part, parts, box, scale, numbers: [{ n, y }] }]`; and
+  `insertStrips(prompt, { key: [{ plan, url }] })` puts the pieces after their pages. `project.strips = false`
+  turns them off.
 - **Settling readings:** `settlePlaces(project, work, first, blind)` returns `{ places, skipped }`: the
   places of a Reread where the present text, the transcription and the blind reading differ in their
   letters, or that are marked unclear, each with its `readings`. `settle(project, blocks, place, choice)`
@@ -545,7 +555,7 @@ they are documented so page code can be understood. Entry points:
 | `T3IDENT`, `T3BRIEFS` | `js/thread3-formedit.js` | `mount(host, opts)` form editors for Orient identification JSON and Plan briefs; the mounted editor exposes `get()`/`set(…)`. |
 | `T3READ` | `js/thread3-reading.js` | `layout(xml, { DOMParser, settings })` → `{ head, shelf, footer, pages: [{ n, lines: [{ n, html }], notes: [{ mark, html }] }] }`; `html(xml, opts)`; `docx(xml, opts)` → `Uint8Array`; `fold`, `align`. |
 | `T3LINES` | `js/thread3-lines.js` | `count({ width, height, data })` → `{ lines, spacing, top, bottom, peaks, confidence }` (RGBA bytes); `measure(url, { maxHeight })` → same, browser-only. |
-| `T3ENH` | `js/thread3-enhance.js` | `enhance({ width, height, data }, { low, high })`; `skew(img, { range, step })` → degrees; `url(url, { maxHeight, deskew })` → `Promise<{ dataURL, angle }>` (browser-only). |
+| `T3ENH` | `js/thread3-enhance.js` | `enhance({ width, height, data }, { low, high })`; `skew(img, { range, step })` → degrees; `url(url, { maxHeight, deskew })` → `Promise<{ dataURL, angle }>` (browser-only); `strips(url, target)` → `Promise<[{ plan, url }]>`, a page's columns cut out for the model (browser-only). |
 | `T3ALIGN` | `js/thread3-alignedit.js` | `units(xml)` → `[{ at, end, kind, text, ids }]`; `canLink`/`link`, `canUnlink`/`unlink` (string-based, as `T3ED.alignment`). |
 
 ---
@@ -655,7 +665,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (426)
+## Appendix A. `T3ED` exports in full (432)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -723,6 +733,7 @@ interlinearUnits, glossesXML, projectGlosses, setGlosses, moveWord, fillGlosses,
 senseList, senseKey, senseUnits, sensesXML, projectSenses, setSenses, senseFind, senseEntry,
 senseBatch, sensePrompt, readSenses,
 WORD_PAIRS, textWords, readWordList, wordListText, setWordList, wordPairs, unknownWords, checksForModel,
+signNote, setSignList, proposeSignList, planStrips, stripTargets, insertStrips,
 lineCounts, settlePlaces, settleText, settle, unsettle, settleSpot, settleExamples, imageOfPage, linePointsKey,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
