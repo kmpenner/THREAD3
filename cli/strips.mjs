@@ -15,7 +15,7 @@ function magick(args, input) {
 }
 const cache = new Map();
 function cut(T3ED, buf, t) {
-	const head = magick(['-', '-auto-orient', '-colorspace', 'Gray', '-depth', '8', 'pgm:-'], buf);
+	const head = magick(['-', '-auto-orient', '-colorspace', 'Gray', '-depth', '8', '-strip', 'pgm:-'], buf);
 	const m = head && /^P5\s+(\d+)\s+(\d+)\s+255\s/.exec(head.subarray(0, 40).toString('latin1'));
 	if (!m) return [];
 	const W = +m[1], H = +m[2], own = t.boxes && t.boxes.width === W && t.boxes.height === H;
