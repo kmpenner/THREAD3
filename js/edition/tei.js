@@ -72,6 +72,32 @@
 	function plainText(x) { return String(x || '').replace(/<note\b[\s\S]*?<\/note>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
 
 	/*
+		One form of a word, its markup still inside (as oneForm in tools/core.js). Read once, never run
+		together: of a <choice> the edition's form (expan, reg, corr) or, with
+		ms, the manuscript's (abbr, orig, sic); of an <app> its lemma; no
+		<note>; and struck-out letters only in the manuscript's form.
+	*/
+	function oneForm(inner, ms) {
+		var s = String(inner || '').replace(/<note\b[^>]*?(?:\/>|>[\s\S]*?<\/note>)/g, ''), was;
+		var part = function(b, names) {
+			for (var i = 0; i < names.length; i++) {
+				var m = new RegExp('<' + names[i] + '\\b[^>]*?(?:/>|>([\\s\\S]*?)</' + names[i] + '>)').exec(b);
+				if (m) return m[1] || '';
+			}
+			return b;
+		};
+		var ed = ['expan', 'reg', 'corr'], wit = ['abbr', 'orig', 'sic'], order = ms ? wit.concat(ed) : ed.concat(wit);
+		do {	// innermost first, as one may stand inside another
+			was = s;
+			s = s.replace(/<(choice|app)\b[^>]*>((?:(?!<(?:choice|app)\b)[\s\S])*?)<\/\1>/g, function(m, el, b) { return part(b, el === 'app' ? ['lem', 'rdg'] : order); });
+		} while (s !== was);
+		return ms ? s : s.replace(/<del\b[^>]*?(?:\/>|>[\s\S]*?<\/del>)/g, '');
+	}
+
+	// tags inside a word dropped without splitting it (κ<ex>ύριο</ex>ς), and a line break marked break="no"
+	function joinInline(s) { return String(s || '').replace(/<\/?(?:ex|am|expan|abbr|reg|orig|sic|corr|hi|unclear|supplied|surplus|damage|add|del|c|g)\b[^>]*>|<(?:lb|cb|pb)\b[^>]*\bbreak="no"[^>]*>/g, ''); }
+
+	/*
 		TEI from elsewhere. A file made on another platform (Transkribus,
 		FromThePage, eScriptorium, oXygen...) is read for the parts THREAD3
 		knows: each becomes the approved WORK of its phase, checked like a
@@ -85,5 +111,5 @@
 	E.unent = unent;
 	E.elements = elements;
 	E.xmlEsc = xmlEsc;
-	E.plainText = plainText;
+	E.plainText = plainText; E.oneForm = oneForm; E.joinInline = joinInline;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

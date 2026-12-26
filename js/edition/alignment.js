@@ -5,7 +5,7 @@
 */
 (function(E) {
 	function late(n) { return function() { return E[n].apply(null, arguments); }; }
-	var attr = E.attr, xmlEsc = E.xmlEsc, findElement = E.findElement, plainText = E.plainText;
+	var attr = E.attr, xmlEsc = E.xmlEsc, findElement = E.findElement, plainText = E.plainText, oneForm = E.oneForm;
 	var approvedWork = late('approvedWork');
 
 	/*
@@ -23,12 +23,12 @@
 		if (/-(hebr|arab|syrc|samr|thaa|nkoo)\b/.test(lang)) return 'rtl';
 		return RTL.indexOf(lang) >= 0 || RTL.indexOf(lang.split('-')[0]) >= 0 ? 'rtl' : 'ltr';
 	}
-	// the text's words: [{ id, word, n (the ab/l it is in) }]
+	// the text's words, each in the edition's form: [{ id, word, n (the ab/l it is in) }]
 	function sourceWords(xml) {
 		var out = [], n = '', re = /<(ab|l|milestone)\b([^>]*)>|<w\b([^>]*)>([\s\S]*?)<\/w>/g, m;
 		while ((m = re.exec(String(xml || '')))) {
 			if (m[1]) { if (attr(m[2], 'n') && (m[1] !== 'milestone' || attr(m[2], 'unit') === 'verse')) n = attr(m[2], 'n'); continue; }
-			out.push({ id: attr(m[3], 'xml:id'), word: plainText(m[4]), n: n, lemma: attr(m[3], 'lemma'), msd: attr(m[3], 'msd'), pos: attr(m[3], 'pos') });
+			out.push({ id: attr(m[3], 'xml:id'), word: plainText(oneForm(m[4]).replace(/<[^>]+>/g, '')), n: n, lemma: attr(m[3], 'lemma'), msd: attr(m[3], 'msd'), pos: attr(m[3], 'pos') });
 		}
 		return out;
 	}

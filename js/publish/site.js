@@ -265,7 +265,10 @@
 		var lines = ['# ' + md(cr.edition), '', '> ' + md(cr.text), ''];
 		var units = P.searchIndex(opts.reading || html(xml, opts));
 		// a file whose text is in no edition div has no rows on the page
-		if (!units.length) (String(xml || '').match(/<ab\b[^>]*>[\s\S]*?<\/ab>/g) || []).forEach(function(a) { units.push({ n: (/\sn="([^"]*)"/.exec(a) || [])[1] || '', id: '', text: P.plain(a) }); });
+		if (!units.length) {
+			var abs = (String(xml || '').match(/<ab\b[^>]*>[\s\S]*?<\/ab>/g) || []).join('\n'), root = (/<TEI\b[^>]*>/.exec(xml) || ['<TEI xmlns="http://www.tei-c.org/ns/1.0">'])[0];
+			if (abs) units = P.searchIndex(html(root + '<text><body><div type="edition">' + abs + '</div></body></text></TEI>', opts));
+		}
 		units.forEach(function(u) {
 			lines.push((u.n || u.id ? '**' + md(u.n || u.id) + '** ' : '') + md(u.text), '');
 			if (u.trans) lines.push('> ' + md(u.trans), '');

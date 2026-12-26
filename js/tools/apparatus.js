@@ -5,7 +5,7 @@
 (function(X) {
 	// from the other parts, looked up when called, so the parts may load in any order
 	function late(n) { return function() { return X[n].apply(null, arguments); }; }
-	var attr = late('attr'), units = late('units');
+	var attr = late('attr'), units = late('units'), oneForm = late('oneForm'), joinInline = late('joinInline');
 
 
 	/* ==== apparatus (15.2) ================================================ */
@@ -187,7 +187,7 @@ function classifyTransition(fromText, toText) {
 		var id = String(witId || '').replace(/^#/, '');
 		if (!id) return '';
 		var parent = correctors(xml)[id] || null;
-		var out = String(xml || '').replace(/<listWit\b[\s\S]*?<\/listWit>/g, '');
+		var out = joinInline(oneForm(String(xml || '').replace(/<listWit\b[\s\S]*?<\/listWit>/g, ''), false, true));
 		out = out.replace(/<app\b[^>]*>([\s\S]*?)<\/app>/g, function(_, body) {
 			var found = null, first = null, lem = '';
 			body.replace(/<note\b[\s\S]*?<\/note>/g, '').replace(/<(lem|rdg)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)|<witDetail\b([^>]*?)\/?>/g, function(m, tag, a, inner, wd) {

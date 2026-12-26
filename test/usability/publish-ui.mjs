@@ -140,7 +140,9 @@ export const blocks = [
 	await page.evaluate(() => {
 		const ph = P.phases.entities; ph.status = 'active';
 		ph.cycles.push({ n: 2, response: 'x', blocks: { ...ph.approved }, curated: { ...ph.approved }, checks: [] });
-		const c = ph.cycles[ph.cycles.length - 1]; c.checks = T3ED.check(P, 'entities', c.curated);
+		const c = ph.cycles[ph.cycles.length - 1];
+		c.curated.WORK = c.curated.WORK.replace('προσέχοντες', 'Προσέχοντες');	// a capital outside any name tag
+		c.checks = T3ED.check(P, 'entities', c.curated);
 		location.hash = 'entities'; render();
 	});
 	await wait(800);

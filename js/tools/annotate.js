@@ -5,12 +5,12 @@
 (function(X) {
 	// from the other parts, looked up when called, so the parts may load in any order
 	function late(n) { return function() { return X[n].apply(null, arguments); }; }
-	var attr = late('attr'), entities = late('entities'), fold = late('fold'), strip = late('strip'), stripNotes = late('stripNotes'), units = late('units');
+	var attr = late('attr'), entities = late('entities'), fold = late('fold'), oneForm = late('oneForm'), strip = late('strip'), stripNotes = late('stripNotes'), units = late('units');
 
 	function tokens(work) {
 		var out = [];
 		stripNotes(work).replace(/<w\b([^>]*)>([\s\S]*?)<\/w>/g, function(m, a, inner) {
-			out.push({ form: strip(inner), lemma: attr(a, 'lemma'), pos: attr(a, 'pos'), msd: attr(a, 'msd'), lang: attr(a, 'xml:lang') });
+			out.push({ form: strip(oneForm(inner)), lemma: attr(a, 'lemma'), pos: attr(a, 'pos'), msd: attr(a, 'msd'), lang: attr(a, 'xml:lang') });
 			return m;
 		});
 		return out;
@@ -120,7 +120,7 @@
 			return a.replace(/\s+(?:lemma|pos|msd|cert)="[^"]*"/g, '').replace(/\s+(?:lemma|pos|msd|cert)='[^']*'/g, '');
 		};
 		var xml = String(normXml || '').replace(/<w\b([^>]*)>([\s\S]*?)<\/w>/g, function(m, a, inner) {
-			var form = strip(inner);
+			var form = strip(oneForm(inner));
 			if (!form || !/[\p{L}\p{N}]/u.test(form)) return m;
 			total++;
 			if (attr(a, 'lemma')) return m;
@@ -142,7 +142,7 @@
 		if (!total) {
 			// untokenized text (the normal pipeline's normalize output has plain words, not <w>):
 			// report the same counts over its words and leave the XML for the model to tokenize
-			(strip(stripNotes(String(normXml || ''))).match(/[\p{L}\p{M}]+/gu) || []).forEach(function(form) {
+			(strip(oneForm(normXml)).match(/[\p{L}\p{M}]+/gu) || []).forEach(function(form) {
 				total++;
 				var opts = optionsFor(form);
 				if (!opts || !opts.length) { noteUnseen(form); return; }
@@ -454,7 +454,7 @@
 				else if (attr(a, 'n') && !(el === 'milestone' && attr(a, 'ed')) && (el !== 'milestone' || /^(verse|chapter|line|section)$/.test(attr(a, 'unit') || ''))) ref = attr(a, 'n');
 				return m;
 			}
-			var lemma = attr(wa, 'lemma'), form = strip(inner).normalize('NFC');
+			var lemma = attr(wa, 'lemma'), form = strip(oneForm(inner)).normalize('NFC');
 			if (!lemma || !form) return m;
 			lemma = lemma.normalize('NFC');
 			var pos = attr(wa, 'pos') || '', msd = attr(wa, 'msd') || '', here = note ? 'margin' + (page ? ' p. ' + page : '') : ref;

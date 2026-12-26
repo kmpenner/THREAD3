@@ -13,7 +13,8 @@
 		corpus: one line per <ab n>/<l n>, "<abbr locus>\ttext". Tesserae reads
 		the locus after the tag's last space, with dots between its levels
 		(Isa 1:16b becomes "1.16b"), so the abbreviation itself has no spaces.
-		Notes are left out; the text is the normalized one, else the reread.
+		Notes are left out; the text is the normalized one (the edition's form
+		of each word), else the reread.
 	*/
 	function tessExport(project) {
 		var w = approvedWork(project, 'normalize') || approvedWork(project, 'reread');
@@ -21,7 +22,7 @@
 		var abbr = String((project.item && (project.item.title || project.item.witness)) || 'text').toLowerCase().replace(/[\s<>]+/g, '_').replace(/^_+|_+$/g, '') || 'text';
 		var rows = [], re = /<(ab|l)\b([^>]*)>([\s\S]*?)<\/\1>/g, m;
 		while ((m = re.exec(w))) {
-			var n = attr(m[2], 'n'), t = plainText(m[3]);
+			var n = attr(m[2], 'n'), t = plainText(E.joinInline(E.oneForm(m[3])));
 			if (n == null || !t) continue;
 			rows.push('<' + abbr + ' ' + String(n).trim().replace(/[\s:,]+/g, '.') + '>\t' + t);
 		}

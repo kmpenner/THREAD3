@@ -80,6 +80,11 @@
 	function teiToMidrash(tei) {
 		var s = String(tei == null ? '' : tei), divided = /<lb\b[^>]*\bbreak="no"/.test(s);
 		s = s.replace(/<lb\b[^>]*\bbreak="no"[^>]*\/?>/g, '');
+		// a transcription has what the page has: of a <choice>, the abbreviation, old spelling or error, not the editor's form
+		for (var was = ''; was !== s;) {
+			was = s;
+			s = s.replace(/<choice\b[^>]*>((?:(?!<choice\b)[\s\S])*?)<\/choice>/g, function(m, b) { return (/<(abbr|orig|sic)\b[^>]*>[\s\S]*?<\/\1>/.exec(b) || [b])[0]; });
+		}
 		s = s.replace(/<gap\b[^>]*\breason="script"[^>]*\/?>/g, '☒');
 		s = s.replace(/<foreign\b[^>]*>([\s\S]*?)<\/foreign>/g, function(m, inner) { return /☒/.test(inner) ? '☒' : inner; });
 		s = s.replace(/<gap\b[^>]*\breason="illegible"[^>]*\/?>/g, '~');

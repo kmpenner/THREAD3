@@ -48,9 +48,11 @@ describe('Phase 3: lexicon-seeded annotate baseline', function() {
 	it('the annotate prompt surfaces the seeded summary', function() {
 		const proj = JSON.parse(JSON.stringify(sample));
 		proj.tools = { lexicon: T.lexiconFrom([T3ED.approvedWork(sample, 'annotate')]) };
-		const tp = T.prompt(proj, 'annotate', {});
-		assert.match(tp, /pre-annotates \d+ of \d+ word\(s\)/);
-		assert.match(tp, /unseen in earlier editions/);
+		// every word of the sample is in its own lexicon, those with two forms by their edited one
+		const all = /pre-annotates (\d+) of (\d+) word\(s\)/.exec(T.prompt(proj, 'annotate', {}));
+		assert.equal(all[1], all[2]);
+		delete proj.tools.lexicon[T.fold('κύριος')];
+		assert.match(T.prompt(proj, 'annotate', {}), /unseen in earlier editions/);
 	});
 });
 
