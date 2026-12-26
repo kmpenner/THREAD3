@@ -77,6 +77,7 @@ function curatePanel(s, c) {
 	if (s === 'reread' && P.phases.transcribe.status === 'approved')
 		html += '<p class="hint">If this reread shows the approved transcription is wrong at source, fix it there: <button id="reopenTranscribe" class="link">Reopen Transcribe</button> (this phase and later ones are then out of date until re-approved).</p>';
 	if (s === 'annotate') html += Interlinear.panelHTML() + Senses.panelHTML();
+	html += Settle.panelHTML(s, c);
 	html += samplePanel(s, c);
 	html += lowConfPanel(s, c);
 	html += UnknownWords.panelHTML(s, c);

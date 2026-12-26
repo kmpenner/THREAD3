@@ -42,6 +42,7 @@
 	  annotations.js Web Annotation JSON-LD, Hypothes.is, CSL-JSON and Tesserae
 	  script.js      letter checks (look-alikes, Greek NFC, sigma) and lacuna fit
 	  unknown-words.js words that are in no text of a supplied word list
+	  settle.js      the doubtful places of a Reread, settled by the editor
 	  checks.js      the automatic checks
 	  checks-review.js siglum, Constitute and Review checks (called by checks.js)
 	  checks-lines.js  approval sheet, line, ink and recall checks
@@ -60,7 +61,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'settle.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -226,6 +227,15 @@ var T3ED = (function(E) {
 		wordPairs: E.wordPairs,
 		unknownWords: E.unknownWords,
 		checksForModel: E.checksForModel,
+		// settle.js
+		settlePlaces: E.settlePlaces,
+		settleText: E.settleText,
+		settle: E.settle,
+		unsettle: E.unsettle,
+		settleSpot: E.settleSpot,
+		settleExamples: E.settleExamples,
+		imageOfPage: E.imageOfPage,
+		linePointsKey: E.linePointsKey,
 		// references.js
 		refSchemeId: E.refSchemeId,
 		refTable: E.refTable,

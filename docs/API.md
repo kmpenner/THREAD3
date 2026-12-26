@@ -302,7 +302,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (407). Signatures not given there
+Appendix A lists every exported name (415). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -393,6 +393,14 @@ Key entry points by concern:
   `unknownWords(project, xml)` returns `{ total, marked, unknown }`, each unknown word with
   `similar` and `checked`. The check `unknown_word` gives only the count. `checksForModel(checks)`
   leaves it out, and must be used wherever checks are shown to a model.
+- **Settling readings:** `settlePlaces(project, work, first, blind)` returns `{ places, skipped }`: the
+  places of a Reread where the present text, the transcription and the blind reading differ in their
+  letters, or that are marked unclear, each with its `readings`. `settle(project, blocks, place, choice)`
+  puts the editor's reading into `blocks.WORK` and a line into `blocks.DECISIONS`, records it in
+  `project.settled`, and returns `''` or why it could not; `choice` null marks the place unclear.
+  `unsettle(project, blocks, key)` takes it back. `settleText(work, place, choice)` gives the edited
+  text alone. `settleSpot(project, work, page, line, at)` says where on which image a place is, from
+  `project.linePoints` or matching line boxes, or null.
 - **Reference systems:** `project.refSchemes` is `[{ id, name, levels, table }]`, where each line of
   `table` is `passage = reference`. `refTable(text)` parses it, `refUnits(xml)` lists the passage
   numbers of the edited text, `refCheck(scheme, units)` returns `{ matched, unknown, uneven,
@@ -640,7 +648,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (407)
+## Appendix A. `T3ED` exports in full (415)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -707,6 +715,7 @@ interlinearUnits, glossesXML, projectGlosses, setGlosses, moveWord, fillGlosses,
 senseList, senseKey, senseUnits, sensesXML, projectSenses, setSenses, senseFind, senseEntry,
 senseBatch, sensePrompt, readSenses,
 WORD_PAIRS, textWords, readWordList, wordListText, setWordList, wordPairs, unknownWords, checksForModel,
+settlePlaces, settleText, settle, unsettle, settleSpot, settleExamples, imageOfPage, linePointsKey,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

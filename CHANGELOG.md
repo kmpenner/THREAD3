@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Reread has **Settle readings**: a card for each place where the readings differ in
+  their letters or that is marked unclear, with the page image, the readings
+  proposed, a box for another, and "Can't tell". The choice goes into the text and
+  is noted as the editor's.
 - Transcribe and Reread can list the Syriac words that are in no text of a word
   list you supply, with similar known words. It is for the editor only: nothing is
   corrected, and the model is not told. `wordlist` does the same on the command line.

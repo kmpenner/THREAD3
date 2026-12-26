@@ -621,3 +621,21 @@ i.t3b-n { left: calc(50% - 5px); top: -5px; cursor: ns-resize; } .t3b-s { left: 
 .uw-list { list-style: none; margin: .4rem 0; padding: 0; }
 .uw-word { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; padding: .2rem 0; border-bottom: 1px solid var(--t3-border); }
 .uw-word bdi { font-size: 1.15em; }
+/* settle readings: a window on the page image at the doubtful place, and the choices */
+.st-list { margin: .4rem 0; padding: 0; list-style: none; }
+.st-card { padding: .6rem 0; border-bottom: 1px solid var(--t3-border); min-width: 0; }
+.st-win { overflow: auto; margin: .3rem 0; border: 1px solid var(--t3-border); height: 190px; }
+.st-win.st-small { height: 90px; }
+.st-in, .st-page { position: relative; }
+.st-in { display: inline-block; vertical-align: top; }
+.st-in img { display: block; max-width: none; }
+.st-mark { position: absolute; border: 2px solid var(--t3-gold); border-radius: 3px; pointer-events: none; box-sizing: border-box; }
+.st-exs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: .5rem; }
+.st-exs > * { min-width: 0; }
+.st-page { cursor: crosshair; margin: .4rem 0; }
+.st-page img { display: block; width: 100%; height: auto; }
+.st-page b { position: absolute; transform: translate(-50%, -50%); background: var(--t3-gold); color: #000; border-radius: 50%; width: 1.3em; line-height: 1.3em; text-align: center; font-size: .8rem; opacity: .85; }
+.st-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .4rem 0; }
+.st-pick bdi, .st-letter { font-size: 1.3em; }
+.st-own { display: inline-flex; gap: .2rem; min-width: 0; }
+.st-own input { width: 9em; min-width: 0; }
