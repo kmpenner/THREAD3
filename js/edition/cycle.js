@@ -169,6 +169,21 @@
 	}
 
 	// approve the latest cycle: fold its blocks into the project and move on
+	// an imported text, kept beside the phase before another text is approved in its place:
+	// Reread compares the two (htrTextOf in tools/reread.js). A phase whose import was already
+	// replaced keeps nothing, for what is approved there now is not the import
+	function keepImport(ph) {
+		if (!ph.imported || ph.imported.work != null || !ph.approved || !ph.approved.WORK) return;
+		if (importReplaced(ph)) return;
+		ph.imported.work = ph.approved.WORK;
+	}
+	function importReplaced(ph) { return (ph.cycles || []).some(function(c) { return c.approved && c.approved > ph.imported.date; }); }
+	// the text as it was imported, or ''
+	function importedWork(ph) {
+		if (!ph || !ph.imported) return '';
+		return ph.imported.work || (!importReplaced(ph) && ph.approved && ph.approved.WORK) || '';
+	}
+
 	function approve(project, stage) {
 		var ph = project.phases[stage];
 		var cyc = ph.cycles[ph.cycles.length - 1];
@@ -183,6 +198,7 @@
 		var b = cyc.curated;
 		// a human approval replaces a machine one (Autopilot sets these again after calling approve)
 		delete ph.approvedBy; delete ph.approvedModel; delete cyc.autopilot;
+		keepImport(ph);
 		cyc.approved = new Date().toISOString();
 		// what the curator acknowledged in order to approve, kept with the cycle
 		var sheet = E.approvalSheet(project, stage, check(project, stage, b), cyc.acks);
@@ -441,7 +457,7 @@
 		on and re-run when that key changes: an upstream re-approval (Layout
 		recounted at 89 lines) reaches Transcribe's checks without a redraft.
 	*/
-	var CHECKS_VERSION = 12; // 3: missing_units counts <seg n> as well as <ab n>; 4: reread gains reference_checkable and smoothing-rate reporting; 5: runaway_repeat; 6: parallel_type; 7: bare_text ignores comments; 8: ink_lines_far; 9: leiden_shorthand leaves Syriac points alone; 10: a word with two forms is checked by one; 11: blank_lines; 12: barely_read
+	var CHECKS_VERSION = 13; // 3: missing_units counts <seg n> as well as <ab n>; 4: reread gains reference_checkable and smoothing-rate reporting; 5: runaway_repeat; 6: parallel_type; 7: bare_text ignores comments; 8: ink_lines_far; 9: leiden_shorthand leaves Syriac points alone; 10: a word with two forms is checked by one; 11: blank_lines; 12: barely_read; 13: reread compares an imported HTR text
 	function checksKey(project, stage, cyc) {
 		var i = STAGES.indexOf(stage), t = CHECKS_VERSION + '|' + JSON.stringify(cyc.curated || {}) + '|'
 			+ STAGES.slice(0, i).map(function(s) { return stampOf(project.phases[s]) || '-'; }).join(',') + '|'
@@ -490,5 +506,5 @@
 		project.current = stage;
 	}
 
-	E.startCycle = startCycle; E.receiveDraft = receiveDraft; E.selfDraft = selfDraft; E.curatedChanged = curatedChanged; E.blockChanges = blockChanges; E.unverifiedClaims = unverifiedClaims; E.openClaims = openClaims; E.approve = approve; E.skip = skip; E.advance = advance; E.singleWitness = singleWitness; E.phaseModel = phaseModel; E.setPhaseModel = setPhaseModel; E.modelFor = modelFor; E.taskClass = taskClass; E.tierLadder = tierLadder; E.nextTierModel = nextTierModel; E.family = family; E.familyInfo = familyInfo; E.secondReaderModel = secondReaderModel; E.reviveTextSkips = reviveTextSkips; E.reopen = reopen; E.staleFrom = staleFrom; E.nextDue = nextDue; E.reapprove = reapprove; E.isStale = isStale; E.sameRequest = sameRequest; E.checksKey = checksKey; E.freshChecks = freshChecks; E.downstream = downstream; E.stampApproval = stampApproval;
+	E.startCycle = startCycle; E.receiveDraft = receiveDraft; E.selfDraft = selfDraft; E.curatedChanged = curatedChanged; E.blockChanges = blockChanges; E.unverifiedClaims = unverifiedClaims; E.openClaims = openClaims; E.approve = approve; E.keepImport = keepImport; E.importedWork = importedWork; E.skip = skip; E.advance = advance; E.singleWitness = singleWitness; E.phaseModel = phaseModel; E.setPhaseModel = setPhaseModel; E.modelFor = modelFor; E.taskClass = taskClass; E.tierLadder = tierLadder; E.nextTierModel = nextTierModel; E.family = family; E.familyInfo = familyInfo; E.secondReaderModel = secondReaderModel; E.reviveTextSkips = reviveTextSkips; E.reopen = reopen; E.staleFrom = staleFrom; E.nextDue = nextDue; E.reapprove = reapprove; E.isStale = isStale; E.sameRequest = sameRequest; E.checksKey = checksKey; E.freshChecks = freshChecks; E.downstream = downstream; E.stampApproval = stampApproval;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

@@ -42,7 +42,7 @@ export function findModel(name) {
 		if (hit) return known ? { ...known, file: hit } : { file: hit, title: path.basename(hit) };
 	}
 	if (known) throw new Error(`the model ${known.title} is not on this computer. Get it with:\n  kraken get ${known.doi}\nor give --model FILE. It is not part of THREAD3; its licence is on https://doi.org/${known.doi}`);
-	throw new Error(`no model "${name}": give a file, or one of ${T3ED.KRAKEN_MODELS.map(m => m.name).join(', ')}`);
+	throw new Error(`no model "${name}": give a file, or one of ${T3ED.KRAKEN_MODELS.filter(m => !m.finds).map(m => m.name).join(', ')}`);
 }
 function python(py, args) {
 	return new Promise((res, rej) => {
@@ -61,6 +61,7 @@ async function pool(jobs, n) {
 	return out;
 }
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+const named = m => m.title + (m.doi ? ` (doi:${m.doi})` : '');
 const many = (n, one, more) => `${n} ${n === 1 ? one : more || one + 's'}`;
 
 export const krakenCommands = {
@@ -71,13 +72,20 @@ export const krakenCommands = {
 		if (!images.length) throw new Error(o.material ? `no image in ${o.material}` : 'this project has no page image: add one with material DIR --image FILE');
 		const busy = ['layout', 'transcribe'].filter(s => p.phases[s].cycles.length || p.phases[s].approved);
 		if (busy.length && !o.replace) throw new Error(`${busy.join(' and ')} already ${busy.length > 1 ? 'have' : 'has'} work in it. To put Kraken's text in its place, add --replace`);
-		const model = findModel(o.model || T3ED.krakenModel(lang).name), py = krakenPython(o.python), rtl = T3ED.textDir(lang) === 'rtl', way = ['--direction', rtl ? 'rtl' : 'ltr'];
+		const model = findModel(o.model || T3ED.krakenModel(lang).name);
+		if (model.finds) throw new Error(`${model.title} finds lines and does not read them: give it with --lines, and a reading model with --model`);
+		// the line finder: the one asked for, else the one made for the same books, else Kraken's own
+		let finder = null;
+		if (o.lines) finder = findModel(o.lines);
+		else if (model.lines) try { finder = findModel(model.lines); } catch (e) { console.log(`Kraken's own line finder is used: ${e.message}`); }
+		if (!o.model && model.print) console.log(`${model.title} is for manuscripts. For a printed book use --model ${model.print}.`);
+		const py = krakenPython(o.python), rtl = T3ED.textDir(lang) === 'rtl', way = ['--direction', rtl ? 'rtl' : 'ltr'];
 		const cores = os.cpus().length, workers = Math.max(1, Math.min(+o.workers || Math.floor(cores / 3), 8, Math.max(1, Math.floor(os.totalmem() / 4e9)))), threads = ['--threads', String(Math.max(1, Math.floor(cores / workers / 1.5)))];
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 't3kraken-')), t0 = Date.now(), at = n => path.join(tmp, n);
 		try {
 			await pool(images.map((im, i) => async () => { fs.writeFileSync(at(`${i}.img`), await bytes(im.url)); }), 4);
 			console.log(`Finding the lines of ${many(images.length, 'page')}...`);
-			await pool(images.map((im, i) => () => python(py, ['segment', at(`${i}.img`), at(`${i}.seg.json`), ...way, ...threads])), workers);
+			await pool(images.map((im, i) => () => python(py, ['segment', at(`${i}.img`), at(`${i}.seg.json`), ...(finder ? ['--model', finder.file] : []), ...way, ...threads])), workers);
 			let version = '';
 			const pages = images.map((im, i) => {
 				const s = read(at(`${i}.seg.json`)), a = T3ED.arrangeLines(s.lines, s.size[0], s.size[1], { rtl });
@@ -107,7 +115,7 @@ export const krakenCommands = {
 				});
 			}
 			await pool(jobs, workers);
-			const xml = T3ED.krakenPAGE(some.map(x => x[0])), what = `Kraken ${version}, model ${model.title}${model.doi ? ` (doi:${model.doi})` : ''}`;
+			const xml = T3ED.krakenPAGE(some.map(x => x[0])), what = `Kraken ${version}, model ${named(model)}${finder ? `, lines found by ${named(finder)}` : ''}`;
 			const keep = path.join(path.dirname(taskDir(dir, 'x', 1)), 'kraken');
 			fs.mkdirSync(keep, { recursive: true });
 			fs.writeFileSync(path.join(keep, 'page.xml'), xml);

@@ -5,7 +5,9 @@
 	cli/commands-kraken.mjs runs Kraken between the two. Part of T3ED
 	(thread3-edition.js).
 
-	KRAKEN_MODELS                 -> [{ name, file, doi, title, langs, note }], the models THREAD3 suggests. None is bundled
+	KRAKEN_MODELS                 -> [{ name, file, doi, title, langs, note, lines, print }], the models THREAD3 suggests. None
+	                                 is bundled. lines names the model that finds lines for the same books (its own entry
+	                                 has finds: 'lines'); print names the model for printed books in that language
 	krakenModel(language)         -> the one suggested for a language
 	arrangeLines(lines, w, h, { rtl }) -> { columns, outside, split, initials }: lines are { b: baseline, p: outline },
 	                                 points in pixels. columns are in reading order, each with its lines from the top.
@@ -25,7 +27,9 @@
 		{ name: 'ppocr', file: 'medium.safetensors', doi: '10.5281/zenodo.21788410', title: 'PP-OCRv6 (medium)', langs: /hebrew|aramaic|yiddish|^(he|heb|hbo|arc|yi|yid|jpa)\b/i, note: 'many scripts, print and handwriting' },
 		{ name: 'biblia', file: 'BiblIA_01.mlmodel', doi: '10.5281/zenodo.5468286', title: 'BiblIA: medieval Hebrew manuscripts', note: 'medieval Hebrew hands' },
 		{ name: 'catmus', file: 'catmus-medieval-1.6.0.mlmodel', doi: '10.5281/zenodo.21488839', title: 'CATMuS Medieval 1.6', langs: /latin|french|occitan|castilian|spanish|catalan|italian|^(la|lat|fr|fro|frm|oc|pro|es|osp|ca|it)\b/i, note: 'medieval Latin and Romance; round and long s are not told apart' },
-		{ name: 'greekNFC', file: 'greek_minuscule_s9-12_NFC.mlmodel', doi: '10.5281/zenodo.15838142', title: 'Greek minuscule, 9th to 12th century', langs: /greek|^(grc|el|gre|gkm)\b/i, note: 'minuscule only: expect a poor reading of majuscule' }
+		{ name: 'greekNFC', file: 'greek_minuscule_s9-12_NFC.mlmodel', doi: '10.5281/zenodo.15838142', title: 'Greek minuscule, 9th to 12th century', langs: /greek|^(grc|el|gre|gkm)\b/i, note: 'minuscule only: expect a poor reading of majuscule', print: 'greekPrint' },
+		{ name: 'greekPrint', file: 'CLLG - 3.safetensors', doi: '10.5281/zenodo.23999544', title: 'CLLG Polytonic Greek 3', note: 'printed editions, with ligatures, and Latin in the same line; not for manuscripts', lines: 'greekPrintLines' },
+		{ name: 'greekPrintLines', file: 'cllg-combined.safetensors', doi: '10.5281/zenodo.24077353', title: 'CLLG Ancient Greek printed edition segmentation', note: 'finds the lines of printed Greek editions', finds: 'lines' }
 	];
 	function krakenModel(language) {
 		var l = String(language || '').trim();

@@ -17,7 +17,7 @@ const two = (n = 12) => Array.from({ length: n }, (_, i) => [line(100, 450, 200 
 const ys = c => c.map(l => l.b[0][1]);
 
 test('a model is suggested by language, given as a name or a code', () => {
-	for (const [l, m] of [['Hebrew', 'ppocr'], ['he', 'ppocr'], ['Aramaic', 'ppocr'], ['Latin', 'catmus'], ['la', 'catmus'], ['Old French', 'catmus'], ['Ancient Greek', 'greekNFC'], ['grc', 'greekNFC'], ['Georgian', 'ppocr'], ['', 'ppocr']]) assert.equal(T3ED.krakenModel(l).name, m, l);
+	for (const [l, m] of [['Hebrew', 'ppocr'], ['he', 'ppocr'], ['Aramaic', 'ppocr'], ['Latin', 'catmus'], ['la', 'catmus'], ['Old French', 'catmus'], ['Ancient Greek', 'greekNFC'], ['grc', 'greekNFC'], ['Georgian', 'ppocr'], ['Greek', 'greekNFC'], ['', 'ppocr']]) assert.equal(T3ED.krakenModel(l).name, m, l);
 	assert.ok(T3ED.KRAKEN_MODELS.every(m => /^10\.5281\/zenodo\.\d+$/.test(m.doi)));
 });
 test('columns are read in the order of the script, each from the top', () => {
@@ -67,6 +67,7 @@ test('each page is matched to its own image by name, also when only some images 
 const FAKE = `#!/usr/bin/env node
 const fs=require('fs'),a=process.argv.slice(2);if(a[0]==='-c')process.exit(0);
 const [,what,img,out]=a,o=k=>a[a.indexOf(k)+1];
+if(what==='segment'&&a.includes('--model')&&!/lines\\.mlmodel$/.test(o('--model'))){console.error('RuntimeError: not a line finder');process.exit(1)}
 const L=[];for(let i=0;i<8;i++)for(const x of [100,550])L.push({b:[[x,200+50*i],[x+350,200+50*i]],p:[[x,170+50*i],[x+350,170+50*i],[x+350,212+50*i],[x,212+50*i]]});
 if(what==='segment'){fs.writeFileSync(out,JSON.stringify({version:'7.3',size:[1000,700],lines:L}));process.exit(0)}
 if(!/fake\\.mlmodel$/.test(o('--model'))){console.error('RuntimeError: bad model');process.exit(1)}
@@ -95,5 +96,22 @@ test('the command: from the page image to a checked-line task, in reading order'
 		assert.match(w.NOTES, /Kraken 7\.3, model fake\.mlmodel/); assert.equal(p.item.language, 'Latin'); assert.match(w.WORK, /ltr/);
 		assert.match(fs.readFileSync(path.join(d, 'tasks/linecheck-transcribe-1/page-1/prompt.md'), 'utf8'), /9\tl8 ltr/);
 		assert.throws(() => cli('kraken', d, '--python', py, '--model', model), /--replace/);
+		// a line finder of one's own, and the one that goes with a model
+		const again = ['kraken', d, '--replace', '--no-check', '--language', 'Greek', '--python', py];
+		const notes = () => JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8')).phases.transcribe.approved.NOTES;
+		assert.throws(() => cli(...again, '--model', model, '--lines', model), /not a line finder/);
+		fs.writeFileSync(path.join(base, 'my-lines.mlmodel'), 'x');
+		cli(...again, '--model', model, '--lines', path.join(base, 'my-lines.mlmodel'));
+		assert.match(notes(), /lines found by my-lines\.mlmodel/);
+		assert.throws(() => cli(...again, '--model', 'greekPrint'), /kraken get 10\.5281\/zenodo\.23999544/);
+		const got = path.join(base, 'kraken-models', 'x'); fs.mkdirSync(got, { recursive: true });
+		fs.writeFileSync(path.join(got, 'CLLG - 3.safetensors'), 'x');
+		assert.throws(() => cli(...again, '--model', 'greekPrintLines'), /not on this computer/);
+		// the fake reader turns any other model down, which is far enough to see the finder left out, then taken
+		let out = spawnSync('node', [path.join(ROOT, 'cli/thread3.mjs'), ...again, '--model', 'greekPrint'], { encoding: 'utf8', env: { ...process.env, XDG_DATA_HOME: base, THREAD3_KRAKEN: '', THREAD3_KRAKEN_MODELS: '' } });
+		assert.match(out.stdout, /own line finder is used[\s\S]*zenodo\.24077353/); assert.match(out.stderr, /bad model/);
+		fs.writeFileSync(path.join(got, 'cllg-combined.safetensors'), 'x');
+		assert.throws(() => cli(...again, '--model', 'greekPrintLines'), /finds lines and does not read/);
+		assert.throws(() => cli(...again, '--model', 'greekPrint'), /not a line finder/, 'the finder that goes with the model is passed on');
 	} finally { fs.rmSync(base, { recursive: true, force: true }); }
 });

@@ -2,8 +2,9 @@
 cli/kraken_read.py - run by `thread3.mjs kraken` with the Python of the user's own Kraken (7 or later).
 Nothing here is part of Kraken; it only calls its public task API.
 
-  kraken_read.py segment IMAGE OUT.json --direction rtl|ltr [--threads N]
-      -> { version, size: [w, h], lines: [{ b: baseline, p: outline }] }, in pixels of the upright image
+  kraken_read.py segment IMAGE OUT.json --direction rtl|ltr [--model FILE] [--threads N]
+      -> { version, size: [w, h], lines: [{ b: baseline, p: outline }] }, in pixels of the upright image.
+         Without --model, Kraken's own line finder
   kraken_read.py read IMAGE OUT.json --lines LINES.json --model FILE --direction rtl|ltr [--threads N]
       LINES.json: [{ id, b, p }]
       -> { version, lines: [{ id, chars: [[char, confidence, x0, x1], ...] }] }, characters in reading order
@@ -39,7 +40,7 @@ def main():
     if o.what == 'segment':
         from kraken.configs import SegmentationInferenceConfig
         from kraken.tasks import SegmentationTaskModel
-        s = SegmentationTaskModel.load_model().predict(im, SegmentationInferenceConfig(text_direction=direction))
+        s = SegmentationTaskModel.load_model(o.model).predict(im, SegmentationInferenceConfig(text_direction=direction))
         res = {'version': v, 'size': im.size, 'lines': [{'b': pts(l.baseline), 'p': pts(l.boundary)} for l in s.lines if l.baseline and l.boundary]}
     else:
         from kraken.configs import RecognitionInferenceConfig

@@ -429,6 +429,7 @@ var T3ED = (function(E) {
 		selfDraft: E.selfDraft,
 		curatedChanged: E.curatedChanged,
 		approve: E.approve,
+		importedWork: E.importedWork,
 		skip: E.skip,
 		reopen: E.reopen,
 		staleFrom: E.staleFrom,

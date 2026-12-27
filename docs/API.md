@@ -694,7 +694,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (461)
+## Appendix A. `T3ED` exports in full (462)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -721,7 +721,7 @@ provenance, cycleKind, KIND_LABEL, revisionDesc, AXES, checkAxis, axisCounts, ac
 integrityChecks, staleMaterials, staleCitations, untracedQuotes, labelEchoes, layerLoss,
 bracketTokens, bracketGaps, hyphenSplits, copiedShare, longS, authorities, newProject, setupOrient,
 addMaterial, inputsFor, approvedIds, scriptProfile, buildPrompt, buildIndependentPrompt, promptToText,
-describePrompt, parseSuggestion, startCycle, receiveDraft, selfDraft, curatedChanged, approve,
+describePrompt, parseSuggestion, startCycle, receiveDraft, selfDraft, curatedChanged, approve, importedWork,
 chatResidue, approvalSheet, repeatedRun, skip, reopen, staleFrom, nextDue, reapprove, isStale,
 downstream, advance, approved, approvedWork, SCOPES, scopeFromText, blockChanges, unverifiedClaims,
 openClaims, splice, spliceSources, edition, progress, blocksToText, upgrade, publication, oddSchema,

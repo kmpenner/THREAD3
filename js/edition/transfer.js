@@ -247,6 +247,7 @@
 		}
 		if (pkt.needsReview) ph.needsReview = pkt.needsReview;
 		if (mode === 'approve' && pkt.approved) {
+			E.keepImport(ph);
 			ph.approved = clone(pkt.approved);
 			ph.status = 'approved';
 			applyApproved(project, stage, ph.approved);
