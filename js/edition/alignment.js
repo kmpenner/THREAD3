@@ -20,6 +20,8 @@
 	function textDir(lang) {
 		lang = String(lang || '').toLowerCase();
 		if (/-(latn|grek|cyrl|copt)\b/.test(lang)) return 'ltr';
+		// a project's language is often a name, not a code
+		if (/\b(hebrew|aramaic|syriac|arabic|persian|urdu|yiddish|samaritan|mandaic)\b/.test(lang)) return 'rtl';
 		if (/-(hebr|arab|syrc|samr|thaa|nkoo)\b/.test(lang)) return 'rtl';
 		return RTL.indexOf(lang) >= 0 || RTL.indexOf(lang.split('-')[0]) >= 0 ? 'rtl' : 'ltr';
 	}

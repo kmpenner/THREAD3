@@ -176,6 +176,8 @@ Checks appear above the blocks (`✓` ok, `⚠` warning, `✕` error):
   - Put letters that are lost, but that you are sure of, in square brackets in the box: `corpu[s]`. They go into the text as `<supplied>`.
   - Differences in points, punctuation and abbreviation marks are not listed. Two readings can agree and both be wrong, so still read the page.
   - If Autopilot approved Reread, reopen it to settle its readings.
+- **Check an imported text line by line:** In Transcribe or Reread, for a text that came in with its layout (from Kraken, eScriptorium or Transkribus). The model sees each line of the image, cut level, beside its text, and corrects only what was misread. The result is a new draft that lists every changed line beside its image, each with a button to put the old reading back. You approve it as usual. Errors the model misses are not listed. It costs one call a page.
+  - From the command line: `import DIR --file FILE --language Latin`, then `linecheck DIR`, and `linecheck DIR --ingest` when the agent has replied.
 - **Line boxes:** In Layout, Transcribe and Reread, open **Line boxes** to mark each written line on the image.
   - **Find lines** proposes them from the ink and follows each line where it slopes or bends. The image itself is not turned; each line's crop is cut along the line, so it comes out level.
   - If it takes in marginal notes or the edge of the page, press **Draw text area**, drag a box round the main text (one for each column), and press **Find lines** again.
@@ -586,6 +588,8 @@ node cli/thread3.mjs mcp DIR                             # read-only MCP server 
 node cli/thread3.mjs prepare DIR STAGE [--guidance "..."]   # writes DIR/tasks/STAGE-N/
 # Agent reads task folder and writes reply.md + run.json
 node cli/thread3.mjs ingest DIR STAGE                       # verifies hashes, records draft & checks
+node cli/thread3.mjs import DIR --file FILE [--language L]    # TEI, PAGE, ALTO or hOCR
+node cli/thread3.mjs linecheck DIR [STAGE] [--ingest]        # check an imported text line by line
 node cli/thread3.mjs curate DIR STAGE BLOCK --file FILE     # editor edits a block
 node cli/thread3.mjs approve DIR STAGE                      # editor approves (agent never approves)
 node cli/thread3.mjs return DIR STAGE --feedback "..."      # editor requests redraft

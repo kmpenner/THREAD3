@@ -410,7 +410,7 @@ function renderMain() {
 			+ (ph.imported ? '<div class="panel"><h2>Imported <span class="who h">' + esc(ph.imported.file) + '</span></h2><p class="hint">Imported ' + esc(ph.imported.date.slice(0, 10)) + '. The checks below were run on it as on a draft; reopen the phase to correct it.</p><div id="checks">' + checksHTML(ph.importChecks || []) + '</div></div>' : '')
 			+ (a.WORK && s !== 'publish' && typeof phaseExportsHTML === 'function' ? phaseExportsHTML(s) : '')
 			+ (a.WORK && (s === 'transcribe' || s === 'reread') && typeof Boxes !== 'undefined' && Boxes.panelHTML(s) ? '<div class="panel">' + Boxes.panelHTML(s) + '</div>' : '')
-			+ (a.WORK && !aiOff() ? Signs.panelHTML(s) : '')
+			+ (a.WORK && !aiOff() ? DraftCheck.panelHTML(s, null) + Signs.panelHTML(s) : '')
 			+ (s === 'odd' ? '<div class="panel"><h2>The schema</h2><div class="actions"><button class="primary" id="dlODD">Download odd.xml</button></div></div>' : '')
 			+ (s === 'publish' ? publishPanel() : '')
 			+ (P.current ? '<div class="actions"><span class="sp"></span><a class="t3-btn primary" href="#' + P.current + '">Continue to ' + esc(info(P.current).label) + ' →</a></div>' : '')

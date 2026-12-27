@@ -419,6 +419,15 @@ Key entry points by concern:
   `unsettle(project, blocks, key)` takes it back. `settleText(work, place, choice)` gives the edited
   text alone; letters in square brackets (`corpu[s]`) go into `<supplied>`. `settleSpot(project, work, page, line, at)` says where on which image a place is, from
   `project.linePoints` or matching line boxes, or null.
+- **An imported draft checked line by line:** `checkPages(project, work)` returns `{ pages, unplaced }`, each page
+  with its image `key` and its `lines` (`{ i, page, n, box, text, marked }`); `unplaced` are the lines with no known
+  place on an image. `checkSheets(lines, w, h)` plans the numbered sheets of lines, which `T3ENH.sheets(src, lines)`
+  draws in the browser. `draftCheckPrompt(project, page, urls)` asks a model for the lines it would change;
+  `readDraftCheck(text, lines)` reads the reply, and throws if it is not a list of lines or `NONE`.
+  `correctLines(work, page, replies)` returns `{ xml, changes, held }`: unchanged words keep their markup, and a line
+  that seems to belong to its neighbour, or crosses other markup, is held back.
+  `recordDraftCheck(project, stage, results, meta)` makes a new draft of it (never an approved one), with the list in
+  `cycle.draftCheck`, or returns null if nothing changed; `undoDraftChange(cycle, k)` puts one line back.
 - **A closer look at one place:** `settleCrops(project, work, place)` returns `[{ kind, key, label, box }]`, the
   parts of the images to cut (`line`, `word`, `alike`, `letter`; `box` in shares of the image);
   `settleAlike(work, place, max)` the clear words most like the readings, and `settleDiffer(place)` the letters
@@ -571,7 +580,7 @@ they are documented so page code can be understood. Entry points:
 | `T3IDENT`, `T3BRIEFS` | `js/thread3-formedit.js` | `mount(host, opts)` form editors for Orient identification JSON and Plan briefs; the mounted editor exposes `get()`/`set(…)`. |
 | `T3READ` | `js/thread3-reading.js` | `layout(xml, { DOMParser, settings })` → `{ head, shelf, footer, pages: [{ n, lines: [{ n, html }], notes: [{ mark, html }] }] }`; `html(xml, opts)`; `docx(xml, opts)` → `Uint8Array`; `fold`, `align`. |
 | `T3LINES` | `js/thread3-lines.js` | `count({ width, height, data })` → `{ lines, spacing, top, bottom, peaks, confidence }` (RGBA bytes); `measure(url, { maxHeight })` → same, browser-only. |
-| `T3ENH` | `js/thread3-enhance.js` | `enhance({ width, height, data }, { low, high })`; `skew(img, { range, step })` → degrees; `url(url, { maxHeight, deskew })` → `Promise<{ dataURL, angle }>` (browser-only); `strips(url, target)` → `Promise<[{ plan, url }]>`, a page's columns cut out for the model (browser-only). |
+| `T3ENH` | `js/thread3-enhance.js` | `enhance({ width, height, data }, { low, high })`; `skew(img, { range, step })` → degrees; `url(url, { maxHeight, deskew })` → `Promise<{ dataURL, angle }>` (browser-only); `sheets(src, lines)` → `Promise<[url]>`, the lines cut level and numbered (browser-only); `strips(url, target)` → `Promise<[{ plan, url }]>`, a page's columns cut out for the model (browser-only). |
 | `T3ALIGN` | `js/thread3-alignedit.js` | `units(xml)` → `[{ at, end, kind, text, ids }]`; `canLink`/`link`, `canUnlink`/`unlink` (string-based, as `T3ED.alignment`). |
 
 ---
@@ -681,7 +690,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (450)
+## Appendix A. `T3ED` exports in full (457)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -752,6 +761,7 @@ WORD_PAIRS, textWords, readWordList, wordListText, setWordList, wordPairs, unkno
 signNote, setSignList, proposeSignList, glyphsLacking, setGlyphs, glyphsFromSigns, glyphLines, readGlyphLines, markGlyphs, addGlyphs, readGlyphs, plainGlyphs, glyphKey, planStrips, stripTargets, insertStrips,
 lineCounts, settlePlaces, settleText, settle, unsettle, settleSpot, settleExamples, imageOfPage, linePointsKey,
 settleAlike, settleDiffer, settleCrops, lookPrompt, readLook, setLook,
+checkPages, checkSheets, draftCheckPrompt, readDraftCheck, correctLines, recordDraftCheck, undoDraftChange,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

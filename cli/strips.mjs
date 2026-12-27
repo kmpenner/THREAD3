@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process';
 
 let tool, told = false;
-function magick(args, input) {
+export function magick(args, input) {
 	if (tool === undefined) tool = ['magick', 'convert'].find(t => { const r = spawnSync(t, ['-version'], { encoding: 'utf8' }); return !r.error && /ImageMagick/.test(r.stdout); }) || null;
 	if (!tool) return null;
 	const r = spawnSync(tool, args, { input, maxBuffer: 1 << 29 });

@@ -26,6 +26,7 @@ import { blocks as blocks_senses } from './usability/senses.mjs';
 import { blocks as blocks_unknown } from './usability/unknown-words.mjs';
 import { blocks as blocks_signs } from './usability/signs.mjs';
 import { blocks as blocks_settle } from './usability/settle.mjs';
+import { blocks as blocks_draftCheck } from './usability/draft-check.mjs';
 import { blocks as blocks_line_follow } from './usability/line-follow.mjs';
 import { blocks as blocks_notes } from './usability/notes.mjs';
 import { blocks as blocks_references } from './usability/references.mjs';
@@ -104,6 +105,7 @@ try {
 		{ name: 'unknown words', blocks: blocks_unknown },
 		{ name: 'sign list', blocks: blocks_signs },
 		{ name: 'settle readings', blocks: blocks_settle },
+		{ name: 'draft check', blocks: blocks_draftCheck },
 		{ name: 'line boxes', blocks: blocks_line_follow },
 		{ name: 'notes', blocks: blocks_notes },
 		{ name: 'proposals', blocks: blocks_proposals },

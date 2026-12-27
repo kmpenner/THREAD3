@@ -97,6 +97,6 @@
 		project.looks[place.key] = Object.assign({}, look, { at: new Date().toISOString() });
 	}
 
-	E.settleAlike = settleAlike; E.settleDiffer = settleDiffer; E.settleCrops = settleCrops;
+	E.settleLikeness = likeness; E.settleAlike = settleAlike; E.settleDiffer = settleDiffer; E.settleCrops = settleCrops;
 	E.lookPrompt = lookPrompt; E.readLook = readLook; E.setLook = setLook;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

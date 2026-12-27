@@ -150,6 +150,38 @@ var T3ENH = (function() {
 		for (var i = 1; i < mid.length; i++) if (x <= mid[i][0]) return mid[i - 1][1] + (mid[i][1] - mid[i - 1][1]) * (x - mid[i - 1][0]) / ((mid[i][0] - mid[i - 1][0]) || 1);
 		return mid[mid.length - 1][1];
 	}
+	function level(x, im, b, k, left, top, wide, high) {
+		var W = im.naturalWidth, H = im.naturalHeight, h = (b[3] - b[1]) * H;
+		for (var to = 0; to < wide; to += 4) {
+			x.save(); x.beginPath(); x.rect(left + to, top, Math.min(4, wide - to), high); x.clip();
+			x.drawImage(im, b[0] * W + (to - 8) / k, (b[1] + shiftAt(b[4], b[0] + (to + 2) / k / W)) * H, 20 / k, h, left + to - 8, top, 20, high);
+			x.restore();
+		}
+	}
+	/*
+		Many lines on numbered sheets, each cut level: lines are those of one
+		page from T3ED.checkPages. → Promise of data URLs.
+	*/
+	function sheets(src, lines) {
+		return new Promise(function(resolve, reject) {
+			var im = new Image();
+			im.crossOrigin = 'anonymous';
+			im.onload = function() {
+				try {
+					resolve(T3ED.checkSheets(lines, im.naturalWidth, im.naturalHeight).map(function(s) {
+						var c = document.createElement('canvas'); c.width = s.w; c.height = s.h;
+						var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, s.w, s.h);
+						s.rows.forEach(function(r) { level(x, im, r.box[4] ? r.box : r.box.concat([[[0, 0]]]), r.k, r.x, r.y, r.w, r.h); });
+						x.fillStyle = '#c80000'; x.font = 'bold 28px sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+						s.rows.forEach(function(r) { x.fillText(String(r.i), r.x - 8, r.y + r.h / 2); });
+						return c.toDataURL('image/jpeg', 0.92);
+					}));
+				} catch (err) { reject(new Error('The image cannot be cut (the server does not allow it): ' + err.message)); }
+			};
+			im.onerror = function() { reject(new Error('Could not load the page image')); };
+			im.src = src;
+		});
+	}
 	function cut(src, boxes) {
 		return new Promise(function(resolve, reject) {
 			var im = new Image();
@@ -165,11 +197,7 @@ var T3ENH = (function() {
 						else {
 							// each slice is drawn a little wider than it is shown, so that no seam is left between them
 							x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-							for (var to = 0; to < c.width; to += 4) {
-								x.save(); x.beginPath(); x.rect(to, 0, 4, c.height); x.clip();
-								x.drawImage(im, b[0] * W + (to - 8) / k, (b[1] + shiftAt(b[4], b[0] + (to + 2) / k / W)) * H, 20 / k, h, to - 8, 0, 20, c.height);
-								x.restore();
-							}
+							level(x, im, b, k, 0, 0, c.width, c.height);
 						}
 						return c.toDataURL('image/jpeg', 0.92);
 					}));
@@ -180,7 +208,7 @@ var T3ENH = (function() {
 		});
 	}
 
-	return { enhance: enhance, skew: skew, url: url, strips: strips, cut: cut };
+	return { enhance: enhance, skew: skew, url: url, strips: strips, sheets: sheets, cut: cut };
 })();
 if (typeof window !== 'undefined') window.T3ENH = T3ENH;
 if (typeof module !== 'undefined') module.exports = T3ENH;

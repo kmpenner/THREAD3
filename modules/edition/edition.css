@@ -666,3 +666,8 @@ i.t3b-bend { width: 12px; height: 12px; border-radius: 50%; background: #f5b800;
 .st-pick bdi, .st-letter { font-size: 1.3em; }
 .st-own { display: inline-flex; gap: .2rem; min-width: 0; }
 .st-own input { width: 9em; min-width: 0; }
+.dc-pic { overflow-x: auto; margin: .3rem 0; }
+.dc-pic img { display: block; max-width: 100%; min-height: 2rem; }
+#draftCheckList bdi { font-size: 1.2em; }
+#draftCheckList del { color: var(--t3-danger); }
+#draftCheckList ins { color: var(--t3-ok); }
