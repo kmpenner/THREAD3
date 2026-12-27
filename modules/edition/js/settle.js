@@ -17,9 +17,17 @@ var Settle = (function() {
 		(P.materials || []).forEach(function(m) { (m.images || []).forEach(function(im) { if (m.id + '/' + im.name === key) url = im.url; }); });
 		return url;
 	}
+	// how far the line falls by the place, in shares of the height for one of the width
+	function fall(spot) {
+		var m = spot.mid, i = 1;
+		if (!m) return 0;
+		while (i < m.length - 1 && m[i][0] < spot.x) i++;
+		var a = m[Math.max(0, i - 2)], b = m[Math.min(m.length - 1, i + 1)];
+		return (b[1] - a[1]) / ((b[0] - a[0]) || 1);
+	}
 	// a window on the page, a line about 60 pixels high; the place is worked out, so it is approximate
 	function windowHTML(spot, cls) {
-		return '<div class="st-win ' + cls + '" data-x="' + spot.x + '" data-y="' + spot.y + '" data-pitch="' + spot.pitch + '" tabindex="0" role="group" aria-label="The page image at this place; scroll to see more"><div class="st-in"><img src="' + esc(urlOf(spot.key)) + '" alt=""/>'
+		return '<div class="st-win ' + cls + '" data-x="' + spot.x + '" data-y="' + spot.y + '" data-pitch="' + spot.pitch + '" data-fall="' + fall(spot) + '" tabindex="0" role="group" aria-label="The page image at this place; scroll to see more"><div class="st-in"><img src="' + esc(urlOf(spot.key)) + '" alt=""/>'
 			+ '<i class="st-mark" style="left:' + (100 * (spot.x - spot.w / 2)).toFixed(2) + '%;width:' + (100 * spot.w).toFixed(2) + '%;top:' + (100 * (spot.y - spot.pitch / 2)).toFixed(2) + '%;height:' + (100 * spot.pitch).toFixed(2) + '%"></i></div></div>';
 	}
 	// the place enlarged, then the clear words most like it and clear examples of the letters in question
@@ -92,6 +100,9 @@ var Settle = (function() {
 				if (!img.naturalWidth || !el.clientWidth) return;
 				var h = Math.min((el.classList.contains('st-small') ? 44 : el.classList.contains('st-near') ? 120 : 60) / +el.getAttribute('data-pitch'), 3 * img.naturalHeight);
 				img.style.height = h + 'px'; img.style.width = h * img.naturalWidth / img.naturalHeight + 'px';
+				// the page is turned about the place, so that a sloping line lies level under the frame
+				var turn = -Math.atan(+el.getAttribute('data-fall') * img.naturalHeight / img.naturalWidth);
+				if (turn) { img.style.transformOrigin = 100 * el.getAttribute('data-x') + '% ' + 100 * el.getAttribute('data-y') + '%'; img.style.transform = 'rotate(' + turn + 'rad)'; }
 				el.scrollLeft = +el.getAttribute('data-x') * img.clientWidth - el.clientWidth / 2;
 				el.scrollTop = +el.getAttribute('data-y') * h - el.clientHeight / 2;
 			};

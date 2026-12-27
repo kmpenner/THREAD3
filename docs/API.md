@@ -422,7 +422,8 @@ Key entry points by concern:
 - **A closer look at one place:** `settleCrops(project, work, place)` returns `[{ kind, key, label, box }]`, the
   parts of the images to cut (`line`, `word`, `alike`, `letter`; `box` in shares of the image);
   `settleAlike(work, place, max)` the clear words most like the readings, and `settleDiffer(place)` the letters
-  they differ in. `T3ENH.cut(src, boxes)` cuts them, enlarged. `lookPrompt(project, place, crops)` asks a model,
+  they differ in. `T3ENH.cut(src, boxes)` cuts them, enlarged. Where a line's course is known, `box` has a fifth
+  member, `[[x, dy], ...]`, and the crop comes out level. `lookPrompt(project, place, crops)` asks a model,
   with a `url` on each crop; `readLook(text)` returns `{ reading, why, strokes, sure }` or null; and
   `setLook(project, place, look)` keeps it in `project.looks`, so that `settlePlaces` offers it as a reading.
 - **Line boxes:** `findBoxes(gray, w, h, n, areas)` proposes `{ width, height, columns: [{ box, lines }] }`

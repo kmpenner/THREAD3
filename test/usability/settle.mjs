@@ -36,6 +36,19 @@ export const blocks = [
 			await page.waitForFunction(() => /גנזת/.test((document.querySelectorAll('.st-card')[1].querySelector('.st-look') || {}).textContent || ''), { timeout: 8000 });
 			const lk = await page.evaluate(() => { const c = document.querySelectorAll('.st-card')[1], q = window._st.asked; return { pics: q.parts.filter(x => x.type === 'image_url' && /^data:image\/jpeg/.test(x.image_url.url)).length, text: c.querySelector('.st-look').textContent, picks: [...c.querySelectorAll('[data-st-pick]')].map(b => b.textContent), typed: c.querySelector('.st-own input').value, near: c.querySelector('.st-near').clientHeight, open: c.querySelector('.st-ex').open, work: lastCycle('reread').curated.WORK }; });
 			check('Settle readings: a closer look sends crops, gives a reading and a reason, and changes nothing itself', lk.pics >= 2 && /no foot.*fairly sure/.test(lk.text) && lk.picks.includes('גנזת') && lk.typed === 'typed' && lk.open && lk.near > 100 && !lk.work.includes('גנזת'), JSON.stringify(lk));
+			// a sloping line comes out level in its crop: the ink's height at the left and right ends
+			const lev = await page.evaluate(async () => {
+				const cv = document.createElement('canvas'); cv.width = 1000; cv.height = 600; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1000, 600);
+				x.strokeStyle = '#000'; x.lineWidth = 6; x.beginPath(); x.moveTo(100, 250); x.lineTo(900, 350); x.stroke();
+				const box = [.15, .35, .85, .65], urls = await T3ENH.cut(cv.toDataURL(), [box, box.concat([[[.1, -50 / 600], [.9, 50 / 600]]])]), out = [];
+				for (const u of urls) {
+					const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const y = c.getContext('2d'); y.drawImage(im, 0, 0);
+					const at = px => { const d = y.getImageData(px, 0, 1, c.height).data; let s = 0, n = 0; for (let i = 0; i < c.height; i++) if (d[4 * i] < 100) { s += i; n++; } return s / n; };
+					out.push(Math.abs(at(20) - at(c.width - 20)) / c.height);
+				}
+				return out;
+			});
+			check('Settle readings: the crop of a sloping line is level when its course is known', lev[0] > .3 && lev[1] < .02, JSON.stringify(lev));
 			await page.evaluate(() => { T3LLM.complete = async () => ({ text: 'No idea.' }); document.querySelector('[data-st-look]').click(); });
 			await page.waitForFunction(() => /gave no reading/.test(document.body.innerText) && !document.querySelector('[data-st-look][disabled]'), { timeout: 8000 });
 			check('Settle readings: a reply without a reading is reported, and the button works again', true);

@@ -23,6 +23,18 @@ test('the crops are the line with its neighbours, the word with room on both sid
 	assert.deepEqual(T3ED.settleCrops({}, W, place(p)), []);
 });
 
+test('a crop of a line whose course is known carries it, and one without is a plain box', () => {
+	const p = P(), L = p.lineBoxes['M1/a.jpg'].columns[0].lines;
+	assert.ok(T3ED.settleCrops(p, W, place(p)).every(c => c.box.length === 4));
+	L[1] = [100, 200, 900, 300, { mid: [[100, 220], [900, 280]], half: 20 }];
+	const [line, word] = T3ED.settleCrops(p, W, place(p)).map(c => c.box);
+	assert.equal(line.length, 5);
+	const y = (line[1] + line[3]) / 2;
+	assert.deepEqual(line[4].map(([x, dy]) => [x, +(y + dy).toFixed(3)]), [[.1, .22], [.9, .28]]);
+	const s = T3ED.settleSpot(p, W, '44r', '2', place(p).at);
+	assert.ok(Math.abs((word[1] + word[3]) / 2 - s.y) < 1e-9 && Math.abs(s.y - (.22 + (s.x - .1) * .075)) < 1e-9);
+});
+
 test('the prompt shows every crop and names no reading as the present one', () => {
 	const p = P(); T3ED.setSignList(p, 'ꝰ for -us');
 	const pl = place(p), q = T3ED.lookPrompt(p, pl, T3ED.settleCrops(p, W, pl).map(c => ({ ...c, url: 'data:' + c.kind })));

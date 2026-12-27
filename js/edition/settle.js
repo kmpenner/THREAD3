@@ -304,14 +304,15 @@
 		if (set && imageKeys(project).indexOf(set.key) >= 0) {
 			var p = set.points, t = N > 1 ? i / (N - 1) : 0, mix = function(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
 			var s = mix(p[0], p[2], t), e = mix(p[1], p[3], t), c = mix(s, e, mid);
-			return { key: set.key, x: c[0], y: c[1], w: Math.abs(e[0] - s[0]) * len, pitch: N > 1 ? Math.abs(p[2][1] - p[0][1]) / (N - 1) : .03 };
+			return { key: set.key, x: c[0], y: c[1], w: Math.abs(e[0] - s[0]) * len, pitch: N > 1 ? Math.abs(p[2][1] - p[0][1]) / (N - 1) : .03, mid: s[0] === e[0] ? null : s[0] < e[0] ? [s, e] : [e, s] };
 		}
 		var key = imageOf(project, page), lb = (project.lineBoxes || {})[key], c0 = lb && lb.columns && lb.columns[/^\d+$/.test(col) ? col - 1 : col.toLowerCase().charCodeAt(0) - 97];
 		// boxes that do not match the text line for line would show the wrong line
 		if (!c0 || c0.lines.length !== N) return null;
 		var b = c0.lines[i], rtl = /[\u0590-\u08ff]/.test(joined(all[i].words));
 		var x = b[0] + (b[2] - b[0]) * (rtl ? 1 - mid : mid);
-		return { key: key, x: x / lb.width, y: E.lineYAt(b, x) / lb.height, w: (b[2] - b[0]) * len / lb.width, pitch: (b[4] ? 2 * b[4].half : b[3] - b[1]) / lb.height };
+		return { key: key, x: x / lb.width, y: E.lineYAt(b, x) / lb.height, w: (b[2] - b[0]) * len / lb.width, pitch: (b[4] ? 2 * b[4].half : b[3] - b[1]) / lb.height,
+			mid: b[4] && b[4].mid && b[4].mid.length > 1 ? b[4].mid.map(function(p) { return [p[0] / lb.width, p[1] / lb.height]; }) : null };
 	}
 	function lineCounts(project, key, work) {
 		var lb = (project && project.lineBoxes || {})[key], tr = project && project.phases && project.phases.transcribe, cols = [], names = [];

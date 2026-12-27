@@ -10,7 +10,10 @@
 
 	settleAlike(work, place, max)      -> [{ page, line, word, at }], the clear words elsewhere most like the readings
 	settleCrops(project, work, place)  -> [{ kind, key, label, box }] or []: what to cut from which image. box is
-	                                      [x0, y0, x1, y1] in shares of the image; kind is line, word, alike or letter
+	                                      [x0, y0, x1, y1] in shares of the image; kind is line, word, alike or letter.
+	                                      Where the line's course is known the box has a fifth member, [[x, dy], ...]:
+	                                      how far the writing stands below the middle of the box at x, so that
+	                                      T3ENH.cut can bring it out level
 	lookPrompt(project, place, pics)   -> the prompt; pics are the crops with a url each
 	readLook(text)                     -> { reading, why, sure } or null
 	setLook(project, place, look)      -> stores it
@@ -61,7 +64,10 @@
 			if (!s) return;
 			// where a word stands in its line is worked out from the letters before it, so leave room on both sides
 			var whole = E.settleSpot(project, work, page, line, [0, 1]), side = kind === 'line' ? whole.w * .02 : Math.max(whole.w * .12, s.w * .5);
-			out.push({ kind: kind, key: s.key, label: label, box: [clamp(s.x - s.w / 2 - side), clamp(s.y - s.pitch * up), clamp(s.x + s.w / 2 + side), clamp(s.y + s.pitch * up)] });
+			var box = [clamp(s.x - s.w / 2 - side), s.y - s.pitch * up, clamp(s.x + s.w / 2 + side), s.y + s.pitch * up];
+			// a level crop may reach over the page's edge at one end and not at the other, so only a plain one is held inside it
+			if (s.mid) box.push(s.mid.map(function(p) { return [p[0], p[1] - s.y]; })); else { box[1] = clamp(box[1]); box[3] = clamp(box[3]); }
+			out.push({ kind: kind, key: s.key, label: label, box: box });
 		};
 		add('line', 'The line, between the lines above and below it', place.page, place.line, [0, 1], 1.5);
 		if (!out.length) return out;

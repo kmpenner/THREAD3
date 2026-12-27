@@ -141,8 +141,15 @@ var T3ENH = (function() {
 	/*
 		Small pieces of an image, enlarged: boxes are [x0, y0, x1, y1] in shares
 		of the image. Each comes out up to 3 times its size, about 300 pixels
-		high or 1600 wide. → Promise of data URLs.
+		high or 1600 wide. A box with a fifth member, [[x, dy], ...], follows
+		its line: it is cut in upright slices, each moved by dy there, so that
+		a sloping or bent line comes out level. → Promise of data URLs.
 	*/
+	function shiftAt(mid, x) {
+		if (x <= mid[0][0]) return mid[0][1];
+		for (var i = 1; i < mid.length; i++) if (x <= mid[i][0]) return mid[i - 1][1] + (mid[i][1] - mid[i - 1][1]) * (x - mid[i - 1][0]) / ((mid[i][0] - mid[i - 1][0]) || 1);
+		return mid[mid.length - 1][1];
+	}
 	function cut(src, boxes) {
 		return new Promise(function(resolve, reject) {
 			var im = new Image();
@@ -153,7 +160,17 @@ var T3ENH = (function() {
 					resolve(boxes.map(function(b) {
 						var w = Math.max(1, (b[2] - b[0]) * W), h = Math.max(1, (b[3] - b[1]) * H), k = Math.min(3, 1600 / w, 300 / h);
 						var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-						var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, b[0] * W, b[1] * H, w, h, 0, 0, c.width, c.height);
+						var x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+						if (!b[4]) x.drawImage(im, b[0] * W, b[1] * H, w, h, 0, 0, c.width, c.height);
+						else {
+							// each slice is drawn a little wider than it is shown, so that no seam is left between them
+							x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+							for (var to = 0; to < c.width; to += 4) {
+								x.save(); x.beginPath(); x.rect(to, 0, 4, c.height); x.clip();
+								x.drawImage(im, b[0] * W + (to - 8) / k, (b[1] + shiftAt(b[4], b[0] + (to + 2) / k / W)) * H, 20 / k, h, to - 8, 0, 20, c.height);
+								x.restore();
+							}
+						}
 						return c.toDataURL('image/jpeg', 0.92);
 					}));
 				} catch (err) { reject(new Error('The image cannot be cut (the server does not allow it): ' + err.message)); }
