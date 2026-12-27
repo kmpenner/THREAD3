@@ -36,10 +36,17 @@ test('a line run across both columns is cut between them; a heading over both is
 	const h = T3ED.arrangeLines(two().concat([line(100, 900, 150)]), 1000, 1000);
 	assert.equal(h.split, 0); assert.equal(h.columns.flat().length, 25);
 });
-test('folio numbers, notes and footers are set aside and listed; so is a large initial found twice', () => {
+test('folio numbers, notes and footers are set aside and listed; so is a large initial', () => {
 	const a = T3ED.arrangeLines(two().concat([line(930, 980, 60), line(20, 80, 420), line(300, 700, 985), line(102, 135, 304), line(550, 551, 302)]), 1000, 1000);
 	assert.deepEqual(a.columns.map(c => c.length), [12, 12]);
 	assert.deepEqual(a.outside.map(l => l.b[0][0]).sort((x, y) => x - y), [20, 300, 930]); assert.deepEqual(a.initials.map(l => l.b[0][0]), [102]);
+	// the first word of a line, found apart from the rest, is not an initial: it is read, and in its place
+	const word = two().filter(l => !(l.b[0][0] === 100 && l.b[0][1] === 400)).concat([line(210, 450, 398), line(100, 190, 402)]), k = T3ED.arrangeLines(word, 1000, 1000);
+	assert.equal(k.initials.length, 0); assert.deepEqual(k.columns[0].slice(4, 6).map(l => l.b[0][0]), [100, 210]);
+	assert.deepEqual(T3ED.arrangeLines(word.map(l => ({ b: l.b.map(q => [1000 - q[0], q[1]]).reverse(), p: l.p.map(q => [1000 - q[0], q[1]]) })), 1000, 1000, { rtl: true }).columns[0].slice(4, 6).map(l => l.b[1][0]), [900, 790]);
+	// a line found as two types counts once, and the longer stays
+	const ty = (l, t) => ({ ...l, t }), dup = two().map(l => ty(l, 'text')).concat([ty(line(105, 300, 402), 'heading'), ty(line(550, 900, 201), 'heading')]);
+	assert.deepEqual(T3ED.arrangeLines(dup, 1000, 1000).columns.map(c => c.length), [12, 12]);
 	// a short last line of a paragraph is text
 	const s = two().filter(l => !(l.b[0][0] === 100 && l.b[0][1] === 400)).concat([line(100, 135, 400)]);
 	assert.equal(T3ED.arrangeLines(s, 1000, 1000).columns[0].length, 12);
@@ -112,6 +119,7 @@ test('the command: from the page image to a checked-line task, in reading order'
 		assert.match(out.stdout, /own line finder is used[\s\S]*zenodo\.24077353/); assert.match(out.stderr, /bad model/);
 		fs.writeFileSync(path.join(got, 'cllg-combined.safetensors'), 'x');
 		assert.throws(() => cli(...again, '--model', 'greekPrintLines'), /finds lines and does not read/);
-		assert.throws(() => cli(...again, '--model', 'greekPrint'), /not a line finder/, 'the finder that goes with the model is passed on');
+		out = spawnSync('node', [path.join(ROOT, 'cli/thread3.mjs'), ...again, '--model', 'greekPrint'], { encoding: 'utf8', env: { ...process.env, XDG_DATA_HOME: base, THREAD3_KRAKEN: '', THREAD3_KRAKEN_MODELS: '' } });
+		assert.match(out.stdout, /own line finder is used: Kraken stopped: RuntimeError: not a line finder[\s\S]*Reading with/, 'the finder that goes with the model is tried, and its failure does not stop the reading');
 	} finally { fs.rmSync(base, { recursive: true, force: true }); }
 });

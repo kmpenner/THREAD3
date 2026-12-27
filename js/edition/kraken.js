@@ -9,11 +9,11 @@
 	                                 is bundled. lines names the model that finds lines for the same books (its own entry
 	                                 has finds: 'lines'); print names the model for printed books in that language
 	krakenModel(language)         -> the one suggested for a language
-	arrangeLines(lines, w, h, { rtl }) -> { columns, outside, split, initials }: lines are { b: baseline, p: outline },
+	arrangeLines(lines, w, h, { rtl }) -> { columns, outside, split, initials }: lines are { b: baseline, p: outline, t: type },
 	                                 points in pixels. columns are in reading order, each with its lines from the top.
 	                                 A line run across two columns is cut in two (split counts them). outside are the
 	                                 lines that do not belong to the text block: folio numbers, notes, a library's footer.
-	                                 initials are marks beside a line's start that repeat a large initial
+	                                 initials are large initials found apart from their lines
 	krakenPAGE(pages)             -> PAGE XML; pages are [{ image, w, h, columns }], each line with chars, a list of
 	                                 [character, confidence, x0, x1] in reading order. A word is as sure as its least
 	                                 sure letter
@@ -29,7 +29,7 @@
 		{ name: 'catmus', file: 'catmus-medieval-1.6.0.mlmodel', doi: '10.5281/zenodo.21488839', title: 'CATMuS Medieval 1.6', langs: /latin|french|occitan|castilian|spanish|catalan|italian|^(la|lat|fr|fro|frm|oc|pro|es|osp|ca|it)\b/i, note: 'medieval Latin and Romance; round and long s are not told apart' },
 		{ name: 'greekNFC', file: 'greek_minuscule_s9-12_NFC.mlmodel', doi: '10.5281/zenodo.15838142', title: 'Greek minuscule, 9th to 12th century', langs: /greek|^(grc|el|gre|gkm)\b/i, note: 'minuscule only: expect a poor reading of majuscule', print: 'greekPrint' },
 		{ name: 'greekPrint', file: 'CLLG - 3.safetensors', doi: '10.5281/zenodo.23999544', title: 'CLLG Polytonic Greek 3', note: 'printed editions, with ligatures, and Latin in the same line; not for manuscripts', lines: 'greekPrintLines' },
-		{ name: 'greekPrintLines', file: 'cllg-combined.safetensors', doi: '10.5281/zenodo.24077353', title: 'CLLG Ancient Greek printed edition segmentation', note: 'finds the lines of printed Greek editions', finds: 'lines' }
+		{ name: 'greekPrintLines', file: 'cllg-combined.safetensors', doi: '10.5281/zenodo.24077353', title: 'CLLG Ancient Greek printed edition segmentation', note: 'finds the lines of printed Greek editions; its part for page regions needs the dfine-kraken add-on, and is left out without it', finds: 'lines' }
 	];
 	function krakenModel(language) {
 		var l = String(language || '').trim();
@@ -76,6 +76,14 @@
 
 	function arrangeLines(lines, w, h, opts) {
 		var rtl = !!(opts && opts.rtl), split = 0, initials = [], outside = [];
+		// a finder that sorts lines by type can find one line twice, as two types: the longer stays
+		var twice = function(a, b) {
+			var x0 = a.b[0][0], x1 = a.b[a.b.length - 1][0], mid = (x0 + x1) / 2, ys = b.p.map(function(q) { return q[1]; }), len = b.b[b.b.length - 1][0] - b.b[0][0];
+			return a !== b && a.t !== b.t && (x1 - x0 < len || (x1 - x0 === len && lines.indexOf(a) > lines.indexOf(b)))
+				&& overlap(x0, x1, b.b[0][0], b.b[b.b.length - 1][0]) > .8 * (x1 - x0)
+				&& Math.abs(yAt(a.b, mid) - yAt(b.b, mid)) < .3 * (Math.max.apply(null, ys) - Math.min.apply(null, ys));
+		};
+		lines = lines.filter(function(a) { return !lines.some(function(b) { return twice(a, b); }); });
 		var all = lines.map(function(l) { return make(l.b, l.p); }).filter(function(l) { return l.w > w * .004; });
 		if (!all.length) return { columns: [], outside: [], split: 0, initials: [] };
 		var cols = spans(all, w).map(function(s) { return { s: s, lines: [] }; });
@@ -103,12 +111,21 @@
 			c.lines.forEach(function(l) { l.level = l.y + slope * (mid - (l.x0 + l.x1) / 2); });
 			c.lines.sort(function(a, b) { return a.level - b.level; });
 			var steps = full.map(function(l) { return l.level; }).sort(function(a, b) { return a - b; }).map(function(y, k, a) { return k ? y - a[k - 1] : 0; }).filter(function(d) { return d > 4; }), pitch = median(steps) || h;
-			// a short mark at the start of a line that is there already is its large initial, found twice
+			// a mark no wider than a letter or so at the start of a line is its large initial, which Kraken reads badly
+			// and as a line of its own; anything wider is the line's first word
 			c.lines = c.lines.filter(function(l) {
 				var start = rtl ? l.x1 > c.s[1] - wide * .15 : l.x0 < c.s[0] + wide * .15;
-				if (l.w > wide * .12 || !start || !c.lines.some(function(m) { return m !== l && m.w > wide * .3 && Math.abs(m.level - l.level) < pitch * .6; })) return true;
+				if (l.w > Math.min(wide * .12, pitch * 1.6) || !start || !c.lines.some(function(m) { return m !== l && m.w > wide * .3 && Math.abs(m.level - l.level) < pitch * .6; })) return true;
 				initials.push(l); return false;
 			});
+			// the pieces of one line stand side by side at one height: they go by place, not by a pixel's difference in height
+			var rows = [];
+			c.lines.forEach(function(l) {
+				var row = rows[rows.length - 1];
+				if (row && l.level - row[0].level < pitch * .4 && row.every(function(m) { return overlap(l.x0, l.x1, m.x0, m.x1) < .2 * Math.min(l.w, m.w); })) row.push(l);
+				else rows.push([l]);
+			});
+			c.lines = [].concat.apply([], rows.map(function(row) { return row.sort(function(a, b) { return rtl ? b.x1 - a.x1 : a.x0 - b.x0; }); }));
 			// a few lines far below or above the rest are not the text: a folio number, a catchword, the library's footer
 			var groups = [];
 			c.lines.forEach(function(l, k) { if (!k || l.level - c.lines[k - 1].level > pitch * 4) groups.push([]); groups[groups.length - 1].push(l); });

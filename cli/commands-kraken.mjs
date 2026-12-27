@@ -76,8 +76,9 @@ export const krakenCommands = {
 		if (model.finds) throw new Error(`${model.title} finds lines and does not read them: give it with --lines, and a reading model with --model`);
 		// the line finder: the one asked for, else the one made for the same books, else Kraken's own
 		let finder = null;
+		const own = e => { finder = null; console.log(`Kraken's own line finder is used: ${e.message}`); };
 		if (o.lines) finder = findModel(o.lines);
-		else if (model.lines) try { finder = findModel(model.lines); } catch (e) { console.log(`Kraken's own line finder is used: ${e.message}`); }
+		else if (model.lines) try { finder = findModel(model.lines); } catch (e) { own(e); }
 		if (!o.model && model.print) console.log(`${model.title} is for manuscripts. For a printed book use --model ${model.print}.`);
 		const py = krakenPython(o.python), rtl = T3ED.textDir(lang) === 'rtl', way = ['--direction', rtl ? 'rtl' : 'ltr'];
 		const cores = os.cpus().length, workers = Math.max(1, Math.min(+o.workers || Math.floor(cores / 3), 8, Math.max(1, Math.floor(os.totalmem() / 4e9)))), threads = ['--threads', String(Math.max(1, Math.floor(cores / workers / 1.5)))];
@@ -85,7 +86,9 @@ export const krakenCommands = {
 		try {
 			await pool(images.map((im, i) => async () => { fs.writeFileSync(at(`${i}.img`), await bytes(im.url)); }), 4);
 			console.log(`Finding the lines of ${many(images.length, 'page')}...`);
-			await pool(images.map((im, i) => () => python(py, ['segment', at(`${i}.img`), at(`${i}.seg.json`), ...(finder ? ['--model', finder.file] : []), ...way, ...threads])), workers);
+			const find = () => pool(images.map((im, i) => () => python(py, ['segment', at(`${i}.img`), at(`${i}.seg.json`), ...(finder ? ['--model', finder.file] : []), ...way, ...threads])), workers);
+			// a finder THREAD3 chose itself must not stop the reading
+			try { await find(); } catch (e) { if (!finder || o.lines) throw e; own(e); await find(); }
 			let version = '';
 			const pages = images.map((im, i) => {
 				const s = read(at(`${i}.seg.json`)), a = T3ED.arrangeLines(s.lines, s.size[0], s.size[1], { rtl });
