@@ -458,9 +458,9 @@
 			} else add('ok', 'low_conf', 'Every word the OCR/HTR read was read with at least ' + Math.round((E.LOW_CONF || 0.7) * 100) + '% confidence.');
 		}
 		// paratext a layout import kept at the head of its page: name it, so it is neither lost nor mistaken for body text
-		if (stage === 'layout' && work && /<fw\b|<note\b[^>]*\b(place="margin"|type="(caption|region|catchword)")|<add\b[^>]*\bplace="above"/.test(work)) {
+		if (stage === 'layout' && work && /<fw\b|<note\b[^>]*\b(place="margin"|type="(caption|region|catchword|apparatus)")|<add\b[^>]*\bplace="above"/.test(work)) {
 			var PAR = [['running head', /<fw\b[^>]*type="header"/g], ['footer', /<fw\b[^>]*type="footer"/g], ['page number', /<fw\b[^>]*type="pageNum"/g],
-				['marginal note', /<note\b[^>]*place="margin"(?![^>]*type="catchword")/g], ['catchword', /<note\b[^>]*type="catchword"/g],
+				['marginal note', /<note\b[^>]*place="margin"(?![^>]*type="catchword")/g], ['apparatus line', /<note\b[^>]*type="apparatus"/g], ['catchword', /<note\b[^>]*type="catchword"/g],
 				['caption', /<note\b[^>]*type="caption"/g], ['interlinear addition', /<add\b[^>]*place="above"/g], ['unidentified region', /<note\b[^>]*type="region"/g]];
 			var seen = [], unk = 0;
 			PAR.forEach(function(p) { var n = (work.match(p[1]) || []).length; if (n) { seen.push(n + ' ' + p[0] + (n > 1 ? 's' : '')); if (p[0] === 'unidentified region') unk = n; } });

@@ -49,6 +49,7 @@
 		[/^(pagenumber|numberingzone|folio|folionumber|signaturemark|signaturezone)$/, 'pageNum'],
 		[/^(catchword|catchwords)$/, 'catchword'],
 		[/^(marginalia|margintextzone|margin|margintext|marginnote|gloss|glosses)$/, 'margin'],
+		[/^(apparatus|apparatuszone|apparatusline|criticalapparatus)$/, 'apparatus'],
 		[/^(interlinear|interlinearzone|interlineargloss|addition|add)$/, 'above'],
 		[/^(dropcapital|dropcapitalzone|dropcap|initial|initialzone|initials)$/, 'dropcap'],
 		[/^(footer|pagefooter|footerzone|runningfooter)$/, 'footer'],
@@ -205,14 +206,14 @@
 
 	// below this, a word read by OCR/HTR is a doubtful reading (0-1)
 	var LOW_CONF = 0.7;
-	var PAR_LABEL = { header: 'running head', footer: 'footer', pageNum: 'page number', margin: 'marginal note', catchword: 'catchword', caption: 'caption', above: 'interlinear addition', other: 'unidentified region' };
+	var PAR_LABEL = { header: 'running head', footer: 'footer', pageNum: 'page number', margin: 'marginal note', apparatus: 'apparatus line', catchword: 'catchword', caption: 'caption', above: 'interlinear addition', other: 'unidentified region' };
 
 	/*
 		Layout XML becomes a transcription with three safeguards the raw file
 		cannot carry:
 
-		- Paratext (running heads, page numbers, marginalia, catchwords,
-		  captions, interlinear additions) is written at the HEAD OF ITS PAGE,
+		- Paratext (running heads, page numbers, marginalia, a printed
+		  edition's apparatus, catchwords, captions, interlinear additions) is written at the HEAD OF ITS PAGE,
 		  before the first <lb/>. No <lb/> segment's text holds it, so line
 		  counts and collation see the body text only.
 		- Word boxes become <zone type="word"> inside the line's zone, and the
@@ -364,6 +365,7 @@
 				else if (l.role === 'footer') body += '<fw type="footer" facs="#' + it.zid + '">' + t + '</fw>';
 				else if (l.role === 'pageNum') body += '<fw type="pageNum" facs="#' + it.zid + '">' + t + '</fw>';
 				else if (l.role === 'margin') body += '<note place="margin" facs="#' + it.zid + '">' + t + '</note>';
+				else if (l.role === 'apparatus') body += '<note type="apparatus" place="bottom" facs="#' + it.zid + '">' + t + '</note>';
 				else if (l.role === 'catchword') body += '<note type="catchword" place="margin" facs="#' + it.zid + '">' + t + '</note>';
 				else if (l.role === 'caption') body += '<note type="caption" facs="#' + it.zid + '">' + t + '</note>';
 				else if (l.role === 'above') body += '<add place="above" facs="#' + it.zid + '">' + t + '</add>';

@@ -53,6 +53,26 @@ test('folio numbers, notes and footers are set aside and listed; so is a large i
 	// and so are the few lines of a short page
 	assert.equal(T3ED.arrangeLines([line(100, 800, 100), line(100, 780, 150), line(100, 300, 200)], 1000, 1000).columns[0].length, 3);
 });
+test('on a printed page the apparatus, running head, page number and verse numbers are zones of their own', () => {
+	const t = (l, t, s) => ({ ...l, t, s }), word = (s, x0, x1) => [...s].map((c, i) => [c, .9, x0 + (x1 - x0) * i / s.length, x0 + (x1 - x0) * (i + 1) / s.length]);
+	const body = Array.from({ length: 12 }, (_, i) => t(line(100, i % 3 ? 800 : 840, 200 + 40 * i), 'DefaultLine', i % 3 ? [['λογοσ', 100, 300], ['κυριου', 600, 798]] : [['ακουε', 100, 300], ['αρχοντεσ', 550, 796], ['9', 820, 835]]));
+	body[4].s = [['λογοσ', 100, 300], ['αρχοντεσ', 500, 740], ['γη', 770, 797]];
+	const foot = Array.from({ length: 6 }, (_, i) => t(line(100, 800, 740 + 28 * i), 'ApparatusLine', [['om', 100, 140]]));
+	const lines = [t(line(100, 140, 100), 'DefaultLine', [['19', 100, 140]]), t(line(400, 520, 100), 'HeadingLine', [['ΗΣΑΙΑΣ', 400, 520]]), ...body, t(line(100, 130, 742), 'DefaultLine', [['A', 100, 130]]), ...foot.slice(1), t(line(160, 800, 740), 'ApparatusLine', [['om', 160, 190]]), t(line(430, 480, 1000), 'DefaultLine', [['102', 430, 480]])];
+	const a = T3ED.arrangeLines(lines, 1000, 1100);
+	assert.deepEqual(a.columns.map(c => c.length), [12]); assert.deepEqual(a.outside, []);
+	assert.deepEqual(a.apart.map(z => [z.role, z.lines.length]), [['footer', 1], ['header', 2], ['apparatus', 7]], 'a line of the wrong type stays with the lines around it');
+	const of = l => lines.find(m => m.b === l.b || String(m.b) === String(l.b)).s;
+	[...a.columns.flat(), ...a.apart.flatMap(z => z.lines)].forEach(l => { l.chars = of(l).flatMap(([s, x, y], i) => [...(i ? [[' ', 1, x, x]] : []), ...word(s, x, y)]); });
+	const xml = T3ED.krakenPAGE([{ image: 'p.png', w: 1000, h: 1100, ...a }]), p = T3ED.newProject({ witness: 'W', section: 'S', language: 'Greek' });
+	T3ED.importTEI(p, xml, { file: 'Kraken' });
+	const w = T3ED.approvedWork(p, 'transcribe') || p.phases.transcribe.approved.WORK, has = (re, n) => assert.equal((w.match(re) || []).length, n, String(re));
+	has(/<lb\b/g, 12); has(/<note type="apparatus"/g, 7); has(/<note place="margin"[^>]*>9</g, 4); has(/<fw type="header"/g, 2); has(/<fw type="pageNum"[^>]*>102</g, 1);
+	assert.match(w, /γη/); assert.doesNotMatch(w.slice(w.indexOf('<lb')), />9<|9\s*(<|$)/m, 'no verse number is left in the text');
+	// without an apparatus nothing is taken out of the lines, and typed margins are still kept apart
+	const m = T3ED.arrangeLines(two().map(l => t(l, 'default')).concat([t(line(20, 80, 420), 'MarginText')]), 1000, 1000);
+	assert.deepEqual([m.columns.map(c => c.length), m.apart.map(z => z.role), m.outside.length], [[12, 12], ['margin'], 0]);
+});
 test('the reading becomes PAGE that THREAD3 takes in: words, places, and the least sure letter', () => {
 	const chars = 'de & <b>'.split('').map((c, i) => [c, i === 1 ? .4 : .98, 100 + 40 * i, 135 + 40 * i]);
 	const xml = T3ED.krakenPAGE([{ image: '1r & v.png', w: 1000, h: 1000, columns: [[{ ...line(100, 450, 200), chars }, { ...line(100, 450, 250), chars: [['x', .9, 100, 120]] }]] }]);

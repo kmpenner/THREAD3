@@ -9,14 +9,17 @@
 	                                 is bundled. lines names the model that finds lines for the same books (its own entry
 	                                 has finds: 'lines'); print names the model for printed books in that language
 	krakenModel(language)         -> the one suggested for a language
-	arrangeLines(lines, w, h, { rtl }) -> { columns, outside, split, initials }: lines are { b: baseline, p: outline, t: type },
+	arrangeLines(lines, w, h, { rtl }) -> { columns, outside, split, initials, apart }: lines are { b: baseline, p: outline, t: type },
 	                                 points in pixels. columns are in reading order, each with its lines from the top.
 	                                 A line run across two columns is cut in two (split counts them). outside are the
 	                                 lines that do not belong to the text block: folio numbers, notes, a library's footer.
-	                                 initials are large initials found apart from their lines
-	krakenPAGE(pages)             -> PAGE XML; pages are [{ image, w, h, columns }], each line with chars, a list of
+	                                 initials are large initials found apart from their lines. apart is what a finder that
+	                                 knows line types lets us keep out of the text, [{ role, lines }]: apparatus, margin,
+	                                 header, footer
+	krakenPAGE(pages)             -> PAGE XML; pages are [{ image, w, h, columns, apart }], each line with chars, a list of
 	                                 [character, confidence, x0, x1] in reading order. A word is as sure as its least
-	                                 sure letter
+	                                 sure letter. On a page with an apparatus, the verse numbers beside the text become
+	                                 marginal notes
 */
 (function(E) {
 	'use strict';
@@ -74,8 +77,7 @@
 		return out.filter(function(s, k) { return n[k] >= most * .25 && s[1] - s[0] > widest * .25; });
 	}
 
-	function arrangeLines(lines, w, h, opts) {
-		var rtl = !!(opts && opts.rtl), split = 0, initials = [], outside = [];
+	function once(lines) {
 		// a finder that sorts lines by type can find one line twice, as two types: the longer stays
 		var twice = function(a, b) {
 			var x0 = a.b[0][0], x1 = a.b[a.b.length - 1][0], mid = (x0 + x1) / 2, ys = b.p.map(function(q) { return q[1]; }), len = b.b[b.b.length - 1][0] - b.b[0][0];
@@ -83,7 +85,43 @@
 				&& overlap(x0, x1, b.b[0][0], b.b[b.b.length - 1][0]) > .8 * (x1 - x0)
 				&& Math.abs(yAt(a.b, mid) - yAt(b.b, mid)) < .3 * (Math.max.apply(null, ys) - Math.min.apply(null, ys));
 		};
-		lines = lines.filter(function(a) { return !lines.some(function(b) { return twice(a, b); }); });
+		return lines.filter(function(a) { return !lines.some(function(b) { return twice(a, b); }); });
+	}
+	function arrangeLines(lines, w, h, opts) {
+		lines = once(lines);
+		var is = function(re) { return function(l) { return re.test(l.t || ''); }; }, note = is(/margin/i), app = is(/apparat/i);
+		var apart = [], put = function(role, ls) { if (ls.length) apart.push({ role: role, lines: ls.map(function(l) { return { b: l.b, p: l.p }; }) }); };
+		var mid = function(l) { return yAt(l.b, (l.b[0][0] + l.b[l.b.length - 1][0]) / 2); }, wide = function(l) { return l.b[l.b.length - 1][0] - l.b[0][0]; };
+		put('margin', lines.filter(note).sort(function(a, b) { return mid(a) - mid(b); }));
+		var rest = lines.filter(function(l) { return !note(l); }).sort(function(a, b) { return mid(a) - mid(b); }), cut = 0, best = Infinity, all = 0;
+		// the apparatus stands below the text: cut where the fewest words lie on the wrong side by their type
+		var cost = rest.reduce(function(n, l) { all += wide(l); return n + (app(l) ? 0 : wide(l)); }, 0);
+		for (var i = 0; i <= rest.length; i++) {
+			if (cost < best) { best = cost; cut = i; }
+			if (i < rest.length) cost += (app(rest[i]) ? 1 : -1) * wide(rest[i]);
+		}
+		if (!rest.some(app) || !cut || cut === rest.length || best > all * .2) return Object.assign(textLines(rest, w, h, opts), { apart: apart });
+		// a short line of another type under the last of the apparatus is the foot of the page
+		var last = rest.length;
+		while (last > cut + 1 && !app(rest[last - 1]) && wide(rest[last - 1]) < w * .5) last--;
+		put('footer', rest.slice(last));
+		var text = rest.slice(0, cut), foot = textLines(rest.slice(cut, last), w, h, Object.assign({}, opts, { keepAll: true }));
+		// a printed page's top row, short pieces far apart (a title and a number), is its running head
+		var tall = median(text.map(function(l) { var ys = l.p.map(function(q) { return q[1]; }); return Math.max.apply(null, ys) - Math.min.apply(null, ys); }));
+		var top = text.filter(function(l) { return mid(l) - mid(text[0]) < tall * .5; }).sort(function(a, b) { return a.b[0][0] - b.b[0][0]; });
+		if (top.length > 1 && top.length < text.length && top.every(function(l, k) { return wide(l) < w * .5 && (!k || l.b[0][0] - top[k - 1].b[top[k - 1].b.length - 1][0] > w * .12); })) {
+			text = text.filter(function(l) { return top.indexOf(l) < 0; });
+			put('header', top);
+		}
+		var out = textLines(text, w, h, opts), notes = [].concat.apply([], foot.columns), end = notes.length ? Math.max.apply(null, notes.map(mid)) : h;
+		put('header', out.outside.filter(function(l) { return mid(l) < mid(text[0]) + tall; }));
+		put('margin', out.outside.filter(function(l) { return mid(l) >= mid(text[0]) + tall; }).concat(foot.outside.filter(function(l) { return mid(l) <= end; })));
+		put('apparatus', notes);
+		put('footer', foot.outside.filter(function(l) { return mid(l) > end; }));
+		return Object.assign(out, { outside: [], apart: apart });
+	}
+	function textLines(lines, w, h, opts) {
+		var rtl = !!(opts && opts.rtl), split = 0, initials = [], outside = [];
 		var all = lines.map(function(l) { return make(l.b, l.p); }).filter(function(l) { return l.w > w * .004; });
 		if (!all.length) return { columns: [], outside: [], split: 0, initials: [] };
 		var cols = spans(all, w).map(function(s) { return { s: s, lines: [] }; });
@@ -115,7 +153,7 @@
 			// and as a line of its own; anything wider is the line's first word
 			c.lines = c.lines.filter(function(l) {
 				var start = rtl ? l.x1 > c.s[1] - wide * .15 : l.x0 < c.s[0] + wide * .15;
-				if (l.w > Math.min(wide * .12, pitch * 1.6) || !start || !c.lines.some(function(m) { return m !== l && m.w > wide * .3 && Math.abs(m.level - l.level) < pitch * .6; })) return true;
+				if (opts && opts.keepAll || l.w > Math.min(wide * .12, pitch * 1.6) || !start || !c.lines.some(function(m) { return m !== l && m.w > wide * .3 && Math.abs(m.level - l.level) < pitch * .6; })) return true;
 				initials.push(l); return false;
 			});
 			// the pieces of one line stand side by side at one height: they go by place, not by a pixel's difference in height
@@ -149,12 +187,60 @@
 		});
 		return out;
 	}
+	/*
+		Verse numbers printed beside the text are read as part of the line. In
+		print every full line ends at the same edge, so a short word at a line's
+		end that starts beyond the last long word of all the lines around it is
+		not text. The same holds at the start.
+	*/
+	function sideNumbers(col) {
+		var words = col.map(function(l) {
+			var out = [], cur = null;
+			(l.chars || []).forEach(function(c, i) {
+				if (/\s/.test(c[0])) { cur = null; return; }
+				if (!cur) out.push(cur = { i: i, n: 0, letters: 0, x0: Infinity, x1: -Infinity });
+				cur.n++; if (/[\p{L}]/u.test(c[0])) cur.letters++; cur.x0 = Math.min(cur.x0, c[2], c[3]); cur.x1 = Math.max(cur.x1, c[2], c[3]);
+			});
+			return out;
+		}), notes = [];
+		var texts = col.map(function(l, k) {
+			var near = [].concat.apply([], words.slice(Math.max(0, k - 4), k + 5)).filter(function(a) { return a.letters > 3; });
+			if (near.length < 6 || words[k].length < 2) return l;
+			var lo = Math.min.apply(null, near.map(function(a) { return a.x0; })), hi = Math.max.apply(null, near.map(function(a) { return a.x1; }));
+			var off = words[k].filter(function(a, j, all) { return (j === 0 || j === all.length - 1) && a.n < 4 && (a.x0 > hi || a.x1 < lo); });
+			if (!off.length) return l;
+			var chars = l.chars.slice(), box = l.p, line = l.b;
+			off.forEach(function(a) {
+				var right = a.x0 > hi, at = right ? (hi + a.x0) / 2 : (lo + a.x1) / 2, y = yAt(line, at);
+				var side = function(b, left) { return left ? b.filter(function(q) { return q[0] < at; }).concat([[at, y]]) : [[at, y]].concat(b.filter(function(q) { return q[0] > at; })); };
+				notes.push({ b: side(line, !right), p: clip(box, at, !right), chars: l.chars.slice(a.i, a.i + a.n) });
+				line = side(line, right); box = clip(box, at, right);
+				for (var i = a.i; i < a.i + a.n; i++) chars[i] = null;
+			});
+			return Object.assign({}, l, { b: line, p: box, chars: chars.filter(Boolean) });
+		});
+		return { lines: texts, notes: notes };
+	}
+	var ZONE = { apparatus: 'ApparatusZone', margin: 'MarginTextZone', header: 'RunningTitleZone', footer: 'FooterZone', pageNum: 'NumberingZone' };
+	function zonesOf(pg) {
+		var apart = pg.apart || [], app = apart.some(function(a) { return a.role === 'apparatus'; });
+		var body = pg.columns.map(function(c) { return app ? sideNumbers(c) : { lines: c, notes: [] }; });
+		var text = function(l) { return wordsOf(l).map(function(w) { return w.text; }).join(''); }, num = function(l) { return /^\p{N}{1,4}$/u.test(text(l)); };
+		// one page number a page: with one at the foot, a number at the head is a chapter or verse
+		var footed = apart.some(function(a) { return a.role === 'footer' && a.lines.some(num); }), out = [], late = [];
+		apart.concat([{ role: 'margin', lines: [].concat.apply([], body.map(function(c) { return c.notes; })) }]).forEach(function(a) {
+			if (!a.lines.length) return;
+			if (a.role === 'apparatus' || a.role === 'margin') { (a.role === 'margin' ? out : late).push(a); return; }
+			a.lines.forEach(function(l) { (a.role === 'header' ? out : late).push({ role: num(l) && (a.role === 'footer' || !footed) ? 'pageNum' : a.role, lines: [l] }); });
+		});
+		return out.concat(body.map(function(c) { return { lines: c.lines }; }), late);
+	}
 	function krakenPAGE(pages) {
 		return '<?xml version="1.0" encoding="UTF-8"?>\n<PcGts xmlns="http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15">\n' + pages.map(function(pg, n) {
-			return '<Page imageFilename="' + esc(pg.image) + '" imageWidth="' + pg.w + '" imageHeight="' + pg.h + '">\n' + pg.columns.map(function(col, c) {
-				var id = 'p' + (n + 1) + 'c' + (c + 1), all = [].concat.apply([], col.map(function(l) { return l.p; })), xs = all.map(function(q) { return q[0]; }), ys = all.map(function(q) { return q[1]; });
+			return '<Page imageFilename="' + esc(pg.image) + '" imageWidth="' + pg.w + '" imageHeight="' + pg.h + '">\n' + zonesOf(pg).map(function(z, c) {
+				var col = z.lines, id = 'p' + (n + 1) + 'c' + (c + 1), all = [].concat.apply([], col.map(function(l) { return l.p; })), xs = all.map(function(q) { return q[0]; }), ys = all.map(function(q) { return q[1]; });
 				var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-				return '<TextRegion id="' + id + '"><Coords points="' + points([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) + '"/>\n' + col.map(function(l, k) {
+				return '<TextRegion id="' + id + '"' + (z.role ? ' custom="structure {type:' + ZONE[z.role] + ';}"' : '') + '><Coords points="' + points([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) + '"/>\n' + col.map(function(l, k) {
 					var words = wordsOf(l);
 					return '<TextLine id="' + id + 'l' + (k + 1) + '"><Coords points="' + points(l.p) + '"/><Baseline points="' + points(l.b) + '"/>' + words.map(function(w) {
 						var part = clip(clip(l.p, w.x1, true), w.x0, false).map(function(q) { return q[1]; }), t = Math.min.apply(null, part), b = Math.max.apply(null, part);

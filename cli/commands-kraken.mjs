@@ -95,10 +95,13 @@ export const krakenCommands = {
 				version = s.version;
 				let id = 0;
 				a.columns.forEach(c => c.forEach(l => { l.id = id++; }));
-				return { image: im.name, key: im.key, w: s.size[0], h: s.size[1], ...a, count: id };
+				const body = id;
+				a.apart.forEach(z => z.lines.forEach(l => { l.id = id++; }));
+				return { image: im.name, key: im.key, w: s.size[0], h: s.size[1], ...a, count: body, all: id };
 			});
 			for (const g of pages) {
 				console.log(`  ${g.key}: ${many(g.columns.length, 'column')}, ${many(g.count, 'line')}${g.split ? `; ${many(g.split, 'line')} ran across two columns and ${g.split > 1 ? 'were' : 'was'} cut` : ''}${g.initials.length ? `; ${many(g.initials.length, 'large initial')} set aside, so check that line's first letter` : ''}`);
+				if (g.apart.length) console.log(`    Kept apart from the text: ${g.apart.map(z => `${{ apparatus: 'apparatus', margin: 'margin', header: 'running head', footer: 'foot of the page' }[z.role]}, ${many(z.lines.length, 'line')}`).join('; ')}`);
 				if (g.outside.length) console.log(`    Not read, outside the text: ${g.outside.map(l => `${Math.round(l.b[0][0] / g.w * 100)}% across, ${Math.round(l.b[0][1] / g.h * 100)}% down`).join('; ')}`);
 			}
 			const some = pages.map((g, i) => [g, i]).filter(x => x[0].count);
@@ -107,7 +110,7 @@ export const krakenCommands = {
 			// each page in as many parts as there are workers to spare
 			const parts = Math.max(1, Math.ceil(workers / some.length)), jobs = [];
 			for (const [g, i] of some) for (let k = 0; k < parts; k++) {
-				const mine = g.columns.flat().filter(l => l.id % parts === k);
+				const mine = [...g.columns.flat(), ...g.apart.flatMap(z => z.lines)].filter(l => l.id % parts === k);
 				if (!mine.length) continue;
 				const f = at(`${i}.${k}`);
 				fs.writeFileSync(f + '.lines.json', JSON.stringify(mine.map(l => ({ id: l.id, b: l.b, p: l.p }))));

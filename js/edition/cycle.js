@@ -457,7 +457,7 @@
 		on and re-run when that key changes: an upstream re-approval (Layout
 		recounted at 89 lines) reaches Transcribe's checks without a redraft.
 	*/
-	var CHECKS_VERSION = 13; // 3: missing_units counts <seg n> as well as <ab n>; 4: reread gains reference_checkable and smoothing-rate reporting; 5: runaway_repeat; 6: parallel_type; 7: bare_text ignores comments; 8: ink_lines_far; 9: leiden_shorthand leaves Syriac points alone; 10: a word with two forms is checked by one; 11: blank_lines; 12: barely_read; 13: reread compares an imported HTR text
+	var CHECKS_VERSION = 14; // 3: missing_units counts <seg n> as well as <ab n>; 4: reread gains reference_checkable and smoothing-rate reporting; 5: runaway_repeat; 6: parallel_type; 7: bare_text ignores comments; 8: ink_lines_far; 9: leiden_shorthand leaves Syriac points alone; 10: a word with two forms is checked by one; 11: blank_lines; 12: barely_read; 13: reread compares an imported HTR text; 14: apparatus lines are paratext
 	function checksKey(project, stage, cyc) {
 		var i = STAGES.indexOf(stage), t = CHECKS_VERSION + '|' + JSON.stringify(cyc.curated || {}) + '|'
 			+ STAGES.slice(0, i).map(function(s) { return stampOf(project.phases[s]) || '-'; }).join(',') + '|'

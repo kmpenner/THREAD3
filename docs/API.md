@@ -431,6 +431,7 @@ Key entry points by concern:
 - **Around Kraken** (which runs outside THREAD3): `KRAKEN_MODELS` and `krakenModel(language)` name the models THREAD3
   suggests. `arrangeLines(lines, w, h, { rtl })` puts the lines Kraken finds (`{ b: baseline, p: outline }`, in pixels)
   into columns in reading order, cuts a line that ran across two columns, and lists what lies outside the text.
+  Where the finder gives each line a type (`t`), `apart` holds the apparatus, margins, running head and foot of the page.
   `krakenPAGE(pages)` writes its reading, with each letter's confidence, as PAGE XML for `importTEI`.
 - **A closer look at one place:** `settleCrops(project, work, place)` returns `[{ kind, key, label, box }]`, the
   parts of the images to cut (`line`, `word`, `alike`, `letter`; `box` in shares of the image);

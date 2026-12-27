@@ -20,6 +20,17 @@ warnings.filterwarnings('ignore')
 
 
 
+def true_names(task):
+    """A file can carry two tables of line types that disagree: the same names against different numbers. The full
+    table is the one the finder was trained with (seen in CLLG's, where the text was called apparatus)."""
+    for m in getattr(task, 'seg_models', []):
+        d = m.user_metadata
+        used, full = (d.get('class_mapping') or {}).get('baselines') or {}, (d.get('_full_class_mapping') or {}).get('baselines') or {}
+        if used != full and set(used) == set(full) and sorted(used.values()) == sorted(full.values()):
+            d['class_mapping'] = {**d['class_mapping'], 'baselines': dict(full)}
+    return task
+
+
 def line_finder(path):
     """The model in the file; one part of it may need an add-on to Kraken that is not here (D-FINE, for page
     regions). Then the file is opened without that part, if a part that finds lines is left."""
@@ -96,7 +107,7 @@ def main():
     pts = lambda q: [[round(float(x), 1), round(float(y), 1)] for x, y in q]
     if o.what == 'segment':
         from kraken.configs import SegmentationInferenceConfig
-        s = line_finder(o.model).predict(im, SegmentationInferenceConfig(text_direction=direction))
+        s = true_names(line_finder(o.model)).predict(im, SegmentationInferenceConfig(text_direction=direction))
         res = {'version': v, 'size': im.size, 'lines': list(outlines(s.lines, pts))}
     else:
         from kraken.configs import RecognitionInferenceConfig
