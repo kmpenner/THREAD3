@@ -6,7 +6,7 @@ import { fs, path, T3ED, load, save, stageOf, taskDir, writeTask, readTask } fro
 import { lineSheets } from './line-sheets.mjs';
 
 const imageOf = (p, key) => { for (const m of p.materials || []) for (const im of m.images || []) if (`${m.id}/${im.name}` === key) return im.url; };
-async function bytes(url) {
+export async function bytes(url) {
 	const m = /^data:[^;]+;base64,(.*)$/.exec(url || '');
 	if (m) return Buffer.from(m[1], 'base64');
 	const r = await fetch(url, { headers: { 'User-Agent': 'THREAD3' } });

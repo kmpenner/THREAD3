@@ -73,7 +73,8 @@ bench's, and THREAD3's reason for existing.
 ## Transcription, layout and HTR
 
 - **Transkribus** and the READ-COOP PAGE XML it emits; **eScriptorium** (and
-  Kraken, the HTR engine beneath it) and
+  Kraken, by Benjamin Kiessling, the HTR engine beneath it, which the command
+  line runs when the user has installed it) and
   the PRImA/SegmOnto region types (MainZone, MarginTextZone, DropCapitalLine…)
   that decide what is paratext and never enters collation; **ALTO** and
   **hOCR** as the other layout dialects THREAD3 imports.

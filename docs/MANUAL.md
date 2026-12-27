@@ -113,6 +113,8 @@ Open the **Materials** tab in the right-hand panel and click **Add material…**
 - **Image URLs or local files:** Paste one URL per line or upload images from disk.
 - **Text or files:** Paste text (e.g., a printed edition, catalogue entry, or prior transcription) or attach text files.
 - **OCR/HTR output:** THREAD3 has no OCR of its own. Read pages with Kraken, eScriptorium, Transkribus or Tesseract and import the PAGE XML, ALTO or hOCR. A line the program found in two or three pieces is rejoined along its slope; the import notes how many, so check those.
+  - If you have [Kraken](https://kraken.re) 7 or later on your computer, the command line can do it in one step: `kraken DIR --language Latin` finds the lines, reads them, takes the text in, and prepares the line-by-line check. It works out the columns, and lists what it did not read: folio numbers, marginal notes, a library's footer. Look at that list, because a marginal note may belong in your edition.
+  - THREAD3 suggests a model for Hebrew, Latin and Greek, and `--model` takes any other. The models are not part of THREAD3; each has its own licence, and you should credit the one you use. The notes of Layout and Transcribe name it.
 
 The model cites materials by ID (`R1`, `R2`, …). It is told to mark anything not grounded in supplied materials as recalled from memory, and the checks flag some cases where it does not.
 
@@ -589,6 +591,7 @@ node cli/thread3.mjs prepare DIR STAGE [--guidance "..."]   # writes DIR/tasks/S
 # Agent reads task folder and writes reply.md + run.json
 node cli/thread3.mjs ingest DIR STAGE                       # verifies hashes, records draft & checks
 node cli/thread3.mjs import DIR --file FILE [--language L]    # TEI, PAGE, ALTO or hOCR
+node cli/thread3.mjs kraken DIR --language L [--model M]     # read the images with your own Kraken, ready for linecheck
 node cli/thread3.mjs linecheck DIR [STAGE] [--ingest]        # check an imported text line by line
 node cli/thread3.mjs curate DIR STAGE BLOCK --file FILE     # editor edits a block
 node cli/thread3.mjs approve DIR STAGE                      # editor approves (agent never approves)

@@ -58,12 +58,13 @@
 		String(approvedWork(project, 'layout') || '').replace(/<surface\b([^>]*)>([\s\S]*?)<\/surface>/g, function(m, a, body) {
 			var w = +attr(a, 'lrx'), h = +attr(a, 'lry'); s++;
 			if (!(w > 0 && h > 0)) return m;
+			var pic = attr((/<graphic\b[^>]*>/.exec(body) || [''])[0], 'url') || '';
 			// words and baselines stand inside their line's zone
 			body.replace(/<zone\b([^>]*[^>\/])>((?:<zone\b[^>]*\/>|\s)*)<\/zone>|<zone\b([^>]*)\/>/g, function(z, open, kids, alone) {
 				var t = open || alone, id = attr(t, 'xml:id'), b = ['ulx', 'uly', 'lrx', 'lry'].map(function(k) { return attr(t, k) == null ? NaN : +attr(t, k); });
 				if (!id || b.some(isNaN)) return z;
 				var base = /<zone\b[^>]*type="baseline"[^>]*>/.exec(kids || '');
-				out[id] = { surface: s, box: cropBox(b, base ? nums(attr(base[0], 'points')) : [], attr(t, 'points') ? nums(attr(t, 'points')) : [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], w, h) };
+				out[id] = { surface: s, pic: pic, box: cropBox(b, base ? nums(attr(base[0], 'points')) : [], attr(t, 'points') ? nums(attr(t, 'points')) : [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], w, h) };
 				return z;
 			});
 			return m;
@@ -100,6 +101,8 @@
 				// the page's own image, else the image in the same place among them when there are as many as pages
 				var key = E.imageOfPage(project, l.page) || (keys.length === Z.surfaces ? keys[z.surface] : '');
 				if (keys.length > 1 && keys.length === Z.surfaces) key = keys[z.surface];
+				var named = z.pic ? keys.filter(function(k) { return k.slice(k.indexOf('/') + 1) === z.pic; }) : [];
+				if (named.length === 1) key = named[0];
 				if (key) spot = { key: key, box: z.box };
 			} else spot = boxOfLine(project, work, l);
 			if (!spot) { unplaced.push({ page: l.page, n: l.n }); return; }

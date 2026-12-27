@@ -428,6 +428,10 @@ Key entry points by concern:
   that seems to belong to its neighbour, or crosses other markup, is held back.
   `recordDraftCheck(project, stage, results, meta)` makes a new draft of it (never an approved one), with the list in
   `cycle.draftCheck`, or returns null if nothing changed; `undoDraftChange(cycle, k)` puts one line back.
+- **Around Kraken** (which runs outside THREAD3): `KRAKEN_MODELS` and `krakenModel(language)` name the models THREAD3
+  suggests. `arrangeLines(lines, w, h, { rtl })` puts the lines Kraken finds (`{ b: baseline, p: outline }`, in pixels)
+  into columns in reading order, cuts a line that ran across two columns, and lists what lies outside the text.
+  `krakenPAGE(pages)` writes its reading, with each letter's confidence, as PAGE XML for `importTEI`.
 - **A closer look at one place:** `settleCrops(project, work, place)` returns `[{ kind, key, label, box }]`, the
   parts of the images to cut (`line`, `word`, `alike`, `letter`; `box` in shares of the image);
   `settleAlike(work, place, max)` the clear words most like the readings, and `settleDiffer(place)` the letters
@@ -690,7 +694,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (457)
+## Appendix A. `T3ED` exports in full (461)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -762,6 +766,7 @@ signNote, setSignList, proposeSignList, glyphsLacking, setGlyphs, glyphsFromSign
 lineCounts, settlePlaces, settleText, settle, unsettle, settleSpot, settleExamples, imageOfPage, linePointsKey,
 settleAlike, settleDiffer, settleCrops, lookPrompt, readLook, setLook,
 checkPages, checkSheets, draftCheckPrompt, readDraftCheck, correctLines, recordDraftCheck, undoDraftChange,
+KRAKEN_MODELS, krakenModel, arrangeLines, krakenPAGE,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

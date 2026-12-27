@@ -1,0 +1,151 @@
+/*
+	edition/kraken.js - what THREAD3 does around Kraken, without Kraken itself:
+	which model suits a language, how the lines it finds are put in reading
+	order, and how its reading becomes a PAGE file that importTEI takes in.
+	cli/commands-kraken.mjs runs Kraken between the two. Part of T3ED
+	(thread3-edition.js).
+
+	KRAKEN_MODELS                 -> [{ name, file, doi, title, langs, note }], the models THREAD3 suggests. None is bundled
+	krakenModel(language)         -> the one suggested for a language
+	arrangeLines(lines, w, h, { rtl }) -> { columns, outside, split, initials }: lines are { b: baseline, p: outline },
+	                                 points in pixels. columns are in reading order, each with its lines from the top.
+	                                 A line run across two columns is cut in two (split counts them). outside are the
+	                                 lines that do not belong to the text block: folio numbers, notes, a library's footer.
+	                                 initials are marks beside a line's start that repeat a large initial
+	krakenPAGE(pages)             -> PAGE XML; pages are [{ image, w, h, columns }], each line with chars, a list of
+	                                 [character, confidence, x0, x1] in reading order. A word is as sure as its least
+	                                 sure letter
+*/
+(function(E) {
+	'use strict';
+	function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+	function median(a) { a = a.slice().sort(function(x, y) { return x - y; }); return a.length ? a[Math.floor(a.length / 2)] : 0; }
+
+	var KRAKEN_MODELS = [
+		{ name: 'ppocr', file: 'medium.safetensors', doi: '10.5281/zenodo.21788410', title: 'PP-OCRv6 (medium)', langs: /hebrew|aramaic|yiddish|^(he|heb|hbo|arc|yi|yid|jpa)\b/i, note: 'many scripts, print and handwriting' },
+		{ name: 'biblia', file: 'BiblIA_01.mlmodel', doi: '10.5281/zenodo.5468286', title: 'BiblIA: medieval Hebrew manuscripts', note: 'medieval Hebrew hands' },
+		{ name: 'catmus', file: 'catmus-medieval-1.6.0.mlmodel', doi: '10.5281/zenodo.21488839', title: 'CATMuS Medieval 1.6', langs: /latin|french|occitan|castilian|spanish|catalan|italian|^(la|lat|fr|fro|frm|oc|pro|es|osp|ca|it)\b/i, note: 'medieval Latin and Romance; round and long s are not told apart' },
+		{ name: 'greekNFC', file: 'greek_minuscule_s9-12_NFC.mlmodel', doi: '10.5281/zenodo.15838142', title: 'Greek minuscule, 9th to 12th century', langs: /greek|^(grc|el|gre|gkm)\b/i, note: 'minuscule only: expect a poor reading of majuscule' }
+	];
+	function krakenModel(language) {
+		var l = String(language || '').trim();
+		return KRAKEN_MODELS.filter(function(m) { return m.langs && m.langs.test(l); })[0] || KRAKEN_MODELS[0];
+	}
+
+	// the part of an outline on one side of x = at
+	function clip(p, at, left) {
+		var out = [], ok = function(q) { return left ? q[0] <= at : q[0] >= at; };
+		p.forEach(function(a, i) {
+			var b = p[(i + 1) % p.length];
+			if (ok(a)) out.push(a);
+			if (ok(a) !== ok(b)) out.push([at, a[1] + (b[1] - a[1]) * (at - a[0]) / (b[0] - a[0])]);
+		});
+		return out;
+	}
+	function yAt(b, x) {
+		if (x <= b[0][0]) return b[0][1];
+		for (var i = 1; i < b.length; i++) if (x <= b[i][0]) return b[i - 1][1] + (b[i][1] - b[i - 1][1]) * (x - b[i - 1][0]) / ((b[i][0] - b[i - 1][0]) || 1);
+		return b[b.length - 1][1];
+	}
+	function make(b, p) {
+		b = b.slice().sort(function(q, r) { return q[0] - r[0]; });
+		return { b: b, p: p, x0: b[0][0], x1: b[b.length - 1][0], w: b[b.length - 1][0] - b[0][0], y: yAt(b, (b[0][0] + b[b.length - 1][0]) / 2) };
+	}
+	function overlap(a0, a1, b0, b1) { return Math.min(a1, b1) - Math.max(a0, b0); }
+
+	/*
+		The text columns, as spans of x: where many lines stand one below
+		another. A marginal note or folio number has too few lines to make a
+		column, and neither does a line that crosses the gutter fill it.
+	*/
+	function spans(all, w) {
+		var N = 400, cover = new Array(N + 1).fill(0), top, out = [], open = null, i;
+		all.forEach(function(l) { for (var k = Math.max(0, Math.ceil(l.x0 / w * N)); k <= Math.min(N, Math.floor(l.x1 / w * N)); k++) cover[k]++; });
+		top = Math.max.apply(null, cover);
+		for (i = 0; i <= N + 1; i++) {
+			if (i <= N && cover[i] > Math.max(0, top * .12)) { if (open == null) open = i; } else if (open != null) { out.push([open / N * w, (i - 1) / N * w]); open = null; }
+		}
+		var count = function(s) { return all.filter(function(l) { return overlap(l.x0, l.x1, s[0], s[1]) > .4 * (s[1] - s[0]); }).length; }, n = out.map(count), most = Math.max.apply(null, n);
+		var widest = Math.max.apply(null, out.map(function(s) { return s[1] - s[0]; }));
+		return out.filter(function(s, k) { return n[k] >= most * .25 && s[1] - s[0] > widest * .25; });
+	}
+
+	function arrangeLines(lines, w, h, opts) {
+		var rtl = !!(opts && opts.rtl), split = 0, initials = [], outside = [];
+		var all = lines.map(function(l) { return make(l.b, l.p); }).filter(function(l) { return l.w > w * .004; });
+		if (!all.length) return { columns: [], outside: [], split: 0, initials: [] };
+		var cols = spans(all, w).map(function(s) { return { s: s, lines: [] }; });
+		var into = function(l, c) { return overlap(l.x0, l.x1, c.s[0], c.s[1]); };
+		// where each column's own lines lie, to tell a line run together from a heading over both columns
+		cols.forEach(function(c) { c.own = all.filter(function(l) { return into(l, c) > .6 * l.w && into(l, c) > .4 * (c.s[1] - c.s[0]); }).map(function(l) { return l.y; }); });
+		for (var i = 0; i + 1 < cols.length; i++) {
+			var L = cols[i], R = cols[i + 1], cut = (L.s[1] + R.s[0]) / 2, next = [];
+			all.forEach(function(l) {
+				var amid = [L, R].every(function(c) { return c.own.some(function(y) { return y < l.y; }) && c.own.some(function(y) { return y > l.y; }); });
+				if (!amid || into(l, L) < .15 * (L.s[1] - L.s[0]) || into(l, R) < .15 * (R.s[1] - R.s[0])) { next.push(l); return; }
+				var y = yAt(l.b, cut);
+				next.push(make(l.b.filter(function(q) { return q[0] < cut; }).concat([[cut, y]]), clip(l.p, cut, true)), make([[cut, y]].concat(l.b.filter(function(q) { return q[0] > cut; })), clip(l.p, cut, false)));
+				split++;
+			});
+			all = next;
+		}
+		all.forEach(function(l) {
+			var best = cols.slice().sort(function(a, b) { return into(l, b) - into(l, a); })[0];
+			if (best && into(l, best) > .5 * Math.min(l.w, best.s[1] - best.s[0])) best.lines.push(l); else outside.push(l);
+		});
+		cols.forEach(function(c) {
+			var wide = c.s[1] - c.s[0], mid = (c.s[0] + c.s[1]) / 2, full = c.lines.filter(function(l) { return l.w > wide * .6; });
+			var slope = median(full.map(function(l) { return (l.b[l.b.length - 1][1] - l.b[0][1]) / l.w; }));
+			c.lines.forEach(function(l) { l.level = l.y + slope * (mid - (l.x0 + l.x1) / 2); });
+			c.lines.sort(function(a, b) { return a.level - b.level; });
+			var steps = full.map(function(l) { return l.level; }).sort(function(a, b) { return a - b; }).map(function(y, k, a) { return k ? y - a[k - 1] : 0; }).filter(function(d) { return d > 4; }), pitch = median(steps) || h;
+			// a short mark at the start of a line that is there already is its large initial, found twice
+			c.lines = c.lines.filter(function(l) {
+				var start = rtl ? l.x1 > c.s[1] - wide * .15 : l.x0 < c.s[0] + wide * .15;
+				if (l.w > wide * .12 || !start || !c.lines.some(function(m) { return m !== l && m.w > wide * .3 && Math.abs(m.level - l.level) < pitch * .6; })) return true;
+				initials.push(l); return false;
+			});
+			// a few lines far below or above the rest are not the text: a folio number, a catchword, the library's footer
+			var groups = [];
+			c.lines.forEach(function(l, k) { if (!k || l.level - c.lines[k - 1].level > pitch * 4) groups.push([]); groups[groups.length - 1].push(l); });
+			var most = Math.max.apply(null, groups.map(function(g) { return g.length; }).concat(0));
+			c.lines = [];
+			groups.forEach(function(g) { if (g.length >= most * .25) c.lines = c.lines.concat(g); else outside = outside.concat(g); });
+		});
+		cols = cols.filter(function(c) { return c.lines.length; });
+		if (rtl) cols.reverse();
+		var bare = function(l) { return { b: l.b, p: l.p }; };
+		return { columns: cols.map(function(c) { return c.lines.map(bare); }), outside: outside.map(bare), split: split, initials: initials.map(bare) };
+	}
+
+	function points(a) { return a.map(function(q) { return Math.max(0, Math.round(q[0])) + ',' + Math.max(0, Math.round(q[1])); }).join(' '); }
+	function wordsOf(l) {
+		var out = [], cur = null;
+		(l.chars || []).forEach(function(c) {
+			if (/\s/.test(c[0])) { cur = null; return; }
+			if (!cur) out.push(cur = { text: '', conf: 1, x0: Infinity, x1: -Infinity });
+			cur.text += c[0]; cur.conf = Math.min(cur.conf, c[1]); cur.x0 = Math.min(cur.x0, c[2], c[3]); cur.x1 = Math.max(cur.x1, c[2], c[3]);
+		});
+		return out;
+	}
+	function krakenPAGE(pages) {
+		return '<?xml version="1.0" encoding="UTF-8"?>\n<PcGts xmlns="http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15">\n' + pages.map(function(pg, n) {
+			return '<Page imageFilename="' + esc(pg.image) + '" imageWidth="' + pg.w + '" imageHeight="' + pg.h + '">\n' + pg.columns.map(function(col, c) {
+				var id = 'p' + (n + 1) + 'c' + (c + 1), all = [].concat.apply([], col.map(function(l) { return l.p; })), xs = all.map(function(q) { return q[0]; }), ys = all.map(function(q) { return q[1]; });
+				var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+				return '<TextRegion id="' + id + '"><Coords points="' + points([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) + '"/>\n' + col.map(function(l, k) {
+					var words = wordsOf(l);
+					return '<TextLine id="' + id + 'l' + (k + 1) + '"><Coords points="' + points(l.p) + '"/><Baseline points="' + points(l.b) + '"/>' + words.map(function(w) {
+						var part = clip(clip(l.p, w.x1, true), w.x0, false).map(function(q) { return q[1]; }), t = Math.min.apply(null, part), b = Math.max.apply(null, part);
+						return '<Word>' + (part.length && w.x1 > w.x0 ? '<Coords points="' + points([[w.x0, t], [w.x1, t], [w.x1, b], [w.x0, b]]) + '"/>' : '') + '<TextEquiv conf="' + w.conf.toFixed(3) + '"><Unicode>' + esc(w.text) + '</Unicode></TextEquiv></Word>';
+					}).join('') + '<TextEquiv><Unicode>' + esc(words.map(function(w) { return w.text; }).join(' ')) + '</Unicode></TextEquiv></TextLine>';
+				}).join('\n') + '\n</TextRegion>';
+			}).join('\n') + '\n</Page>';
+		}).join('\n') + '\n</PcGts>\n';
+	}
+
+	E.KRAKEN_MODELS = KRAKEN_MODELS;
+	E.krakenModel = krakenModel;
+	E.arrangeLines = arrangeLines;
+	E.krakenPAGE = krakenPAGE;
+})(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));
