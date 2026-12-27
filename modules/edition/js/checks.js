@@ -1,6 +1,6 @@
 /* Guided Edition: TEI validation, ink lines, correction rates and review panels. Plain global script; load order matters (see index.html). Split from checks.js (Phase B); baseline/tools in baseline.js, collate exports in collate-ui.js. */
 function validatePhase(s) {
-	var w = curWork(s);
+	var w = curWork(s), proj = P, job;
 	if (!w || NO_TEI.indexOf(s) >= 0) return Promise.resolve(null);
 	var doc;
 	if (s === 'assemble') { try { doc = T3ED.addGlyphs(T3ED.splice(w, P), P); } catch (e) { doc = w; } }
@@ -10,27 +10,30 @@ function validatePhase(s) {
 	// the edition's own schema (tei_all narrowed to the approved ODD) for phases after Odd; its key joins the cache key
 	var signs = s === 'assemble' ? '' : T3ED.glyphKey(P);   // a phase's key is its own text, without the signs the TEI adds
 	if (teiRng) { key = baseKey + T3TOOLS.schemaFor(teiRng, P, s).key + signs; if (old && old.key === key) return Promise.resolve(old); }
-	if (validating[s] && validating[s].key.indexOf(baseKey) === 0) return validating[s].p;
+	if (validating[s] && validating[s].project === proj.id && validating[s].key.indexOf(baseKey) === 0) return validating[s].p;
+	var finished = function() { if (validating[s] === job) delete validating[s]; };
 	var p = (xmllint ? Promise.resolve(xmllint) : import('../../../js/lib/xmllint/index-browser.mjs').then(function(m) { return (xmllint = m); }))
 	.then(function() { return teiRng || fetch('../../data/schema/tei_all.rng').then(function(r) { return r.text(); }).then(function(t) { return (teiRng = t); }); })
 	.then(function() {
-		var schema = T3TOOLS.schemaFor(teiRng, P, s);
+		var schema = T3TOOLS.schemaFor(teiRng, proj, s);
 		key = baseKey + schema.key + signs;
 		if (old && old.key === key) return old;
-		return T3TOOLS.validateWith(xmllint.validateXML, schema, doc, P);
+		return T3TOOLS.validateWith(xmllint.validateXML, schema, doc, proj);
 	})
 	.then(function(v) {
-		if (v === old) { delete validating[s]; return v; }
+		finished();
+		if (v === old) return v;
 		v.at = new Date().toISOString(); v.key = key;
 		// line numbers refer to the wrapper TEI document; each is traced back to the draft's own line by its text
 		if (s !== 'assemble') T3TOOLS.workLines(v.errors, doc, w);
+		// the editor may have opened another project meanwhile: this result is not about that one
+		if (!P || P.id !== proj.id) return v;
 		if (s === 'assemble') P.validation = v; else (P.validations = P.validations || {})[s] = v;
-		delete validating[s];
 		save();
 		if (view === s) { refreshChecks(s); $('#toolsNote').html(T3TOOLS.note(P, s, curWork(s))); }
 		return v;
-	}, function(e) { delete validating[s]; throw e; });
-	validating[s] = { key: key, p: p };
+	}, function(e) { finished(); throw e; });
+	job = validating[s] = { key: key, project: proj.id, p: p };
 	return p;
 }
 /*
@@ -57,9 +60,10 @@ function ensureInkLines() {
 		if (!t) {
 			inkRunning = false;
 			if (!P || P.id !== proj.id) return;
+			if (P !== proj) P.inkLines = Object.assign({}, proj.inkLines, P.inkLines);   // the same project, loaded again since
 			save();
 			recheck();
-			if (view === P.current) {
+			if (view && view === P.current) {
 				var c = lastCycle(view);
 				if (c && c.curated && c.curated.WORK && $('#checks').length) $('#checks').html(checksHTML(c.checks));
 			}
@@ -74,9 +78,9 @@ function ensureInkLines() {
 		}).then(next);
 	})();
 }
-// rerun the checks of the open phase on its curated work
+// rerun the checks of the open phase on its curated work; a finished edition has no open phase
 function recheck() {
-	var s = P.current, c = lastCycle(s);
+	var s = P.current, c = s && P.phases[s] ? lastCycle(s) : null;
 	if (c && c.curated && c.curated.WORK) c.checks = T3ED.check(P, s, c.curated);
 }
 $(document).on('click', '[data-inkreject]', function() {

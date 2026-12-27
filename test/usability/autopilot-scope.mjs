@@ -4,11 +4,47 @@
  * each block is one async function run in order on the shared page.
  */
 export const blocks = [
+	{ name: 'work that finishes late', run: async (ctx) => {
+		const { page, check } = ctx;
+	// counting lines and validating both finish after the editor may have moved on
+	const late = await page.evaluate(async () => {
+		openProject(null);
+		for (const p of projects.filter(x => x.id === 'sample-marchalianus-p175')) await Store.del(p.id);
+		await loadProjects(); openSample();
+		for (let i = 0; i < 100 && !(P && P.sample); i++) await new Promise(r => setTimeout(r, 100));
+		const first = P, was = P.current, wasView = view;
+		let threw = '';
+		P.current = null; view = null;
+		try { recheck(); } catch (e) { threw = e.message; }
+		P.current = was; view = wasView;
+		// validate Translate here, then open another project before the answer comes
+		first.validations = {};
+		const real = T3TOOLS.validateWith, other = T3ED.newProject({ title: 'Another edition', section: 'f. 1' });
+		let go; const gate = new Promise(r => { go = r; });
+		T3TOOLS.validateWith = () => gate.then(() => ({ valid: true, errors: [], stub: true }));
+		let v;
+		try {
+			const run = validatePhase('translate');
+			P = other; view = 'orient';
+			go(); v = await run;
+		} finally { T3TOOLS.validateWith = real; P = first; view = wasView; }
+		const stray = JSON.stringify(other.validations || {}), stored = (await Store.all()).some(p => p.id === other.id);
+		render();
+		return { threw, stub: !!(v && v.stub), stray, stored };
+	});
+	check('a finished edition can be rechecked: it has no open phase', late.threw === '', late.threw);
+	check('a validation that finishes after another project is opened is not saved there', late.stub && late.stray === '{}' && !late.stored, JSON.stringify(late));
+	} },
 	{ name: 'Autopilot with a stub model', run: async (ctx) => {
 		const { page, check, wait, dl, fs, path, ROOT, errors, vm, DOMParser, scripts, browser, server, PORT } = ctx;
 	// Autopilot with a stub model: reopen Translate, run, machine-approve, then a human approval converts it
-	await page.evaluate(() => openProject(null));
-	await page.evaluate(() => openSample());
+	// a fresh sample: an earlier block changes it, and the line count, which waits for its page images from the web, may have saved that copy
+	await page.evaluate(async () => {
+		openProject(null);
+		for (const p of projects.filter(x => x.id === 'sample-marchalianus-p175')) await Store.del(p.id);
+		await loadProjects();
+		openSample();
+	});
 	await page.waitForFunction(() => window.P && P.sample, { timeout: 15000 });
 	await wait(500);
 	const ap = await page.evaluate(async () => {

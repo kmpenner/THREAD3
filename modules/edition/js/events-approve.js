@@ -33,10 +33,11 @@ $(document).on('click', '#approvalSheet button.repair', function() {
 	T3.toast(b + ' repaired to the expected shape; it shows as edited by you.');
 });
 $(document).on('click', '#approve', function() {
-	var s = view, $b = $(this), label = $b.text();
+	var s = view, proj = P, $b = $(this), label = $b.text();
 	// the validator is the gatekeeper: an invalid phase is caught here, not at Assemble
 	$b.prop('disabled', true).text('Checking…');
 	validatePhase(s).catch(function() { return null; }).then(function(v) {
+		if (P !== proj) return;   // another project is open now: this approval was not meant for it
 		$b.text(label);
 		refreshSheet(s);   // validation may have added a check
 		var c = lastCycle(s), sh = T3ED.approvalSheet(P, s, c && c.checks, c && c.acks);
@@ -76,10 +77,11 @@ $(document).on('click', '#reapproveAll', function() {
 	save(); render(); T3.toast('Re-approved ' + (done.join(', ') || 'nothing') + ' as they stand.' + (T3ED.isUnreviewed(P) ? ' Machine-approved phases still need an editor to read them.' : ''), 5000);
 });
 $(document).on('click', '#reapprove', function() {
-	var s = view, $b = $(this), label = $b.text();
+	var s = view, proj = P, $b = $(this), label = $b.text();
 	// as with Approve, the validator runs first; the editor has this one phase open, so it counts as reviewed
 	$b.prop('disabled', true).text('Checking…');
 	validatePhase(s).catch(function() { return null; }).then(function() {
+		if (P !== proj) return;
 		$b.prop('disabled', false).text(label);
 		try { var next = T3ED.reapprove(P, s, { reviewed: true }); save(); goNext(s, next, info(s).label + ' approved as it stands.'); }
 		catch (e) { T3.toast(e.message, 5000); }
