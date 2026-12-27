@@ -503,7 +503,9 @@ the notes or the briefs. List every place where the two differ (letters,
 diacritics, punctuation, capitals, word division, line breaks, markup of
 additions, deletions and abbreviations); for each, look again at the image
 and decide which reading, or which third reading, the witness has. Neither
-transcription has authority; only the image does. Compare abbreviations
+transcription has authority; only the image does. Before you change
+a letter, find the same letter elsewhere on the page in the same hand and compare
+their shapes: one enlarged letter on its own misleads. Compare abbreviations
 as written (the letters and the mark in `<abbr>`/`<am>`); do not expand them
 or add `<choice>`, `<expan>` or `<ex>`: expansion belongs to the normalize stage. Where you cannot decide,
 keep the better reading and mark it `<unclear>`. Never replace a reading

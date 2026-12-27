@@ -112,7 +112,7 @@ Open the **Materials** tab in the right-hand panel and click **Add material…**
 - **IIIF manifest:** Paste a IIIF Presentation v2 or v3 manifest URL (or JSON), click **Load**, and tick the canvases you want. Label, provenance, and metadata are populated automatically.
 - **Image URLs or local files:** Paste one URL per line or upload images from disk.
 - **Text or files:** Paste text (e.g., a printed edition, catalogue entry, or prior transcription) or attach text files.
-- **OCR/HTR output:** THREAD3 has no OCR of its own. Read pages with Kraken, eScriptorium, Transkribus or Tesseract and import the PAGE XML, ALTO or hOCR.
+- **OCR/HTR output:** THREAD3 has no OCR of its own. Read pages with Kraken, eScriptorium, Transkribus or Tesseract and import the PAGE XML, ALTO or hOCR. A line the program found in two or three pieces is rejoined along its slope; the import notes how many, so check those.
 
 The model cites materials by ID (`R1`, `R2`, …). It is told to mark anything not grounded in supplied materials as recalled from memory, and the checks flag some cases where it does not.
 
@@ -166,6 +166,7 @@ The draft arrives in structured blocks (`WORK`, `NOTES`, and phase-specific bloc
 Checks appear above the blocks (`✓` ok, `⚠` warning, `✕` error):
 - Click any check link (or press `Alt+N` / `Alt+P`) to jump directly to the passage in Source.
 - **Quick fixes:** Where applicable, checks offer one-click actions (e.g., **Wrap in `<p>`** for loose text in element-only elements, **Reopen Schema** when a brief or draft uses a forbidden element, **Supply…** on open material requests, or side-by-side **Line-count** resolution choices).
+- **Pages the model hardly read:** In Transcribe and Reread, THREAD3 warns when at least half the lines of a page are wholly doubtful, unread, or broken off with “…”. Small, cheap models often do this on handwriting they cannot read; a stronger model usually can.
 - **Mechanical ink line counts:** In Layout, Transcribe, and Reread, THREAD3 counts lines of writing from the image pixels (projection profile, requiring CORS-enabled images) and compares them against the model's `<lb/>` count. The count is approximate, and it includes notes written above and below the text. A large difference asks for your decision before you approve, and stops Autopilot. If the count is wrong, tick the box to go on, or click **Ignore this count** under the page in Materials.
 - **Recalled-text detection:** Flags transcriptions that match a supplied printed text too closely letter-for-letter.
 - **Settle readings:** In Reread, each place where the readings differ in their letters, or that is marked unclear, has a card: the page image at that place, the readings proposed, a box for another, and **Can't tell**, which marks it unclear. THREAD3 does not say whose reading is whose until you choose. Your choice goes into the text and is noted in DECISIONS as yours; **Undo** takes it back.

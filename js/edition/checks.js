@@ -34,7 +34,7 @@
 	var AXIS_OF = {};
 	var AXIS_CODES = {
 		syntax: 'greek_unicode xml json shape dup_ids ids dangling sameas_multi residue repeated runaway_repeat spacing css_in_work truncated',
-		fidelity: 'hebrew_pointing script_mix greek_sigma lacuna_fit literal_tag ink_lines ink_lines_far line_count line_per_column line_measure page_all_gap blank_lines page_twice recalled words_not_in_witness unsupported_reading missed_variant silent_witness bracket_gap leiden_shorthand bracket_token hyphen_split long_s_left long_s_reg copied_column quote_untraced label_echo stale_part baseline unverifiable unverified unknown_word align_added align_omitted align_possible invented_parsing overnormalized htr_guess htr_checked alignment_coverage alignment siglum single_witness low_conf paratext reading_order midrash_marks_left htr_unchanged recall_only same_family_reader reference_checkable decision_unlanded page_join_dup cropped_edge',
+		fidelity: 'barely_read hebrew_pointing script_mix greek_sigma lacuna_fit literal_tag ink_lines ink_lines_far line_count line_per_column line_measure page_all_gap blank_lines page_twice recalled words_not_in_witness unsupported_reading missed_variant silent_witness bracket_gap leiden_shorthand bracket_token hyphen_split long_s_left long_s_reg copied_column quote_untraced label_echo stale_part baseline unverifiable unverified unknown_word align_added align_omitted align_possible invented_parsing overnormalized htr_guess htr_checked alignment_coverage alignment siglum single_witness low_conf paratext reading_order midrash_marks_left htr_unchanged recall_only same_family_reader reference_checkable decision_unlanded page_join_dup cropped_edge',
 		schema: 'glyph_schema glyph_ref odd odd_constraint odd_constraints odd_elements odd_epidoc odd_missing odd_modules odd_required odd_unchecked odd_unknown odd_values renditions formats formats_dropped msdesc_fields catalogue_ktiv_date schema missing missing_units status',
 		structure: 'sense_orphan sense_count gloss_shape gloss_orphan gloss_count not_witness_text constitution_shape constitute_unit_missing constitute_lemma constitute_no_reason unmarked_conjecture conjecture_unsigned constitution stemma_nodes review_shape review_stage review_open review_accept_reason review_fixed_unchanged review not_reviewed word_drift markup_lost unmarked_change orig_untraced unexpanded interpreted identical_readings undeclared_witness witness_twice two_lemmas unused_witness witnesses front no_introduction introduction_thin no_bibliography misplaced spec no_edition stray_text bare_text layer_drift stale_layers stale_material stale_brief stale_upstream need_materials not_applicable request',
 		semantic: 'lemma_spelling unlinked_reference unresolvable_reference claim_evidence com_lemma com_no_notes com_target commentary parallel_type decision_voice hedge language_conflict same_language ref_unchecked model_credit unearned_confidence unsourced unsourced_com'
@@ -73,6 +73,29 @@
 			});
 			return { page: k, total: ls.length, short: short, lines: hit };
 		}).filter(function(p) { return p.lines.length; });
+	}
+
+	/*
+		Pages the model hardly read: at least half their lines have no letter it
+		vouches for (all <gap>, <unclear> or a "[line not transcribed]"), or are
+		left open with an ellipsis. From the IDG transcription trials, where small
+		models returned well-formed TEI that said nothing.
+	*/
+	function barelyRead(work) {
+		var out = [];
+		String(work || '').replace(/<note\b[^>]*\/>|<note\b[\s\S]*?<\/note>|<!--[\s\S]*?-->/g, '').split(/(?=<pb\b)/).forEach(function(part) {
+			var m = /^<pb\b[^>]*\sn="([^"]*)"/.exec(part), total = 0, hit = 0;
+			part.split(/<lb\b/).slice(1).forEach(function(l) {
+				l = l.replace(/^[^>]*>/, '');
+				if (/<(space|figure)\b/.test(l)) return;
+				total++;
+				var open = /…|\.\.\./.test(l.replace(/<[^>]*>/g, ''));
+				var sure = l.replace(/<unclear\b[^>]*\/>/g, '').replace(/<unclear\b[\s\S]*?<\/unclear>/g, '').replace(/<[^>]*>/g, '').replace(/\[[^\]]*\]/g, '');
+				if (open || !/[\p{L}\p{N}]/u.test(sure)) hit++;
+			});
+			if (total) out.push({ page: m ? m[1] : '', total: total, unread: hit });
+		});
+		return out;
 	}
 
 	// Never ask for recall where the bench says recall fails (model-routing plan R2):
@@ -379,6 +402,11 @@
 			});
 			if (blank.length) add('error', 'page_all_gap', 'No text read on ' + blank.join(', ') + ': every line is a <gap>. Look at the image: if it is legible, redraft these pages (say in the guidance that they are legible); if it really cannot be read, say why in DECISIONS.',
 				blank.map(function(n) { return { label: n, find: 'n="' + n + '"' }; }));
+			barelyRead(work).forEach(function(p) {
+				if (p.total < 3 || p.unread / p.total < 0.5 || blank.indexOf(p.page) >= 0) return;
+				add('warn', 'barely_read', (p.page ? 'Page ' + p.page + ': ' : '') + 'the model hardly read this. ' + p.unread + ' of ' + p.total + ' lines are all doubtful, unread or broken off with “…”. If you can read the page yourself, the model is probably too weak for this hand: draft again with a stronger one. If the page really is this damaged, keep it.',
+					p.page ? [{ label: p.page, find: 'n="' + p.page + '"' }] : null);
+			});
 			blankLines(work, stage === 'reread' ? approvedWork(project, 'transcribe') : '').forEach(function(p) {
 				var many = p.lines.length >= 3 && p.lines.length / p.total >= 0.2;
 				add(many ? 'error' : 'warn', 'blank_lines', (p.page ? 'Page ' + p.page + ': ' : '') + p.lines.length + ' of ' + p.total + ' lines are blank' + (p.short ? ' or hold only a scrap of what Transcribe reads there' : '')
@@ -648,5 +676,5 @@
 		return out;
 	}
 
-	E.check = check; E.AXES = AXES; E.checkAxis = checkAxis; E.axisCounts = axisCounts;
+	E.check = check; E.barelyRead = barelyRead; E.AXES = AXES; E.checkAxis = checkAxis; E.axisCounts = axisCounts;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

@@ -263,14 +263,10 @@
 		if (!work.trim()) return { ok: false, reasons: ['no WORK block'], unsure: 1 };
 		var reasons = errorsOf(check(project, s, Object.assign({ STATUS: 'done' }, b, { WORK: work })))
 			.filter(function(c) { return PILOT_CODES.indexOf(c.code) >= 0; }).map(function(c) { return '[' + c.code + '] ' + String(c.msg).slice(0, 160); });
-		var lines = work.split(/<lb\b/).slice(1), unsure = 0;
-		lines.forEach(function(l) {
-			var t = l.replace(/^[^>]*>/, '').replace(/<unclear\b[\s\S]*?<\/unclear>|<gap\b[^>]*\/>|<note\b[\s\S]*?<\/note>/g, '').replace(/<[^>]*>/g, '').replace(/[\s.,:;·]+/g, '');
-			if (!t) unsure++;
-		});
+		var lines = work.split(/<lb\b/).slice(1), unsure = E.barelyRead(work).reduce(function(n, p) { return n + p.unread; }, 0);
 		var share = lines.length ? unsure / lines.length : 1;
 		if (!lines.length) reasons.push('no lines (<lb/>) read');
-		else if (share > PILOT_UNSURE) reasons.push(Math.round(share * 100) + '% of lines are only <unclear> or <gap> (limit ' + Math.round(PILOT_UNSURE * 100) + '%)');
+		else if (share > PILOT_UNSURE) reasons.push(Math.round(share * 100) + '% of lines are only <unclear> or <gap>, or broken off with “…” (limit ' + Math.round(PILOT_UNSURE * 100) + '%)');
 		return { ok: !reasons.length, reasons: reasons, unsure: share, lines: lines.length };
 	}
 

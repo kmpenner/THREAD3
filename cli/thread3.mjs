@@ -106,8 +106,8 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   midrash DIR geniza --file DUMP.txt --id NLI99
       one Geniza fragment from the MiDRASH dump as a TEI page material
   rules DIR                                each element the approved edition uses and how it is displayed
-  models DIR [--preset economy|balanced|best] [--write] [--check]
-      show stage -> class -> tier -> model -> family with bench cost estimates; --write stores a preset in project.tiers; --check flags vision/effort problems
+  models DIR [--preset economy|balanced|best] [--write] [--check [--live]]
+      show stage -> class -> tier -> model -> family with bench cost estimates; --write stores a preset in project.tiers; --check flags vision/effort problems, and with --live models OpenRouter no longer serves
   guard DIR [--hook | --tool T --path P --cmd C] [--cap USD]
       PreToolUse policy for agent harnesses: blocks hand edits to derived files, secret reads, and uncapped paid calls
   replay DIR [--stage transcribe] [--targets p1,p2] [--sentinels p3,p4] [--hyp FILE] [--out report.json]
