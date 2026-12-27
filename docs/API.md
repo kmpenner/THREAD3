@@ -398,6 +398,14 @@ Key entry points by concern:
   `signNote(project)` returns the section that Transcribe, Reread and the independent reading are sent, or
   `''`, and `proposeSignList(work)` returns `{ text, choices, signs }` from a transcription: a first list, the
   signs its pages write in two ways, and the counts and examples of each sign.
+- **Glyphs:** `project.glyphs` is `{ list: [{ char, name, desc }], date }`: the signs the TEI describes. The
+  stored text keeps the plain character. `addGlyphs(xml, project)`, which `edition` and `phaseTEI` call,
+  puts `<g ref="#g-NAME">` round each listed character inside `<abbr>` and `<am>` and writes the `<charDecl>`
+  (`markGlyphs` does the first alone; `plainGlyphs(xml, list)` undoes it). `setGlyphs(project, list)` stores
+  the table and throws on a row it cannot use; `glyphsFromSigns(text)` drafts one from the sign list;
+  `glyphLines` and `readGlyphLines` are its text form; `readGlyphs(xml)` reads a document's `<charDecl>`, as
+  an import does. `glyphsLacking(project)` names the elements the approved Schema leaves out: with any
+  missing, the TEI keeps the plain characters. `glyphKey(project)` goes into saved check and validation keys.
 - **Column pieces:** `stripTargets(project, prompt)` lists the page images of a prompt to cut into columns,
   each `{ at, key, id, file, cols, lines, boxes }`; `planStrips(boxes, { lines, trusted, rtl })` says where to
   cut, as `[{ col, cols, part, parts, box, scale, numbers: [{ n, y }] }]`; and
@@ -672,7 +680,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (440)
+## Appendix A. `T3ED` exports in full (450)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -740,7 +748,7 @@ interlinearUnits, glossesXML, projectGlosses, setGlosses, moveWord, fillGlosses,
 senseList, senseKey, senseUnits, sensesXML, projectSenses, setSenses, senseFind, senseEntry,
 senseBatch, sensePrompt, readSenses,
 WORD_PAIRS, textWords, readWordList, wordListText, setWordList, wordPairs, unknownWords, checksForModel,
-signNote, setSignList, proposeSignList, planStrips, stripTargets, insertStrips,
+signNote, setSignList, proposeSignList, glyphsLacking, setGlyphs, glyphsFromSigns, glyphLines, readGlyphLines, markGlyphs, addGlyphs, readGlyphs, plainGlyphs, glyphKey, planStrips, stripTargets, insertStrips,
 lineCounts, settlePlaces, settleText, settle, unsettle, settleSpot, settleExamples, imageOfPage, linePointsKey,
 settleAlike, settleDiffer, settleCrops, lookPrompt, readLook, setLook,
 refSchemeId, refTable, refUnits, refCheck, addReferences,

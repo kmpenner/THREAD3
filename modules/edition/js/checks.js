@@ -3,18 +3,19 @@ function validatePhase(s) {
 	var w = curWork(s);
 	if (!w || NO_TEI.indexOf(s) >= 0) return Promise.resolve(null);
 	var doc;
-	if (s === 'assemble') { try { doc = T3ED.splice(w, P); } catch (e) { doc = w; } }
+	if (s === 'assemble') { try { doc = T3ED.addGlyphs(T3ED.splice(w, P), P); } catch (e) { doc = w; } }
 	else doc = T3ED.phaseTEI(P, s, w);
 	var baseKey = s === 'assemble' ? T3TOOLS.docKey(doc) : T3TOOLS.docKey(w) + T3ED.PHASE_TEI_VERSION, key = baseKey;
 	var old = s === 'assemble' ? P.validation : (P.validations || {})[s];
 	// the edition's own schema (tei_all narrowed to the approved ODD) for phases after Odd; its key joins the cache key
-	if (teiRng) { key = baseKey + T3TOOLS.schemaFor(teiRng, P, s).key; if (old && old.key === key) return Promise.resolve(old); }
+	var signs = s === 'assemble' ? '' : T3ED.glyphKey(P);   // a phase's key is its own text, without the signs the TEI adds
+	if (teiRng) { key = baseKey + T3TOOLS.schemaFor(teiRng, P, s).key + signs; if (old && old.key === key) return Promise.resolve(old); }
 	if (validating[s] && validating[s].key.indexOf(baseKey) === 0) return validating[s].p;
 	var p = (xmllint ? Promise.resolve(xmllint) : import('../../../js/lib/xmllint/index-browser.mjs').then(function(m) { return (xmllint = m); }))
 	.then(function() { return teiRng || fetch('../../data/schema/tei_all.rng').then(function(r) { return r.text(); }).then(function(t) { return (teiRng = t); }); })
 	.then(function() {
 		var schema = T3TOOLS.schemaFor(teiRng, P, s);
-		key = baseKey + schema.key;
+		key = baseKey + schema.key + signs;
 		if (old && old.key === key) return old;
 		return T3TOOLS.validateWith(xmllint.validateXML, schema, doc, P);
 	})

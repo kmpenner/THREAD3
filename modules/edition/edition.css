@@ -105,6 +105,11 @@ textarea.guide, textarea.feedback { width: 100%; box-sizing: border-box; min-hei
 .act-grp { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
 .act-lbl { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--t3-ink-faint); min-width: 9.5rem; }
 .hint { font-size: .8rem; color: var(--t3-ink-faint); }
+#glyphs { border-top: 1px solid var(--t3-line, #ccc); margin-top: .8rem; }
+#glyphs .tablewrap { overflow-x: auto; }
+#glyphTable { width: 100%; }
+#glyphTable input { width: 100%; min-width: 5rem; box-sizing: border-box; }
+#glyphTable td:nth-child(3) { width: 55%; }
 
 .brief { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.2rem; font-size: .88rem; }
 .brief .full { grid-column: 1 / -1; }

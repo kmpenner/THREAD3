@@ -84,7 +84,7 @@
 
 		if (stage === 'assemble' && work && typeof T3ED !== 'undefined') {
 			var doc;
-			try { doc = T3ED.splice(work, project); } catch (e) { doc = work; }
+			try { doc = T3ED.addGlyphs(T3ED.splice(work, project), project); } catch (e) { doc = work; }
 			var rs = rulesCheck(doc);
 			if (rs.length) add('warn', 'rules', 'Edition rules: ' + rs.map(function(r) { return r.msg; }).join(' '));
 			else add('ok', 'rules', 'Passes the edition rules (header, dates, reasons, lemmas, witnesses).');
@@ -235,7 +235,7 @@
 			var v = project.validation;
 			// a result belongs to the document it was run on; a newer draft has none yet
 			if (v && work != null) {
-				var doc; try { doc = T3ED.splice(work, project); } catch (e) { doc = work; }
+				var doc; try { doc = T3ED.addGlyphs(T3ED.splice(work, project), project); } catch (e) { doc = work; }
 				if (v.key !== docKey(doc)) return 'This draft has not been validated against TEI P5 yet (the last result was for an earlier draft). It runs before approval, or on request.';
 			}
 			return v ? (v.valid ? 'Last validation against TEI P5: valid.' : 'Last validation against TEI P5: ' + v.errors.length + ' error(s).') : 'Edition rules are checked as you edit; validation against TEI P5 runs on request.';

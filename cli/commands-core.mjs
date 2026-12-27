@@ -76,6 +76,17 @@ export const coreCommands = {
 			if (r.choices.length) console.log(`\nWritten in two ways so far; choose one:\n${r.choices.map(x => '- ' + x.text).join('\n')}`);
 			return;
 		}
+		// --glyphs: the signs the TEI header describes; alone it prints them, with "list" it fills them from the sign list
+		if (o.glyphs) {
+			if (o.glyphs !== true) {
+				T3ED.setGlyphs(p, o.glyphs === 'none' ? [] : o.glyphs === 'list' ? T3ED.glyphsFromSigns(p.signList ? p.signList.text : '') : T3ED.readGlyphLines(fs.readFileSync(o.glyphs, 'utf8')));
+				save(dir, p);
+			}
+			console.log(p.glyphs ? T3ED.glyphLines(p.glyphs.list) : 'The TEI describes no signs.');
+			const out = p.glyphs ? T3ED.glyphsLacking(p) : [];
+			if (out.length) console.log(`The approved Schema leaves out ${out.map(n => `<${n}>`).join(', ')}, so the TEI will not have them.`);
+			return;
+		}
 		if (o.file || o.remove) {
 			T3ED.setSignList(p, o.remove ? '' : fs.readFileSync(o.file, 'utf8'));
 			save(dir, p);

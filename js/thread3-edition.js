@@ -45,6 +45,7 @@
 	  script.js      letter checks (look-alikes, Greek NFC, sigma) and lacuna fit
 	  unknown-words.js words that are in no text of a supplied word list
 	  signs.js       how this edition writes each sign of the scribe, for every page's prompt
+	  glyphs.js      the same signs described once in the TEI header (charDecl), and marked with <g>
 	  settle.js      the doubtful places of a Reread, settled by the editor
 	  closer.js      a closer look at one of them: the word enlarged, beside others like it
 	  checks.js      the automatic checks
@@ -65,7 +66,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'strips.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'signs.js', 'settle.js', 'closer.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'strips.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'signs.js', 'glyphs.js', 'settle.js', 'closer.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -229,6 +230,9 @@ var T3ED = (function(E) {
 		readSenses: E.readSenses,
 		// signs.js
 		signNote: E.signNote, setSignList: E.setSignList, proposeSignList: E.proposeSignList,
+		// glyphs.js
+		glyphsLacking: E.glyphsLacking, setGlyphs: E.setGlyphs, glyphsFromSigns: E.glyphsFromSigns, glyphLines: E.glyphLines, readGlyphLines: E.readGlyphLines, markGlyphs: E.markGlyphs,
+		addGlyphs: E.addGlyphs, readGlyphs: E.readGlyphs, plainGlyphs: E.plainGlyphs, glyphKey: E.glyphKey,
 		// unknown-words.js
 		WORD_PAIRS: E.WORD_PAIRS,
 		textWords: E.textWords,

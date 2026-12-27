@@ -24,6 +24,32 @@ export const blocks = [
 			await page.click('#signSave');
 			const kept = await page.evaluate(async () => { await loadProjects(); openProject(projects.find(x => x.id === 'signs-test')); view = 'transcribe'; render(); return { list: P.signList && P.signList.text, sum: $('#signList summary').text(), box: $('#signText').val() }; });
 			check('Sign list: saved with the project', kept.list === '- us: write ꝰ here' && /set 20/.test(kept.sum) && kept.box === kept.list, JSON.stringify(kept));
+			// the glyph table: filled from the list, saved, in the TEI and not in the text
+			const covered = [], press = async sel => {
+				// as a person would, with the button in the middle of the window, clear of the bars and messages at its edges
+				const on = await page.evaluate(q => { const e = document.querySelector(q); e.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return h === e ? '' : q + ' is under ' + (h && (h.id || h.className || h.tagName)); }, sel);
+				if (on) covered.push(on);
+				await page.click(sel);
+			};
+			await page.evaluate(() => { document.getElementById('signList').open = true; $('#signText').val('- a raised 9 (us): write ꝰ, as in corpꝰ.\n- long s: write ſ').trigger('input'); });
+			await press('#glyphFill');
+			const filled = await page.evaluate(() => ({ rows: $('#glyphTable tbody tr').map(function() { return $(this).find('input').map(function() { return this.value; }).get().join('|'); }).get(), saved: !!P.glyphs, list: $('#signText').val() }));
+			await press('#glyphAdd');
+			await page.type('#glyphTable tbody tr:last-child input[data-k=char]', 'q');
+			await press('#glyphSave');
+			const refused = await page.evaluate(() => !P.glyphs && $('#glyphTable tbody tr').length === 2);
+			await press('#glyphTable tbody tr:last-child .glyphDel');
+			await press('#glyphSave');
+			const glyph = await page.evaluate(async () => {
+				const w = '<div type="edition" xml:lang="la"><ab><lb n="1"/><abbr>corpꝰ</abbr></ab></div>';
+				await loadProjects(); openProject(projects.find(x => x.id === 'signs-test')); view = 'transcribe'; render();
+				const wide = document.getElementById('glyphTable').getBoundingClientRect().width > 200;
+				return { tei: T3ED.phaseTEI(P, 'transcribe', w), work: P.phases.transcribe.cycles[0].curated.WORK, wide };
+			});
+			check('Sign list: signs are described in the TEI header and marked in the TEI, not in the text',
+				filled.rows.join() === 'ꝰ|us|a raised 9 (us)' && !filled.saved && /long s/.test(filled.list) && refused && glyph.wide
+				&& /<glyph xml:id="g-us">/.test(glyph.tei) && /corp<g ref="#g-us">ꝰ<\/g><\/abbr>/.test(glyph.tei) && !/<g\b/.test(glyph.work), JSON.stringify({ covered, filled, refused, glyph }));
+			await page.evaluate(() => { T3ED.setGlyphs(P, []); T3ED.setSignList(P, '- us: write ꝰ here'); render(); });
 			const sent = await page.evaluate(async () => {
 				const pr = T3ED.buildPrompt(P, 'transcribe', SKILL, { page: T3ED.pages(P, 'transcribe')[0] }), out = await pageStrips('transcribe')(pr);
 				const size = u => new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.src = u; });

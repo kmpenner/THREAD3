@@ -260,11 +260,11 @@ async function validatePhase(p, s) {
 	const ph = p.phases[s], cyc = ph.cycles[ph.cycles.length - 1], w = cyc && cyc.curated && cyc.curated.WORK;
 	if (!w || NO_TEI.includes(s)) return null;
 	let doc;
-	if (s === 'assemble') { try { doc = T3ED.splice(w, p); } catch (e) { doc = w; } }
+	if (s === 'assemble') { try { doc = T3ED.addGlyphs(T3ED.splice(w, p), p); } catch (e) { doc = w; } }
 	else doc = T3ED.phaseTEI(p, s, w);
 	teiRng = teiRng || fs.readFileSync(path.join(ROOT, 'data/schema/tei_all.rng'), 'utf8');
 	const schema = T3TOOLS.schemaFor(teiRng, p, s);
-	const key = (s === 'assemble' ? T3TOOLS.docKey(doc) : T3TOOLS.docKey(w) + T3ED.PHASE_TEI_VERSION) + schema.key;
+	const key = (s === 'assemble' ? T3TOOLS.docKey(doc) : T3TOOLS.docKey(w) + T3ED.PHASE_TEI_VERSION) + schema.key + (s === 'assemble' ? '' : T3ED.glyphKey(p));
 	const old = s === 'assemble' ? p.validation : (p.validations || {})[s];
 	if (old && old.key === key) return old;
 	const { validateXML } = await import('xmllint-wasm');

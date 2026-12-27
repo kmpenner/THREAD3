@@ -27,7 +27,7 @@
 		if (!/<revisionDesc\b/.test(x)) { var rd = revisionDesc(project); if (rd) x = x.replace(/<\/teiHeader>/, rd + '</teiHeader>'); }
 		var gl = E.glossStandOff(project);
 		if (gl) x = x.replace(/<text\b/, function(m) { return gl + m; });
-		x = E.addSenseList(E.addReferences(x, project), project);
+		x = E.addGlyphs(E.addSenseList(E.addReferences(x, project), project), project);
 		return '<?xml version="1.0" encoding="UTF-8"?>\n' + x;
 	}
 

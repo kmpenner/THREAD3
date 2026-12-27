@@ -68,9 +68,11 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
       MCP server (stdio, read-only) over this project: get_capabilities, list_phases, read_phase, run_checks, export_phase, search_entities, coverage, search_text
   wordlist DIR [--file FILE.tsv] [--name N] [--source S] [--licence L] [--pairs 'ܫܢ ܕܪ'] [--show [STAGE]] [--remove]
       (editor) a list of known Syriac words; --show lists the words of the draft that are not in it. Not for the drafting agent
-  signs DIR [--file FILE.md] [--propose [STAGE]] [--remove]
+  signs DIR [--file FILE.md] [--propose [STAGE]] [--remove] [--glyphs [FILE|list|none]]
       (editor) how to write each letter form and abbreviation mark of this hand, sent with every page of Transcribe
-      and Reread; --propose prints a first list from the pages read so far, and any sign they write in two ways
+      and Reread; --propose prints a first list from the pages read so far, and any sign they write in two ways;
+      --glyphs sets the signs the TEI header describes (FILE: "character | name | description" to a line; list: from the
+      sign list), or prints them
   prepare DIR STAGE [--guidance TEXT]      write tasks/STAGE-N/ for the agent
   ingest DIR STAGE                         record tasks/STAGE-N/reply.md as the draft
   approve DIR STAGE                        (editor) approve the draft
