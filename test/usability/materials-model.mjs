@@ -35,9 +35,32 @@ export const blocks = [
 			form();
 			$('#mUrls').val('https://books.google.com/books/content?id=ALgpAAAAYAAJ&pg=PA20&img=1'); $('#saveMat').click();
 			o.google = $('#matMsg').text(); o.googleAdded = P.materials.length - before.length;
-			form(); put([new File(['%PDF-1.4'], 'book.pdf', { type: 'application/pdf' })]); $('#saveMat').click();
-			await until(() => /PDF/.test($('#matMsg').text()));
-			o.pdf = $('#matMsg').text(); o.pdfAdded = P.materials.length - before.length;
+			// a web page under a PDF's name, then a PDF of four pages: text, a JBIG2 scan, a JPEG 2000 scan, a blank
+			form(); put([new File(['<html>sorry</html>'], 'refused.pdf', { type: 'application/pdf' })]); $('#mFiles').trigger('change');
+			await until(() => /could not be opened/.test($('#mPdf').text()));
+			o.refused = $('#mPdf').text();
+			const bytes = await (await fetch('/test/fixtures/pdf/scan.pdf')).arrayBuffer(), pdf = () => new File([bytes], 'scan.pdf', { type: 'application/pdf' });
+			form(); put([pdf()]); $('#mFiles').trigger('change');
+			await until(() => $('#mPdfView canvas').length);
+			o.asks = $('#mPdf').text(); o.label = $('#mLabel').val();
+			$('#mPdfOn').click(); await until(() => /Page 2/.test($('#mPdfView canvas').attr('aria-label')));
+			o.shown = $('#mPdfView canvas').attr('aria-label');
+			$('#saveMat').click(); await until(() => /give the pages/.test($('#matMsg').text())); o.noPages = $('#matMsg').text();
+			$('#mPdfPages').val('3-9'); $('#saveMat').click(); await until(() => /no page/.test($('#matMsg').text())); o.tooMany = $('#matMsg').text();
+			o.pdfAdded = P.materials.length - before.length;
+			$('#mPdfPages').val('1-4'); $('#mPdfPrinted').val('17'); $('#mProv').val('https://books.google.ca/books?id=ALgpAAAAYAAJ&hl=en'); $('#saveMat').click();
+			await until(() => P.materials.length > before.length);
+			const m = P.materials[P.materials.length - 1];
+			o.names = m.images.map(i => i.name).join(); o.prov = m.provenance; o.mLabel = m.label; o.blank = said.filter(x => /Nothing could be seen/.test(x)).join();
+			// how dark the left and the right half of each page is
+			o.ink = [];
+			for (const im of m.images) {
+				const img = new Image(); img.src = im.url; await img.decode();
+				const c = document.createElement('canvas'); c.width = 20; c.height = 30; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 20, 30);
+				const dark = at => { const d = x.getImageData(at, 0, 10, 30).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] < 128; return n; };
+				o.ink.push([dark(0), dark(10), img.width, img.height]);
+			}
+			P.materials = before.slice();
 			const cv = document.createElement('canvas'); cv.width = cv.height = 20; cv.getContext('2d').fillRect(2, 2, 9, 9);
 			const blob = await new Promise(f => cv.toBlob(f, 'image/png'));
 			form(); put(['same1.png', 'same2.png'].map(n => new File([blob], n, { type: 'image/png' }))); $('#saveMat').click();
@@ -47,7 +70,13 @@ export const blocks = [
 		return o;
 	});
 	check('a Google Books page address is refused, with the PDF route', /Download the book’s PDF/.test(r.google) && r.googleAdded === 0, JSON.stringify(r));
-	check('a PDF is refused, saying what to do', /book\.pdf is a PDF/.test(r.pdf) && r.pdfAdded === 0, JSON.stringify(r));
+	check('a web page under a PDF\'s name is refused, saying why', /refused\.pdf could not be opened as a PDF/.test(r.refused), JSON.stringify(r));
+	check('a PDF is opened, looked through, and asks for its pages', /it has 4/.test(r.asks) && r.label === '' && r.shown === 'Page 2 of the PDF' && /give the pages/.test(r.noPages) && /has 4 pages, so there is no page 5/.test(r.tooMany) && r.pdfAdded === 0, JSON.stringify(r));
+	check('pages of a PDF come in by printed page, with their source', r.names === 'p17.jpg,p18.jpg,p19.jpg,p20.jpg' && r.mLabel === 'pp. 17–20'
+		&& /Google Books ALgpAAAAYAAJ, .*PDF pages 1–4 \(printed pages 17–20\) of scan\.pdf, sha256 [0-9a-f]{64}, made into images with PDF\.js/.test(r.prov), JSON.stringify(r));
+	const ink = r.ink || [];
+	check('text, JBIG2 and JPEG 2000 pages are drawn; a blank one is pointed out', ink.length === 4 && ink[0][0] > 5 && ink[1][0] > 60 && ink[1][1] === 0 && ink[2][0] === 0 && ink[2][1] > 60
+		&& ink[3][0] + ink[3][1] === 0 && /p20\.jpg/.test(r.blank) && !/p1[789]/.test(r.blank), JSON.stringify(r));
 	check('one picture under two names is added and pointed out', /same1\.png = same2\.png/.test(r.same) && r.sameAdded === 1, JSON.stringify(r));
 	} },
 	{ name: 'dynamic model list population in Model tab', run: async (ctx) => {

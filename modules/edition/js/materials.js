@@ -171,7 +171,7 @@ function materialsPanel() {
 		+ '<details style="margin:.4rem 0"><summary class="u-pointer hint">Or load a Dead Sea Scroll from Scripta Qumranica Electronica (SQE)…</summary>'
 		+ '<div class="u-row"><input type="text" id="sqeName" placeholder="4Q175" aria-label="Scroll name in SQE" size="10"/><input type="text" id="sqeFrag" placeholder="fragment (optional), e.g. col. 1" aria-label="Fragment names, comma-separated" size="22"/><button type="button" id="sqeFetch">Load</button></div>'
 		+ '<div id="sqeMsg" class="hint" role="status">The transcription comes in as TEI, line by line, with reconstructions, uncertain letters, erasures and interlinear additions marked; review it, then Add. SQE texts are CC BY-SA 4.0.</div></details>'
-		+ '<label for="mFiles">Upload files (images, or text such as .md, .txt, .xml, .json); choose several at once</label><input type="file" id="mFiles" title="Images up to any size (downscaled to 2400 px); text files as UTF-8" accept="image/*,.md,.txt,.xml,.tei,.json,.csv,.tsv,.html,text/*" multiple/><div class="hint" id="mFileList"></div>'
+		+ '<label for="mFiles">Upload files (images, a PDF, or text such as .md, .txt, .xml, .json); choose several at once</label><input type="file" id="mFiles" title="Images up to any size (downscaled to 2400 px); text files as UTF-8; pages of one PDF" accept="image/*,.pdf,application/pdf,.md,.txt,.xml,.tei,.json,.csv,.tsv,.html,text/*" multiple/><div class="hint" id="mFileList"></div><div id="mPdf"></div>'
 		+ '<div class="actions"><button class="primary" id="saveMat">Add</button><button id="cancelMat">Cancel</button><span class="hint" id="matMsg" role="status">Add takes a file, pasted text or an image URL.</span></div></div>';
 }
 

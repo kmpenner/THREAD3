@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- `pdf-pages` adds pages of a PDF, such as a book downloaded from Google Books, as page
-  images, and records the file, the pages and the source. The materials form explains
-  what to do with a PDF or a Google Books address, and THREAD3 says when several
-  images are the same picture.
+- Materials takes a PDF, such as a book downloaded from Google Books: look through it,
+  give the pages, and they are added as page images with the file, the pages and the
+  source recorded. The PDF itself is not kept. `pdf-pages` does the same on the command
+  line. A Google Books address given as an image is explained, and THREAD3 says when
+  several images are the same picture.
 - `kraken` says when a line was found with only the foot of its letters, and
   `--lines own` uses Kraken's own line finder in place of the one THREAD3 picks.
 - **Find lines** (Line boxes) follows each written line where it slopes or bends, and

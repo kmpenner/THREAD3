@@ -418,6 +418,7 @@ var T3ED = (function(E) {
 		setupOrient: E.setupOrient,
 		addMaterial: E.addMaterial,
 		googleBook: E.googleBook,
+		pdfPlan: E.pdfPlan,
 		repeatedImages: E.repeatedImages,
 		inputsFor: E.inputsFor,
 		approved: E.approved,

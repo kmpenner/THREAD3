@@ -283,6 +283,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `newProject(item)` | Create a project. `item`: `{ title, witness, section, scope, target_language, notes }` (the CLI `new` flags). |
 | `setupOrient(project, …)` | Seed Orient identification/standards on a new project. |
 | `googleBook(address)` / `repeatedImages(images)` | The book a Google Books address names, `{ id, url, image }` or null (`image`: a page picture, which cannot be linked to); the names under which one picture appears more than once, `[[name, …], …]`. |
+| `pdfPlan({ file, pages, count, printed, source, provenance, sha256, how })` | What pages of a PDF are called and where they come from: `{ pages, names, label, provenance }`. Throws if the pages asked for make no sense. |
 | `addMaterial(project, mat)` | Append a material `{ kind, label, provenance, text, images, request, … }`; returns it with its assigned `id`. |
 | `parseSkill(md)` | Parse `data/skill/SKILL.md` into the stage/skill structure the prompts are built from. |
 | `inputsFor(project, stage)` | What a phase is given: approved earlier work + materials. |
@@ -697,7 +698,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (464)
+## Appendix A. `T3ED` exports in full (465)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -723,7 +724,7 @@ measuredLines, lacunaFit, nameIndex, nameIndexCSV, nameIndexTEI, pageStatus, fla
 provenance, cycleKind, KIND_LABEL, revisionDesc, AXES, checkAxis, axisCounts, ackKey,
 integrityChecks, staleMaterials, staleCitations, untracedQuotes, labelEchoes, layerLoss,
 bracketTokens, bracketGaps, hyphenSplits, copiedShare, longS, authorities, newProject, setupOrient,
-addMaterial, googleBook, repeatedImages, inputsFor, approvedIds, scriptProfile, buildPrompt, buildIndependentPrompt, promptToText,
+addMaterial, googleBook, pdfPlan, repeatedImages, inputsFor, approvedIds, scriptProfile, buildPrompt, buildIndependentPrompt, promptToText,
 describePrompt, parseSuggestion, startCycle, receiveDraft, selfDraft, curatedChanged, approve, importedWork,
 chatResidue, approvalSheet, repeatedRun, skip, reopen, staleFrom, nextDue, reapprove, isStale,
 downstream, advance, approved, approvedWork, SCOPES, scopeFromText, blockChanges, unverifiedClaims,

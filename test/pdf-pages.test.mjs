@@ -6,7 +6,6 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { ROOT, scripts } from './scripts.mjs';
-import { pageList } from '../cli/commands-pdfpages.mjs';
 globalThis.window = globalThis;
 for (const f of scripts(['thread3-edition'])) vm.runInThisContext(fs.readFileSync(f, 'utf8'));
 
@@ -36,9 +35,13 @@ const project = () => { const d = path.join(tmp, 'p' + ++n); assert.ok(run('new'
 const read = d => JSON.parse(fs.readFileSync(path.join(d, 'project.json'), 'utf8'));
 
 test('pages are listed as the PDF counts them', () => {
+	const plan = (pages, o) => T3ED.pdfPlan({ file: 'b.pdf', how: 'h', pages, ...o }), pageList = s => plan(s).pages;
 	assert.deepEqual(pageList('30-33,40'), [30, 31, 32, 33, 40]);
 	assert.deepEqual(pageList('5, 5-6'), [5, 6]);
-	for (const bad of ['', '0', '7-3', 'xii', '3-', '1-99999']) assert.throws(() => pageList(bad), /--pages/, bad);
+	assert.throws(() => plan('4-7', { count: 6 }), /b\.pdf has 6 pages, so there is no page 7/);
+	assert.throws(() => plan('9,3', { printed: 2 }), /a page before it/);
+	assert.deepEqual([plan('9', { printed: '12' }).label, plan('9-10').label], ['p. 12', 'PDF pages 9–10 of b.pdf']);
+	for (const bad of ['', '0', '7-3', 'xii', '3-', '1-99999']) assert.throws(() => pageList(bad), /^Error: Pages/, bad);
 });
 
 test('a Google Books address gives the book, and tells a page picture', () => {
@@ -65,7 +68,7 @@ test('the pages asked for come in, named by printed page, with their source', { 
 	assert.deepEqual(m.images.map(i => i.name), ['p17.jpg', 'p18.jpg', 'p21.jpg']);
 	for (const i of m.images) assert.deepEqual([...Buffer.from(i.url.split(',')[1], 'base64').subarray(0, 2)], [0xff, 0xd8]);
 	assert.equal(new Set(m.images.map(i => i.url)).size, 3, 'three different pages');
-	assert.match(m.provenance, /Google Books ALgpAAAAYAAJ, https:\/\/books\.google\.com\/books\?id=ALgpAAAAYAAJ\. PDF pages 2–3, 6 \(printed pages 17–18, 21\) of book\.pdf, sha256 [0-9a-f]{64}, made into images at 72 dpi/);
+	assert.match(m.provenance, /Google Books ALgpAAAAYAAJ, https:\/\/books\.google\.com\/books\?id=ALgpAAAAYAAJ \. PDF pages 2–3, 6 \(printed pages 17–18, 21\) of book\.pdf, sha256 [0-9a-f]{64}, made into images at 72 dpi/);
 	assert.equal(m.label, 'pp. 17–18, 21');
 	const again = run('pdf-pages', d, '--file', PDF, '--pages', '3', '--printed', '18');
 	assert.ok(!again.ok); assert.match(again.out, /p18\.jpg is already in R1/);

@@ -91,6 +91,49 @@
 		return { id: id, url: 'https://books.google.com/books?id=' + id, image: /^\/books\/(content|publisher\/content)/.test(u.pathname) };
 	}
 
+	// "30-33,40" -> [30, 31, 32, 33, 40]
+	function pageList(s) {
+		var out = [], bad = new Error('Pages “' + s + '”: give the PDF’s own pages as 30, 30-33 or 30-33,40');
+		String(s).split(',').forEach(function(part) {
+			var m = /^\s*(\d+)\s*(?:[-–]\s*(\d+)\s*)?$/.exec(part), a = m && +m[1], b = m && +(m[2] || m[1]);
+			if (!m || !a || b < a) throw bad;
+			if (b - a >= 1000) throw new Error('Pages “' + s + '”: too many pages at once');
+			for (var n = a; n <= b; n++) if (out.indexOf(n) < 0) out.push(n);
+		});
+		return out;
+	}
+	function spellPages(a) {
+		var runs = [];
+		a.forEach(function(n) { var r = runs[runs.length - 1]; if (r && r[1] === n - 1) r[1] = n; else runs.push([n, n]); });
+		return runs.map(function(r) { return r[0] === r[1] ? r[0] : r.join('–'); }).join(', ');
+	}
+	/*
+		What pages of a PDF are called and where they come from, the same on the
+		page and in the CLI: { pages, names, label, provenance }. o: { file,
+		pages: "30-33", count (pages in the PDF), printed (the number printed on
+		the first page listed), source (an address), provenance, sha256, how }.
+	*/
+	function pdfPlan(o) {
+		var want = pageList(o.pages), first = o.printed ? +o.printed : 0;
+		var over = o.count ? want.filter(function(n) { return n > o.count; }) : [];
+		if (over.length) throw new Error(o.file + ' has ' + o.count + ' pages, so there is no page ' + over[0]);
+		if (o.printed && (!/^\d+$/.test(o.printed) || !first)) throw new Error('The printed page number has to be a number, 1 or more');
+		var printed = first ? want.map(function(n) { return first + n - want[0]; }) : null;
+		if (printed && printed.some(function(n) { return n < 1; })) throw new Error('The printed number belongs to the first page listed; a page before it would have none');
+		var s = want.length === 1 ? '' : 's', book = o.source ? googleBook(o.source) : null;
+		return {
+			pages: want,
+			names: want.map(function(n, i) { return printed ? 'p' + printed[i] + '.jpg' : 'pdf-' + n + '.jpg'; }),
+			label: printed ? (s ? 'pp. ' : 'p. ') + spellPages(printed) : 'PDF page' + s + ' ' + spellPages(want) + ' of ' + o.file,
+			provenance: [
+				o.provenance ? String(o.provenance).replace(/\.?\s*$/, '.') : '',
+				book ? 'Google Books ' + book.id + ', ' + book.url + ' .' : o.source ? o.source + ' .' : '',
+				'PDF page' + s + ' ' + spellPages(want) + (printed ? ' (printed page' + s + ' ' + spellPages(printed) + ')' : '') + ' of ' + o.file + (o.sha256 ? ', sha256 ' + o.sha256 : '') + ', ' + o.how + '.',
+				book ? 'A “Digitized by Google” mark on a page is not part of the book.' : ''
+			].filter(Boolean).join(' ')
+		};
+	}
+
 	/*
 		The same picture under more than one name: [[name, name...], ...]. Either
 		a page added twice, or a site's "not available" picture standing in for
@@ -250,5 +293,5 @@
 		try { return approve(project, 'orient'); } catch (e) { return 'orient'; }
 	}
 
-	E.approved = approved; E.approvedWork = approvedWork; E.nextMaterialId = nextMaterialId; E.addMaterial = addMaterial; E.googleBook = googleBook; E.repeatedImages = repeatedImages; E.inputsFor = inputsFor; E.materialParts = materialParts; E.itemText = itemText; E.cleanBrief = cleanBrief; E.setupOrient = setupOrient; E.wordIds = wordIds;
+	E.approved = approved; E.approvedWork = approvedWork; E.nextMaterialId = nextMaterialId; E.addMaterial = addMaterial; E.googleBook = googleBook; E.pdfPlan = pdfPlan; E.repeatedImages = repeatedImages; E.inputsFor = inputsFor; E.materialParts = materialParts; E.itemText = itemText; E.cleanBrief = cleanBrief; E.setupOrient = setupOrient; E.wordIds = wordIds;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

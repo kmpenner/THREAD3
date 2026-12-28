@@ -12,7 +12,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const ROOTS = ['index.html', 'manifest.webmanifest', 'favicon.svg', 'css', 'js', 'modules/edition',
 	// what the edition page reads as it starts, so that one visit is enough
 	'data/skill/SKILL.md', 'data/sigla.json', 'data/schema/tei-spec.js', 'data/schema/tei_all.rng', 'data/sample/marchalianus-p175.json'];
-const SKIP_RE = /(?:^|\/)(?:tesseract|node_modules|\.git|test)(?:\/|$)|\.map$/i;
+const SKIP_RE = /(?:^|\/)(?:tesseract|pdfjs|node_modules|\.git|test)(?:\/|$)|\.map$/i;
 
 function walk(rel) {
 	const full = path.join(ROOT, rel);

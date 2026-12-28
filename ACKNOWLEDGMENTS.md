@@ -188,7 +188,7 @@ Bronson Brown-deVost, and the TELOTA, ITSEE, INTF and Bern DSL teams.
 Vendored in `js/lib/`, with their licences beside them: **CETEIcean**
 (Cayless & Viglianti, BSD-2-Clause), **OpenSeadragon** (BSD-3-Clause),
 **jQuery** and
-**jQuery UI**, **xmllint-wasm** (libxml2 port, MIT), the Hebrew transliteration
+**jQuery UI**, **xmllint-wasm** (libxml2 port, MIT), **PDF.js** (Mozilla, Apache-2.0), the Hebrew transliteration
 packages above, and the lemma mapping above; fonts from `js/lib/fonts/`
 (Gentium Plus and Noto Naskh Arabic under the SIL Open Font License 1.1,
 with licence and copyright texts kept beside them in that directory) are
