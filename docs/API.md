@@ -282,6 +282,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | --- | --- |
 | `newProject(item)` | Create a project. `item`: `{ title, witness, section, scope, target_language, notes }` (the CLI `new` flags). |
 | `setupOrient(project, …)` | Seed Orient identification/standards on a new project. |
+| `googleBook(address)` / `repeatedImages(images)` | The book a Google Books address names, `{ id, url, image }` or null (`image`: a page picture, which cannot be linked to); the names under which one picture appears more than once, `[[name, …], …]`. |
 | `addMaterial(project, mat)` | Append a material `{ kind, label, provenance, text, images, request, … }`; returns it with its assigned `id`. |
 | `parseSkill(md)` | Parse `data/skill/SKILL.md` into the stage/skill structure the prompts are built from. |
 | `inputsFor(project, stage)` | What a phase is given: approved earlier work + materials. |
@@ -628,6 +629,7 @@ Create and supply materials:
 | --- | --- | --- |
 | `new` | `new DIR --witness W --section S [--title T] [--scope full\|…] [--language English] [--notes …]` | Create a project in `DIR`; refuses if `DIR` already holds one. `--folder` writes the project-folder form (and managed `AGENTS.md`/`CLAUDE.md`). |
 | `material` | `material DIR [--text FILE] [--image FILE …] [--label L] [--provenance P] [--preprocess P] [--request Q1] [--same-page R1] [--found-by agent]` | Add a text/image material. `--same-page R1` adds another image of an existing page (e.g. a sharper scan) rather than a new page. `--found-by agent` records an Autopilot-found material answering a request. |
+| `pdf-pages` | `pdf-pages DIR --file BOOK.pdf --pages 30-33[,40] [--printed 17] [--source URL] [--dpi 300] [--label L] [--provenance P]` | Add pages of a PDF as page images, made with the user's own `pdftoppm`. `--pages` counts the PDF's pages; `--printed` is the number printed on the first of them. |
 | `dss` | `dss DIR --tf TFDIR --scroll ACRONYM [--fragment F[,F]] [--label L]` | Add a Dead Sea Scroll from a local ETCBC/dss Text-Fabric folder as a text material. |
 | `dss` | `dss DIR --tf TFDIR --passage "Isa 1:16-20" [--scroll ACRONYM]` | Add every scroll preserving the passage, verse by verse, as comparison witnesses. |
 | `sqe` | `sqe DIR --scroll NAME [--fragment "col. 1"] [--label L]` | Add a Dead Sea Scroll from Scripta Qumranica Electronica's public API as a text material. |
@@ -695,7 +697,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (462)
+## Appendix A. `T3ED` exports in full (464)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -721,7 +723,7 @@ measuredLines, lacunaFit, nameIndex, nameIndexCSV, nameIndexTEI, pageStatus, fla
 provenance, cycleKind, KIND_LABEL, revisionDesc, AXES, checkAxis, axisCounts, ackKey,
 integrityChecks, staleMaterials, staleCitations, untracedQuotes, labelEchoes, layerLoss,
 bracketTokens, bracketGaps, hyphenSplits, copiedShare, longS, authorities, newProject, setupOrient,
-addMaterial, inputsFor, approvedIds, scriptProfile, buildPrompt, buildIndependentPrompt, promptToText,
+addMaterial, googleBook, repeatedImages, inputsFor, approvedIds, scriptProfile, buildPrompt, buildIndependentPrompt, promptToText,
 describePrompt, parseSuggestion, startCycle, receiveDraft, selfDraft, curatedChanged, approve, importedWork,
 chatResidue, approvalSheet, repeatedRun, skip, reopen, staleFrom, nextDue, reapprove, isStale,
 downstream, advance, approved, approvedWork, SCOPES, scopeFromText, blockChanges, unverifiedClaims,

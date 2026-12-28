@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `pdf-pages` adds pages of a PDF, such as a book downloaded from Google Books, as page
+  images, and records the file, the pages and the source. The materials form explains
+  what to do with a PDF or a Google Books address, and THREAD3 says when several
+  images are the same picture.
+- `kraken` says when a line was found with only the foot of its letters, and
+  `--lines own` uses Kraken's own line finder in place of the one THREAD3 picks.
 - **Find lines** (Line boxes) follows each written line where it slopes or bends, and
   finds lines on uneven or stained parchment that it used to miss. The image is not
   changed: a line's crop is cut along it, so the crop is level and holds that line

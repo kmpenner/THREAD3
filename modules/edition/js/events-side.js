@@ -121,7 +121,8 @@ function downscale(file) {
 			if (/^text\/|json|xml|markdown/.test(file.type) || /\.(md|txt|json|xml|tei|csv|tsv|html?)$/i.test(file.name)) {
 				fr.onload = function() { res({ name: file.name, text: String(fr.result) }); };
 				fr.readAsText(file);
-			} else rej(new Error(file.name + ' is neither an image nor a text file'));
+			} else if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) rej(new Error(file.name + ' is a PDF, which this page cannot read. Save the pages you need as images (JPEG or PNG) and add those, or use the command line: pdf-pages'));
+			else rej(new Error(file.name + ' is neither an image nor a text file'));
 			return;
 		}
 		fr.onload = function() {
@@ -154,6 +155,10 @@ $(document).on('click', '#saveMat', function() {
 	var files = Array.prototype.slice.call($('#mFiles')[0].files || []);
 	var text = $('#mText').val(), prov = ($('#mProv').val() || '').trim();
 	if ($('#mReq').val()) matForm = Object.assign({}, matForm, { request: $('#mReq').val() });
+	if (urls.some(function(u) { return T3ED.googleBook(u); })) {
+		matError('Google Books pages cannot be added by address: Google sends an “image not available” picture instead. Download the book’s PDF there, save the pages you need as images, and upload those. Put the book’s address under Where it comes from.');
+		return;
+	}
 	var forLink = matForm && matForm.request && /^https?:\/\//i.test(prov);
 	// a request can be answered with a link alone: the link becomes the material's text
 	if (!files.length && !urls.length && !text.trim() && forLink) text = 'See ' + prov;
@@ -173,9 +178,12 @@ $(document).on('click', '#saveMat', function() {
 			manifest: iiifLoaded && images.some(function(im) { return iiifLoaded.canvases.some(function(c) { return c.url === im.url; }); })
 				? { url: iiifLoaded.url || '', label: iiifLoaded.label, metadata: iiifLoaded.metadata || [] } : null });
 		var forReq = matForm && matForm.request;
+		var twice = T3ED.repeatedImages(P.materials.reduce(function(a, x) { return a.concat(x.images || []); }, []))
+			.filter(function(g) { return g.some(function(n) { return images.some(function(im) { return im.name === n; }); }); });
 		matForm = null;
 		save(); render(); renderSide();
 		T3.toast(m.id + ' (' + (label || m.kind) + ') added' + (forReq ? ' for ' + forReq + ', which is now fulfilled' : '') + '. The model sees it in the next draft of any phase that uses materials.', 4000);
+		if (twice.length) T3.toast('The same picture is there under more than one name: ' + twice.map(function(g) { return g.join(' = '); }).join('; ') + '. Look at it: it may be a page added twice, or a site’s “image not available” picture.', 12000);
 	}).catch(function(e) {
 		$b.prop('disabled', false);
 		matError('Not added: ' + e.message + '. Nothing was saved; the form keeps what you entered.');

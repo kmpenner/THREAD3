@@ -111,11 +111,14 @@ You can also do this for a single phase: **Write it yourself** skips the model a
 Open the **Materials** tab in the right-hand panel and click **Add material…**:
 - **IIIF manifest:** Paste a IIIF Presentation v2 or v3 manifest URL (or JSON), click **Load**, and tick the canvases you want. Label, provenance, and metadata are populated automatically.
 - **Image URLs or local files:** Paste one URL per line or upload images from disk.
+- **A book from Google Books, or any PDF:** THREAD3 does not read PDFs in the browser, and Google does not let its page pictures be linked to. Download the PDF from the book's page, then either save the pages you need as images and upload them, or use the command line, which needs `pdftoppm` (part of Poppler):
+  `pdf-pages DIR --file BOOK.pdf --pages 30-33 --printed 17 --source "https://books.google.com/books?id=…"`.
+  `--pages` counts the pages of the PDF. `--printed` is the number printed on the first of them; the images are then named by printed page. Take only the section you are editing. Look first for a copy with a IIIF manifest, at the Internet Archive for example, because that needs no PDF.
 - **Text or files:** Paste text (e.g., a printed edition, catalogue entry, or prior transcription) or attach text files.
 - **OCR/HTR output:** THREAD3 has no OCR of its own. Read pages with Kraken, eScriptorium, Transkribus or Tesseract and import the PAGE XML, ALTO or hOCR. A line the program found in two or three pieces is rejoined along its slope; the import notes how many, so check those.
   - If you have [Kraken](https://kraken.re) 7 or later on your computer, the command line can do it in one step: `kraken DIR --language Latin` finds the lines, reads them, takes the text in, and prepares the line-by-line check. It works out the columns, and lists what it did not read: folio numbers, marginal notes, a library's footer. Look at that list, because a marginal note may belong in your edition.
   - When you approve another text in Transcribe, THREAD3 keeps the imported one, and Reread lists the lines where they differ: where the new text smooths what the import kept, and where it reads smoothly through a place the import was unsure of. This holds for any PAGE, ALTO or hOCR import.
-  - THREAD3 suggests a model for Hebrew, Latin and Greek, and `--model` takes any other. For a printed Greek edition, use `--model greekPrint`; it goes with a line finder made for the same books, which is used if you have it. On a page with a printed apparatus, that finder also lets THREAD3 keep the apparatus, the running head, the page number and the verse numbers in the margin out of the text. They stand at the head of the page in zones of their own. With Kraken's own line finder they stay in the text. `--lines` names any other line finder. The models are not part of THREAD3; each has its own licence, and you should credit the one you use. The notes of Layout and Transcribe name it.
+  - THREAD3 suggests a model for Hebrew, Latin and Greek, and `--model` takes any other. For a printed Greek edition, use `--model greekPrint`; it goes with a line finder made for the same books, which is used if you have it. On some pages that finder outlines only the foot of a line, which is then read as gibberish; THREAD3 says so, and `--lines own` uses Kraken's own line finder instead. On a page with a printed apparatus, that finder also lets THREAD3 keep the apparatus, the running head, the page number and the verse numbers in the margin out of the text. They stand at the head of the page in zones of their own. With Kraken's own line finder they stay in the text. `--lines` names any other line finder. The models are not part of THREAD3; each has its own licence, and you should credit the one you use. The notes of Layout and Transcribe name it.
 
 The model cites materials by ID (`R1`, `R2`, …). It is told to mark anything not grounded in supplied materials as recalled from memory, and the checks flag some cases where it does not.
 
@@ -582,6 +585,7 @@ Instead of calling a model from the browser, an external agent (such as Claude C
 ```bash
 node cli/thread3.mjs new DIR --witness "W" --section "S" [--title T] [--scope full]
 node cli/thread3.mjs material DIR [--text FILE] [--image FILE ...] [--label L] [--provenance P] [--preprocess P] [--request Q1]
+node cli/thread3.mjs pdf-pages DIR --file BOOK.pdf --pages 30-33 [--printed 17] [--source URL]   # pages of a PDF as images
 node cli/thread3.mjs iiif DIR --toml FILE [--out FILE]   # IIIF manifest from a TOML declaration
 node cli/thread3.mjs table DIR --file FILE.csv           # a CSV/TSV as a TEI <table> material
 node cli/thread3.mjs oai DIR (--url ENDPOINT | --file RESPONSE.xml)  # OAI-PMH harvest as a <listBibl> material

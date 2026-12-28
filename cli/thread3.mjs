@@ -38,8 +38,9 @@ import { modelsCommands } from './commands-models.mjs';
 import { exscriptorCommands } from './commands-exscriptor.mjs';
 import { checkCommands } from './commands-check.mjs';
 import { krakenCommands } from './commands-kraken.mjs';
+import { pdfPagesCommands } from './commands-pdfpages.mjs';
 
-const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands };
+const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...pdfPagesCommands };
 
 const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   dss DIR --tf TFDIR --scroll ACRONYM [--fragment F[,F]] [--label L]
@@ -52,6 +53,9 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
       write the edition's words as a Text-Fabric dataset (default DIR/tf)
   new DIR --witness W --section S [--title T] [--scope full|...] [--language English]
   material DIR [--text FILE] [--image FILE ...] [--label L] [--provenance P] [--preprocess P] [--request Q1] [--same-page R1]
+  pdf-pages DIR --file BOOK.pdf --pages 30-33[,40] [--printed 17] [--source URL] [--dpi 300] [--label L] [--provenance P]
+      add pages of a PDF (a book from Google Books, say) as page images, with your own pdftoppm; --pages counts the
+      PDF's pages, --printed gives the number printed on the first of them
   iiif DIR --toml FILE [--out FILE] [--base-url U] [--width N --height N]
       write a IIIF Presentation 3 manifest from a one-file-per-document TOML declaration
   table DIR --file FILE.csv|tsv [--label L] [--delimiter D] [--head false]
@@ -79,7 +83,7 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   ingest DIR STAGE                         record tasks/STAGE-N/reply.md as the draft
   import DIR --file FILE [--language Latin]
       take in TEI, or a PAGE, ALTO or hOCR file from Kraken, eScriptorium or Transkribus; --language is the text's own
-  kraken DIR [--language Latin] [--model NAME|FILE] [--lines NAME|FILE] [--material R1] [--replace] [--no-check] [--python FILE] [--workers N]
+  kraken DIR [--language Latin] [--model NAME|FILE] [--lines NAME|FILE|own] [--material R1] [--replace] [--no-check] [--python FILE] [--workers N]
       read the page images with your own Kraken (7 or later), take the text in, and prepare linecheck;
       models: ppocr, biblia, catmus, greekNFC, or a file. Without --model, the one that suits the language
   linecheck DIR [STAGE] [--ingest]         check an imported draft line by line: one task a page, with each line cut level

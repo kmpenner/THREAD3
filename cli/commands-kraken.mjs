@@ -60,6 +60,12 @@ async function pool(jobs, n) {
 	await Promise.all(Array.from({ length: Math.min(n, jobs.length) }, one));
 	return out;
 }
+// lines whose outline hardly rises above the baseline, against the page's taller ones: only their feet would be read
+export function cutLines(lines) {
+	const rise = lines.map(l => l.b.reduce((a, q) => a + q[1], 0) / l.b.length - Math.min(...l.p.map(q => q[1])));
+	const tall = rise.slice().sort((a, b) => a - b)[Math.floor(rise.length * 0.9)] || 0;
+	return lines.filter((l, i) => rise[i] < 0.4 * tall);
+}
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const named = m => m.title + (m.doi ? ` (doi:${m.doi})` : '');
 const many = (n, one, more) => `${n} ${n === 1 ? one : more || one + 's'}`;
@@ -77,7 +83,8 @@ export const krakenCommands = {
 		// the line finder: the one asked for, else the one made for the same books, else Kraken's own
 		let finder = null;
 		const own = e => { finder = null; console.log(`Kraken's own line finder is used: ${e.message}`); };
-		if (o.lines) finder = findModel(o.lines);
+		if (o.lines === 'own') finder = null;
+		else if (o.lines) finder = findModel(o.lines);
 		else if (model.lines) try { finder = findModel(model.lines); } catch (e) { own(e); }
 		if (!o.model && model.print) console.log(`${model.title} is for manuscripts. For a printed book use --model ${model.print}.`);
 		const py = krakenPython(o.python), rtl = T3ED.textDir(lang) === 'rtl', way = ['--direction', rtl ? 'rtl' : 'ltr'];
@@ -97,10 +104,11 @@ export const krakenCommands = {
 				a.columns.forEach(c => c.forEach(l => { l.id = id++; }));
 				const body = id;
 				a.apart.forEach(z => z.lines.forEach(l => { l.id = id++; }));
-				return { image: im.name, key: im.key, w: s.size[0], h: s.size[1], ...a, count: body, all: id };
+				return { image: im.name, key: im.key, w: s.size[0], h: s.size[1], ...a, count: body, all: id, cut: cutLines([...a.columns.flat(), ...a.apart.flatMap(z => z.lines)]).length };
 			});
 			for (const g of pages) {
 				console.log(`  ${g.key}: ${many(g.columns.length, 'column')}, ${many(g.count, 'line')}${g.split ? `; ${many(g.split, 'line')} ran across two columns and ${g.split > 1 ? 'were' : 'was'} cut` : ''}${g.initials.length ? `; ${many(g.initials.length, 'large initial')} set aside, so check that line's first letter` : ''}`);
+				if (g.cut) console.log(`    ${many(g.cut, 'line')} found with only the foot of the letters in ${g.cut === 1 ? 'its' : 'their'} outline: expect gibberish there.${finder ? " Try again with Kraken's own line finder: --lines own --replace" : ''}`);
 				if (g.apart.length) console.log(`    Kept apart from the text: ${g.apart.map(z => `${{ apparatus: 'apparatus', margin: 'margin', header: 'running head', footer: 'foot of the page' }[z.role]}, ${many(z.lines.length, 'line')}`).join('; ')}`);
 				if (g.outside.length) console.log(`    Not read, outside the text: ${g.outside.map(l => `${Math.round(l.b[0][0] / g.w * 100)}% across, ${Math.round(l.b[0][1] / g.h * 100)}% down`).join('; ')}`);
 			}

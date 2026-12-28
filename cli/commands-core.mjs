@@ -28,6 +28,7 @@ export const coreCommands = {
 		const m = T3ED.addMaterial(p, { kind: images.length ? 'images' : 'text', label: o.label || '', provenance: (o.provenance || '') + (o.preprocess ? ` Preprocessing recorded: ${o.preprocess}.` : ''),
 			text, images, request: o.request || null, foundBy: o['found-by'] || null, sameSheetAs: same });
 		save(dir, p);
+		for (const g of T3ED.repeatedImages(p.materials.flatMap(x => x.images || [])).filter(g => images.some(i => g.includes(i.name)))) console.log(`Look at ${g.join(', ')}: they are the same picture.`);
 		console.log(`Added ${m.id}${m.request ? ` (answers ${m.request})` : ''}.`);
 	},
 

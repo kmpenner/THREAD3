@@ -22,6 +22,34 @@ export const blocks = [
 	});
 	check('IIIF manifest loader populates material label, provenance and canvas URLs', iiifOk);
 	} },
+	{ name: 'Google Books address, PDF and repeated picture in the materials form', run: async (ctx) => {
+		const { page, check } = ctx;
+	const r = await page.evaluate(async () => {
+		const wait = ms => new Promise(f => setTimeout(f, ms)), before = P.materials.slice(), toast = T3.toast, said = [];
+		const until = async ok => { for (let i = 0; i < 60 && !ok(); i++) await wait(50); };
+		const form = () => { sideTab = 'materials'; matForm = {}; renderSide(); };
+		const put = fs => { const t = new DataTransfer(); fs.forEach(f => t.items.add(f)); $('#mFiles')[0].files = t.files; };
+		const o = {};
+		T3.toast = m => said.push(m);
+		try {
+			form();
+			$('#mUrls').val('https://books.google.com/books/content?id=ALgpAAAAYAAJ&pg=PA20&img=1'); $('#saveMat').click();
+			o.google = $('#matMsg').text(); o.googleAdded = P.materials.length - before.length;
+			form(); put([new File(['%PDF-1.4'], 'book.pdf', { type: 'application/pdf' })]); $('#saveMat').click();
+			await until(() => /PDF/.test($('#matMsg').text()));
+			o.pdf = $('#matMsg').text(); o.pdfAdded = P.materials.length - before.length;
+			const cv = document.createElement('canvas'); cv.width = cv.height = 20; cv.getContext('2d').fillRect(2, 2, 9, 9);
+			const blob = await new Promise(f => cv.toBlob(f, 'image/png'));
+			form(); put(['same1.png', 'same2.png'].map(n => new File([blob], n, { type: 'image/png' }))); $('#saveMat').click();
+			await until(() => said.some(m => /same picture/.test(m)));
+			o.same = said.filter(m => /same picture/.test(m)).join(); o.sameAdded = P.materials.length - before.length;
+		} finally { T3.toast = toast; P.materials = before; matForm = null; save(); renderSide(); }
+		return o;
+	});
+	check('a Google Books page address is refused, with the PDF route', /Download the book’s PDF/.test(r.google) && r.googleAdded === 0, JSON.stringify(r));
+	check('a PDF is refused, saying what to do', /book\.pdf is a PDF/.test(r.pdf) && r.pdfAdded === 0, JSON.stringify(r));
+	check('one picture under two names is added and pointed out', /same1\.png = same2\.png/.test(r.same) && r.sameAdded === 1, JSON.stringify(r));
+	} },
 	{ name: 'dynamic model list population in Model tab', run: async (ctx) => {
 		const { page, check, wait, dl, fs, path, ROOT, errors, vm, DOMParser, scripts, browser, server, PORT } = ctx;
 	// dynamic model list population in Model tab

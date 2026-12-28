@@ -143,3 +143,11 @@ test('the command: from the page image to a checked-line task, in reading order'
 		assert.match(out.stdout, /own line finder is used: Kraken stopped: RuntimeError: not a line finder[\s\S]*Reading with/, 'the finder that goes with the model is tried, and its failure does not stop the reading');
 	} finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
+
+test('a line outlined at its foot alone is noticed', async () => {
+	const { cutLines } = await import('../cli/commands-kraken.mjs');
+	const line = (y, up) => ({ b: [[100, y], [900, y]], p: [[100, y - up], [900, y - up], [900, y + 18], [100, y + 18]] });
+	assert.deepEqual(cutLines([line(100, 4), line(200, 42), line(300, 47), line(400, 50), line(500, 2)]).map(l => l.b[0][1]), [100, 500]);
+	assert.equal(cutLines([line(100, 40), line(200, 42), line(300, 30)]).length, 0);
+	assert.equal(cutLines([]).length, 0);
+});

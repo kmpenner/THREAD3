@@ -417,6 +417,8 @@ var T3ED = (function(E) {
 		// inputs.js
 		setupOrient: E.setupOrient,
 		addMaterial: E.addMaterial,
+		googleBook: E.googleBook,
+		repeatedImages: E.repeatedImages,
 		inputsFor: E.inputsFor,
 		approved: E.approved,
 		approvedWork: E.approvedWork,

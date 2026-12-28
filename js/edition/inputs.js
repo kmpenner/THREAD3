@@ -74,6 +74,37 @@
 		return m;
 	}
 
+	/*
+		A Google Books address: { id, url, image }, or null. image is true for
+		the address of a page picture. Google signs those, and answers any other
+		with a picture saying "image not available", so none can be linked to.
+	*/
+	function googleBook(address) {
+		var u;
+		try { u = new URL(String(address || '').trim()); } catch (e) { return null; }
+		if (!/^https?:$/.test(u.protocol)) return null;
+		var api = /^books\.googleusercontent\.com$/i.test(u.hostname), shop = /^play\.google\.com$/i.test(u.hostname);
+		if (!api && !shop && !/^(books|www)\.google\.(com|[a-z]{2}|com?\.[a-z]{2})$/i.test(u.hostname)) return null;
+		if (!/^\/books(\/|$)/.test(u.pathname)) return null;
+		var m = /^\/books\/edition\/[^/]+\/([\w-]+)/.exec(u.pathname), id = u.searchParams.get('id') || (m && m[1]) || '';
+		if (!/^[\w-]{6,}$/.test(id)) return null;
+		return { id: id, url: 'https://books.google.com/books?id=' + id, image: /^\/books\/(content|publisher\/content)/.test(u.pathname) };
+	}
+
+	/*
+		The same picture under more than one name: [[name, name...], ...]. Either
+		a page added twice, or a site's "not available" picture standing in for
+		several pages. Two blank pages of a PDF can also be identical.
+	*/
+	function repeatedImages(images) {
+		var by = new Map();
+		(images || []).forEach(function(im) {
+			if (!im || !im.url) return;
+			if (by.has(im.url)) by.get(im.url).push(im.name); else by.set(im.url, [im.name]);
+		});
+		return Array.from(by.values()).filter(function(n) { return n.length > 1; });
+	}
+
 	// earlier phases (and materials) a phase is given: its brief's inputs if it names any, else all
 	function inputsFor(project, stage) {
 		var brief = project.briefs[stage] || {};
@@ -219,5 +250,5 @@
 		try { return approve(project, 'orient'); } catch (e) { return 'orient'; }
 	}
 
-	E.approved = approved; E.approvedWork = approvedWork; E.nextMaterialId = nextMaterialId; E.addMaterial = addMaterial; E.inputsFor = inputsFor; E.materialParts = materialParts; E.itemText = itemText; E.cleanBrief = cleanBrief; E.setupOrient = setupOrient; E.wordIds = wordIds;
+	E.approved = approved; E.approvedWork = approvedWork; E.nextMaterialId = nextMaterialId; E.addMaterial = addMaterial; E.googleBook = googleBook; E.repeatedImages = repeatedImages; E.inputsFor = inputsFor; E.materialParts = materialParts; E.itemText = itemText; E.cleanBrief = cleanBrief; E.setupOrient = setupOrient; E.wordIds = wordIds;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));
