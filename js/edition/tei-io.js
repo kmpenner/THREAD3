@@ -458,9 +458,116 @@
 		return hits;
 	}
 
+	function escGram(s) {
+		return String(s == null ? '' : s)
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;');
+	}
+
+	function unescGram(s) {
+		return String(s == null ? '' : s)
+			.replace(/&lt;/g, '<')
+			.replace(/&gt;/g, '>')
+			.replace(/&quot;/g, '"')
+			.replace(/&apos;/g, "'")
+			.replace(/&amp;/g, '&');
+	}
+
+	function isGrammateus(xml) {
+		return typeof xml === 'string' && /<book\b[^>]*\bfilename=/.test(xml) && /<version\b/.test(xml);
+	}
+
+	function readGrammateus(xml) {
+		var out = { catalogue: '', normalize: '', apparatus: '' };
+		if (!isGrammateus(xml)) return out;
+		var bm = /<book\b([^>]*)>/.exec(xml);
+		var title = bm ? (attr(bm[1], 'title') || attr(bm[1], 'filename') || 'Edition') : 'Edition';
+		var wits = [];
+		var mre = /<ms\b([^>]*)>([\s\S]*?)<\/ms>/g, mm;
+		while ((mm = mre.exec(xml))) {
+			var ab = attr(mm[1], 'abbrev') || 'ms';
+			var nm = /<name\b[^>]*>([\s\S]*?)<\/name>/.exec(mm[2]);
+			wits.push('<witness xml:id="' + escGram(ab) + '"><abbr type="siglum">' + escGram(ab) + '</abbr>' +
+				(nm ? '<name>' + escGram(unescGram(nm[1].trim())) + '</name>' : '') + '</witness>');
+		}
+		if (wits.length) out.catalogue = '<listWit>' + wits.join('\n') + '</listWit>';
+
+		var body = [], appUnits = [];
+		var vm = /<version\b([^>]*)>([\s\S]*?)<\/version>/.exec(xml);
+		var vbody = vm ? vm[2] : xml;
+		var ure = /<unit\b([^>]*)>([\s\S]*?)<\/unit>/g, um;
+		while ((um = ure.exec(vbody))) {
+			var uid = attr(um[1], 'id') || '0';
+			var rdgs = [];
+			var rre = /<reading\b([^>]*)>([\s\S]*?)<\/reading>/g, rm;
+			while ((rm = rre.exec(um[2]))) {
+				var mss = (attr(rm[1], 'mss') || '').trim();
+				var witAttr = mss ? mss.split(/\s+/).map(function (w) { return '#' + w; }).join(' ') : '';
+				rdgs.push({ wit: witAttr, text: unescGram(rm[2]) });
+			}
+			if (!rdgs.length) continue;
+			body.push('<ab n="' + escGram(uid) + '">' + escGram(rdgs[0].text) + '</ab>');
+			var appParts = rdgs.map(function (r, idx) {
+				var tag = idx === 0 ? 'lem' : 'rdg';
+				return '<' + tag + (r.wit ? ' wit="' + escGram(r.wit) + '"' : '') + '>' + escGram(r.text) + '</' + tag + '>';
+			});
+			appUnits.push('<app xml:id="u' + escGram(uid) + '">' + appParts.join('') + '</app>');
+		}
+		out.normalize = '<div type="edition"><head>' + escGram(title) + '</head>' + body.join('\n') + '</div>';
+		if (appUnits.length) out.apparatus = '<div type="apparatus">' + appUnits.join('\n') + '</div>';
+		return out;
+	}
+
+	function grammateusExport(opts) {
+		opts = opts || {};
+		var filename = opts.filename || 'Edition';
+		var title = opts.title || filename;
+		var lang = opts.language || 'Greek';
+		var author = opts.author || 'OCP';
+		var wits = opts.witnesses || [{ abbrev: 'MS', name: title, bibliography: '' }];
+		var units = opts.units || [];
+		var lines = [
+			'<?xml version="1.0" encoding="utf-8"?>',
+			'<!DOCTYPE book SYSTEM "grammateus.dtd">',
+			'<book filename="' + escGram(filename) + '" title="' + escGram(title) + '">',
+			'  <version author="' + escGram(author) + '" language="' + escGram(lang) + '" title="' + escGram(lang) + '">',
+			'    <divisions>',
+			'      <division label="Section"/>',
+			'    </divisions>',
+			'    <manuscripts>',
+		];
+		wits.forEach(function (w) {
+			lines.push('      <ms abbrev="' + escGram(w.abbrev) + '" language="' + escGram(w.language || lang) + '" show="yes">');
+			lines.push('        <name>' + escGram(w.name || w.abbrev) + '</name>');
+			if (w.bibliography) lines.push('        <bibliography>' + escGram(w.bibliography) + '</bibliography>');
+			lines.push('      </ms>');
+		});
+		lines.push('    </manuscripts>');
+		lines.push('    <text>');
+		lines.push('      <div number="1">');
+		units.forEach(function (u, i) {
+			var uid = u.id != null ? u.id : i;
+			lines.push('        <unit id="' + escGram(uid) + '">');
+			(u.readings || [{ option: 0, mss: wits[0].abbrev, text: u.text || '' }]).forEach(function (r, j) {
+				lines.push('          <reading option="' + escGram(r.option != null ? r.option : j) + '" mss="' + escGram(r.mss || wits[0].abbrev) + ' ">' + escGram(r.text || '') + '</reading>');
+			});
+			lines.push('        </unit>');
+		});
+		lines.push('      </div>');
+		lines.push('    </text>');
+		lines.push('  </version>');
+		lines.push('</book>');
+		return lines.join('\n') + '\n';
+	}
+
 	E.IMPORT_STAGES = IMPORT_STAGES;
 	E.IMPORTERS = IMPORTERS;
 	E.registerImporter = registerImporter;
+	E.isGrammateus = isGrammateus;
+	E.readGrammateus = readGrammateus;
+	E.grammateusExport = grammateusExport;
 	E.readTEI = readTEI;
 	E.locAppToInline = locAppToInline;
 	E.importTEI = importTEI;
