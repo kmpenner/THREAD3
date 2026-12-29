@@ -7,7 +7,7 @@ a benchmark run only needs this script, not hand-edited model lists.
 
     python3 scripts/build-frontier.py [path/to/SSHRC/IDG]
 """
-import contextlib, io, json, os, re, runpy, sys, types
+import contextlib, io, json, os, re, runpy, sys, types, urllib.request
 
 IDG = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', '..', 'SSHRC', 'IDG'))
 LLM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'js', 'thread3-llm.js')
@@ -16,6 +16,7 @@ SCRIPTS = os.path.join(IDG, 'scripts')
 stub = types.ModuleType('adjustText'); stub.adjust_text = lambda *a, **k: None
 sys.modules.setdefault('adjustText', stub)  # the builder only needs it to label its chart
 import matplotlib; matplotlib.use('Agg')
+import matplotlib.figure; matplotlib.figure.Figure.savefig = lambda *a, **k: None  # read the table; leave IDG's charts alone
 sys.path.insert(0, SCRIPTS)
 sys.argv = ['build', '--suite', 'v2.1']
 cwd = os.getcwd(); os.chdir(SCRIPTS)
@@ -25,11 +26,19 @@ try:
 finally:
     os.chdir(cwd)
 
-models = []
+# a benchmarked model may since have been retired: offer only what OpenRouter still serves
+with urllib.request.urlopen('https://openrouter.ai/api/v1/models', timeout=60) as r:
+    LIVE = {m['id'] for m in json.load(r)['data']}
+models, gone = [], []
 for d in sorted(g['data'], key=lambda d: d['cost']):
     name, _, effort = d['name'].rpartition('_')
     if '/' not in name and name.startswith(('gemini', 'gemma')):
         name = 'google/' + name  # runs made on AI Studio directly carry no vendor prefix
+    if name not in LIVE and name.endswith('_free'):
+        name = name[:-5]
+    if name not in LIVE:
+        gone.append(name)
+        continue
     models.append({'id': name, 'effort': '' if effort == 'none' else effort,
                    'score': round(d['quality'], 2), 'cost': round(d['cost'], 4)})
 
@@ -45,4 +54,6 @@ new, n = re.subn(r'/\* BENCH:BEGIN.*?BENCH:END \*/', lambda _: block, src, flags
 if n != 1:
     sys.exit('BENCH markers not found in ' + LLM)
 open(LLM, 'w', encoding='utf-8').write(new)
+if gone:
+    print('left out, not served by OpenRouter now: ' + ', '.join(sorted(set(gone))))
 print(f'{len(models)} models, {bench["suite"]} to {bench["date"]}')

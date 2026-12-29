@@ -49,6 +49,7 @@
 		[/^(pagenumber|numberingzone|folio|folionumber|signaturemark|signaturezone)$/, 'pageNum'],
 		[/^(catchword|catchwords)$/, 'catchword'],
 		[/^(marginalia|margintextzone|margin|margintext|marginnote|gloss|glosses)$/, 'margin'],
+		[/^(apparatus|apparatuszone|apparatusline|criticalapparatus)$/, 'apparatus'],
 		[/^(interlinear|interlinearzone|interlineargloss|addition|add)$/, 'above'],
 		[/^(dropcapital|dropcapitalzone|dropcap|initial|initialzone|initials)$/, 'dropcap'],
 		[/^(footer|pagefooter|footerzone|runningfooter)$/, 'footer'],
@@ -205,14 +206,14 @@
 
 	// below this, a word read by OCR/HTR is a doubtful reading (0-1)
 	var LOW_CONF = 0.7;
-	var PAR_LABEL = { header: 'running head', footer: 'footer', pageNum: 'page number', margin: 'marginal note', catchword: 'catchword', caption: 'caption', above: 'interlinear addition', other: 'unidentified region' };
+	var PAR_LABEL = { header: 'running head', footer: 'footer', pageNum: 'page number', margin: 'marginal note', apparatus: 'apparatus line', catchword: 'catchword', caption: 'caption', above: 'interlinear addition', other: 'unidentified region' };
 
 	/*
 		Layout XML becomes a transcription with three safeguards the raw file
 		cannot carry:
 
-		- Paratext (running heads, page numbers, marginalia, catchwords,
-		  captions, interlinear additions) is written at the HEAD OF ITS PAGE,
+		- Paratext (running heads, page numbers, marginalia, a printed
+		  edition's apparatus, catchwords, captions, interlinear additions) is written at the HEAD OF ITS PAGE,
 		  before the first <lb/>. No <lb/> segment's text holds it, so line
 		  counts and collation see the body text only.
 		- Word boxes become <zone type="word"> inside the line's zone, and the
@@ -225,6 +226,87 @@
 		opts.words: 'auto' (default) wraps words when the file carries word
 		confidences, 'all' when it carries word boxes, 'none' never.
 	*/
+	/*
+		A recognition program may find one written line in two or three pieces.
+		Rejoin pieces that meet end to end along the slope of the page's lines.
+		Average heights will not do: on a sloping line the left piece can lie
+		nearer the line below than its own other half. Columns also have ends that
+		meet, so pieces are joined only where the lines above and below run
+		unbroken across the gap. Returns { lines, joined }.
+	*/
+	var RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/g;
+	function median(a) { var b = a.slice().sort(function(x, y) { return x - y; }); return b[Math.floor(b.length / 2)]; }
+	function pairsOf(points) { return String(points).split(' ').map(function(p) { return p.split(',').map(Number); }); }
+	function pointsText(ps) { return ps.map(function(p) { return p.join(','); }).join(' '); }
+	function hull(ps) {
+		ps = ps.slice().sort(function(a, b) { return a[0] - b[0] || a[1] - b[1]; });
+		function half(list) {
+			var h = [];
+			list.forEach(function(p) {
+				while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (p[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (p[0] - h[h.length - 2][0]) <= 0) h.pop();
+				h.push(p);
+			});
+			return h.slice(0, -1);
+		}
+		return half(ps).concat(half(ps.slice().reverse()));
+	}
+	function joinPieces(lines) {
+		var out = lines.slice(), joined = 0;
+		function ends(l) {
+			if (l.baseline) { var b = pairsOf(l.baseline).sort(function(p, q) { return p[0] - q[0]; }); return [b[0], b[b.length - 1]]; }
+			var y = (l.box[1] + l.box[3]) / 2;
+			return [[l.box[0], y], [l.box[2], y]];
+		}
+		function items() { return out.filter(function(l) { return l.role === 'main' && l.box; }).map(function(l) { var e = ends(l); return { l: l, a: e[0], b: e[1], w: e[1][0] - e[0][0] }; }); }
+		var all = items();
+		if (all.length < 5) return { lines: out, joined: 0 };
+		var widest = Math.max.apply(null, all.map(function(p) { return p.w; })), full = all.filter(function(p) { return p.w > widest * 0.6; });
+		if (full.length < 4) return { lines: out, joined: 0 };
+		var slope = median(full.map(function(p) { return (p.b[1] - p.a[1]) / p.w; }));
+		function level(p, x) { return p.a[1] + (x - p.a[0]) * (p.w > 0 ? (p.b[1] - p.a[1]) / p.w : slope); }
+		function level0(p) { return p.a[1] - slope * p.a[0]; }
+		var hs = full.map(level0).sort(function(x, y) { return x - y; }), steps = [];
+		hs.forEach(function(h, i) { if (i && h - hs[i - 1] > 4) steps.push(h - hs[i - 1]); });
+		if (!steps.length) return { lines: out, joined: 0 };
+		var space = median(steps);
+		function bridged(p, q, all) {
+			var x = (p.b[0] + q.a[0]) / 2, y = (p.b[1] + q.a[1]) / 2, near = all.filter(function(r) {
+				return r !== p && r !== q && r.a[0] < p.b[0] - space && r.b[0] > q.a[0] + space;
+			}).map(function(r) { return (level(r, x) - y) / space; });
+			function count(from, to) { return near.filter(function(d) { return d > from && d < to; }).length; }
+			// a top or bottom line has neighbours on one side only: ask for two
+			return count(-1.6, -0.5) && count(0.5, 1.6) || count(-2.6, -0.5) >= 2 && !all.some(below) || count(0.5, 2.6) >= 2 && !all.some(above);
+			function off(r) { return r === p || r === q || r.b[0] < p.a[0] || r.a[0] > q.b[0] ? 0 : (level(r, Math.max(r.a[0], Math.min(r.b[0], x))) - y) / space; }
+			function below(r) { return off(r) > 0.5; }
+			function above(r) { return off(r) < -0.5; }
+		}
+		for (var again = true; again;) {
+			again = false; all = items();
+			var best = null;
+			all.forEach(function(p) { all.forEach(function(q) {
+				var gap = q.a[0] - p.b[0];
+				if (p === q || p.a[0] >= q.a[0] || p.b[0] >= q.b[0] || gap < -space || gap > 2 * space) return;
+				var step = Math.abs(q.a[1] - p.b[1] - slope * gap);
+				if (step < 0.4 * space && (!best || step < best.step) && bridged(p, q, all)) best = { p: p, q: q, step: step };
+			}); });
+			if (!best) break;
+			var left = best.p.l, right = best.q.l, letters = (left.text + right.text).match(/\p{L}/gu) || [], rtl = ((left.text + right.text).match(RTL) || []).length > letters.length / 2;
+			var one = rtl ? right : left, two = rtl ? left : right, words = (one.words || []).concat(two.words || []);
+			var whole = Object.assign({}, one, {
+				text: one.text + ' ' + two.text, words: words,
+				box: [Math.min(left.box[0], right.box[0]), Math.min(left.box[1], right.box[1]), Math.max(left.box[2], right.box[2]), Math.max(left.box[3], right.box[3])],
+				points: left.points && right.points ? pointsText(hull(pairsOf(left.points).concat(pairsOf(right.points)))) : null,
+				baseline: left.baseline && right.baseline ? pointsText(pairsOf(left.baseline).concat(pairsOf(right.baseline)).sort(function(a, b) { return a[0] - b[0]; })) : null,
+				conf: one.conf == null || two.conf == null ? null : Math.min(one.conf, two.conf)
+			});
+			// the line stands where its longer piece stood
+			var long = best.p.w >= best.q.w ? left : right, short = long === left ? right : left;
+			out[out.indexOf(long)] = whole; out.splice(out.indexOf(short), 1);
+			joined++; again = true;
+		}
+		return { lines: out, joined: joined };
+	}
+
 	function layoutTEI(xml, opts) {
 		opts = opts || {};
 		xml = String(xml || '').replace(/^﻿/, '');
@@ -232,8 +314,9 @@
 		if (!fmt) return null;
 		var low = opts.lowConf == null ? LOW_CONF : +opts.lowConf;
 		var mode = opts.words || 'auto';
+		var joinedPieces = 0;
 		var pages = (fmt === 'page' ? readPAGE : fmt === 'alto' ? readALTO : readHOCR)(xml)
-			.map(function(p) { p.lines = p.lines.filter(function(l) { return l.text; }); return p; })
+			.map(function(p) { p.lines = p.lines.filter(function(l) { return l.text; }); if (opts.joinPieces !== false) { var j = joinPieces(p.lines); p.lines = j.lines; joinedPieces += j.joined; } return p; })
 			.filter(function(p) { return p.lines.length; });
 		if (!pages.length) throw new Error('This ' + LAYOUT_FORMATS[fmt] + ' file has no lines of text.');
 		var wantsWords = function(l) {
@@ -282,6 +365,7 @@
 				else if (l.role === 'footer') body += '<fw type="footer" facs="#' + it.zid + '">' + t + '</fw>';
 				else if (l.role === 'pageNum') body += '<fw type="pageNum" facs="#' + it.zid + '">' + t + '</fw>';
 				else if (l.role === 'margin') body += '<note place="margin" facs="#' + it.zid + '">' + t + '</note>';
+				else if (l.role === 'apparatus') body += '<note type="apparatus" place="bottom" facs="#' + it.zid + '">' + t + '</note>';
 				else if (l.role === 'catchword') body += '<note type="catchword" place="margin" facs="#' + it.zid + '">' + t + '</note>';
 				else if (l.role === 'caption') body += '<note type="caption" facs="#' + it.zid + '">' + t + '</note>';
 				else if (l.role === 'above') body += '<add place="above" facs="#' + it.zid + '">' + t + '</add>';
@@ -317,6 +401,7 @@
 		});
 		var summary = [counts.lines + ' line' + (counts.lines === 1 ? '' : 's')];
 		var par = Object.keys(PAR_LABEL).filter(function(r) { return counts[r]; }).map(function(r) { return counts[r] + ' ' + PAR_LABEL[r] + (counts[r] === 1 ? '' : 's'); });
+		if (joinedPieces) summary.push(joinedPieces + ' line' + (joinedPieces === 1 ? '' : 's') + ' found in pieces, rejoined: check ' + (joinedPieces === 1 ? 'it' : 'them'));
 		if (par.length) summary.push(par.join(', ') + ' kept apart from the line text');
 		if (counts.words) summary.push(counts.words + ' word' + (counts.words === 1 ? '' : 's') + ' with boxes; ' + counts.low + ' below ' + Math.round(low * 100) + '% confidence');
 		return '<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt><title>Converted from ' + LAYOUT_FORMATS[fmt] + '</title></titleStmt>'

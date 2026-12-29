@@ -10,7 +10,7 @@ test('simple mode hides specialist controls but never the main path', () => {
 	// the endpoint sits in #endpointBox, shown only for "Other" (see the provider cards)
 	for (const id of ['endpointBox', 'secondOpinion', 'dlAgldt', 'queryTessApi', 'copyDiag'])
 		assert.match(css, new RegExp('body\\.simple #' + id + '[,\\s{]'), id);
-	for (const id of ['draft', 'approve', 'guidance', 'create', 'manualProject', 'draftManual', 'usePasted', 'dlEdition', 'orSignIn', 'toggleSimple',
+	for (const id of ['draft', 'approve', 'guidance', 'create', 'manualProject', 'draftManual', 'draftSelf', 'usePasted', 'dlEdition', 'orSignIn', 'toggleSimple',
 		// sharing a project is part of the main path: a colleague who follows a link starts in Simple view
 		'repoPanel', 'ghRepo', 'ghToken', 'ghSave', 'ghPublish', 'ghCheck', 'ghLink', 'ghOpen'])
 		assert.doesNotMatch(css, new RegExp('body\\.simple #' + id + '[,\\s]'), id);

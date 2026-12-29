@@ -14,7 +14,7 @@
 		isUgarit = late('isUgarit'), readUgarit = late('readUgarit'), isWebAnnotations = late('isWebAnnotations'),
 		readWebAnnotations = late('readWebAnnotations'), isHypothesis = late('isHypothesis'),
 		readHypothesis = late('readHypothesis'), anchorQuotes = late('anchorQuotes');
-	var oddModels = late('oddModels'), attr = late('attr'), xmlEsc = late('xmlEsc'), plainText = late('plainText');
+	var oddModels = late('oddModels'), attr = late('attr'), xmlEsc = late('xmlEsc'), plainText = late('plainText'), oneForm = late('oneForm');
 
 	function edition(project) {
 		var w = approvedWork(project, 'assemble');
@@ -27,7 +27,7 @@
 		if (!/<revisionDesc\b/.test(x)) { var rd = revisionDesc(project); if (rd) x = x.replace(/<\/teiHeader>/, rd + '</teiHeader>'); }
 		var gl = E.glossStandOff(project);
 		if (gl) x = x.replace(/<text\b/, function(m) { return gl + m; });
-		x = E.addSenseList(E.addReferences(x, project), project);
+		x = E.addGlyphs(E.addSenseList(E.addReferences(x, project), project), project);
 		return '<?xml version="1.0" encoding="UTF-8"?>\n' + x;
 	}
 
@@ -149,7 +149,7 @@
 			while ((x = wr.exec(u.body))) {
 				var lem = (/\blemma="([^"]+)"/.exec(x[1]) || [])[1];
 				if (!lem) continue;
-				var e = by[lem] || (by[lem] = { lemma: lem, forms: [], refs: [], count: 0 }), f = plain(x[2]);
+				var e = by[lem] || (by[lem] = { lemma: lem, forms: [], refs: [], count: 0 }), f = plain(oneForm(x[2]));
 				e.count++;
 				if (f && e.forms.indexOf(f) < 0) e.forms.push(f);
 				if (u.n && e.refs.indexOf(u.n) < 0) e.refs.push(u.n);

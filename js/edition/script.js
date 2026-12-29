@@ -110,7 +110,7 @@
 		{ n, text, len, supplied, gapUnknown }
 	*/
 	function measuredLines(xml) {
-		var parts = String(xml || '').split(/<lb\b[^>]*\/?>/).slice(1);
+		var parts = E.oneForm(xml, true).split(/<lb\b[^>]*\/?>/).slice(1);
 		return parts.map(function(raw, i) {
 			raw = raw.replace(/<(?:cb|pb)\b[\s\S]*$/, '');
 			var gapN = 0, gapUnknown = false;

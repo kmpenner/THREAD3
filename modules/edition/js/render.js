@@ -171,10 +171,13 @@ function phaseList(stages) {
 }
 function staleBanner(s) {
 	var from = T3ED.staleFrom(P, s);
-	if (!from.length) return '';
+	var mach = T3ED.isMachineApproved(P, s);
+	if (!from.length) return !mach ? '' : '<div class="panel stale-banner" style="border-color:var(--t3-gold)">Autopilot approved this phase and no editor has checked it. '
+		+ 'Read it: if it is right, approve it as it stands; otherwise reopen it to correct it. <button id="reapprove" class="t3-btn">Approve as it stands</button></div>';
 	return '<div class="panel stale-banner" style="border-color:var(--t3-gold)">Approved before ' + esc(phaseList(from))
 		+ (from.length > 1 ? ' were' : ' was') + ' changed, so this phase is out of date and does not count as done. '
 		+ 'If the change does not affect it, re-approve it as it stands; otherwise reopen it to bring it up to date.'
+		+ (mach ? ' Autopilot approved it and no editor has checked it, so read it first: re-approving it here marks it as reviewed.' : '')
 		+ (P.phases[s].status === 'approved' ? ' <button id="reapprove" class="t3-btn">Re-approve as it stands</button>' : '') + '</div>';
 }
 /* ===== rail ===== */
@@ -210,7 +213,7 @@ function renderRail() {
 		+ (P.item.title && P.item.title !== P.item.witness ? '<div class="wit">' + esc(P.item.witness) + '</div>' : '')
 		+ '<div class="wit">' + esc(P.item.section) + ' <button class="link" id="editSection" title="Correct the section this edition covers (for example, how many leaves)">change</button></div>'
 		+ '<div class="hint">' + pr.done + ' of ' + pr.total + ' phases done · ' + scopeLink() + (function() { var o = T3ED.openClaims(P).length; return o ? ', <a href="#publish" title="Accepted or deferred along the way, not resolved">' + o + ' still to verify</a>' : ''; })() + (pr.stale && pr.stale.length ? ', ' + pr.stale.length + ' out of date: ' + pr.stale.map(function(x) { return '<a href="#' + x + '">' + esc(info(x).label) + '</a>'; }).join(', ')
-			+ ' <button class="link" id="reapproveAll" title="Re-approve each out-of-date phase as it stands, in order; stops at the first that fails its checks">re-approve all</button>' : '') + '</div>'
+			+ ' <button class="link" id="reapproveAll" title="Re-approve each out-of-date phase as it stands, in order; stops at the first that fails its checks. Phases no editor has checked stay marked “not reviewed”">re-approve all</button>' : '') + '</div>'
 		+ '<div class="meter"><i style="width:' + (pr.done / pr.total * 100) + '%"></i></div>'
 		+ '<ol class="phases">' + items + '</ol>' + spendLine() + lookHTML() + Backup.warning() + '</div>');
 }
@@ -407,6 +410,7 @@ function renderMain() {
 			+ (ph.imported ? '<div class="panel"><h2>Imported <span class="who h">' + esc(ph.imported.file) + '</span></h2><p class="hint">Imported ' + esc(ph.imported.date.slice(0, 10)) + '. The checks below were run on it as on a draft; reopen the phase to correct it.</p><div id="checks">' + checksHTML(ph.importChecks || []) + '</div></div>' : '')
 			+ (a.WORK && s !== 'publish' && typeof phaseExportsHTML === 'function' ? phaseExportsHTML(s) : '')
 			+ (a.WORK && (s === 'transcribe' || s === 'reread') && typeof Boxes !== 'undefined' && Boxes.panelHTML(s) ? '<div class="panel">' + Boxes.panelHTML(s) + '</div>' : '')
+			+ (a.WORK && !aiOff() ? DraftCheck.panelHTML(s, null) + Signs.panelHTML(s) : '')
 			+ (s === 'odd' ? '<div class="panel"><h2>The schema</h2><div class="actions"><button class="primary" id="dlODD">Download odd.xml</button></div></div>' : '')
 			+ (s === 'publish' ? publishPanel() : '')
 			+ (P.current ? '<div class="actions"><span class="sp"></span><a class="t3-btn primary" href="#' + P.current + '">Continue to ' + esc(info(P.current).label) + ' →</a></div>' : '')
@@ -434,6 +438,7 @@ function renderMain() {
 			+ '<label for="guidance">Your guidance for the model (sent with the next draft)</label><textarea class="guide" id="guidance" placeholder="' + esc(guidancePlaceholder(s)) + '">' + esc(P.phases[s].draftGuidance || '') + '</textarea>'
 			+ (T3ED.pages(P, s).length > 1 ? '<label class="hint" style="display:block;margin:.4rem 0"><input type="checkbox" id="byPage"' + (P.phases[s].byPage === false ? '' : ' checked') + '/> Draft page by page: ' + T3ED.pages(P, s).length + ' pages, one reply each, joined into one draft for you to curate</label>' : '')
 			+ (s === 'annotate' ? Interlinear.guideHTML() : '')
+			+ (s === 'transcribe' || s === 'reread' ? '<label class="hint" style="display:block;margin:.4rem 0"><input type="checkbox" id="useStrips"' + (P.strips === false ? '' : ' checked') + '/> Send each page’s columns at full resolution after the whole page. The model sees the marks better; each call costs more.</label>' + Signs.panelHTML(s) : '')
 			+ briefConflictHTML(s)
 			+ '<div class="actions">' + draftButtons() + '<span class="sp"></span>'
 			+ (s !== 'orient' && s !== 'plan' && s !== 'assemble' ? '<button id="skipPhase">' + (oneWitnessCollate(s) ? 'Skip Collate and Apparatus' : 'Skip this phase') + '</button>' : '') + '</div>'

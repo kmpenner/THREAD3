@@ -35,12 +35,21 @@
 	  leiden.js      Leiden sigla ([ ] 〚 〛 ( ) < > { } underdots) to EpiDoc TEI
 	  layout.js      PAGE/ALTO/hOCR layout import, IIIF manifests and zones
   lines.js       column and line boxes (find, TEI zones, crops for reading)
+	  strips.js      a page cut into its columns, for a model to read at full size
+	  line-follow.js  lines followed across the page, sloping or bent
 	  alignment.js   word alignment, Alpheios, Ugarit, NAACL, TSV and TMX
 	  interlinear.js a gloss and a reading order for each word
 	  senses.js the sense of each word, from a list the project supplies
 	  references.js  several reference systems for one text, as TEI milestones
 	  annotations.js Web Annotation JSON-LD, Hypothes.is, CSL-JSON and Tesserae
 	  script.js      letter checks (look-alikes, Greek NFC, sigma) and lacuna fit
+	  unknown-words.js words that are in no text of a supplied word list
+	  signs.js       how this edition writes each sign of the scribe, for every page's prompt
+	  glyphs.js      the same signs described once in the TEI header (charDecl), and marked with <g>
+	  settle.js      the doubtful places of a Reread, settled by the editor
+	  closer.js      a closer look at one of them: the word enlarged, beside others like it
+	  draft-check.js an imported draft checked line by line against the image
+	  kraken.js      Kraken's models, the order of the lines it finds, its reading as PAGE
 	  checks.js      the automatic checks
 	  checks-review.js siglum, Constitute and Review checks (called by checks.js)
 	  checks-lines.js  approval sheet, line, ink and recall checks
@@ -59,7 +68,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'lines.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'strips.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'signs.js', 'glyphs.js', 'settle.js', 'closer.js', 'draft-check.js', 'kraken.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -188,9 +197,14 @@ var T3ED = (function(E) {
 		iiifAnnotationList: E.iiifAnnotationList,
 		iiifManifest3: E.iiifManifest3,
 		layoutTEI: E.layoutTEI,
+		// line-follow.js
+		followLines: E.followLines, textBlocks: E.textBlocks, linePolygon: E.linePolygon, polygonLine: E.polygonLine, lineYAt: E.lineYAt,
+		moveLine: E.moveLine, resizeLine: E.resizeLine, bendLine: E.bendLine, lineOrder: E.lineOrder, splitLine: E.splitLine, joinLines: E.joinLines, cropSlices: E.cropSlices,
 		// lines.js
 		findColumns: E.findColumns, findLines: E.findLines, findBoxes: E.findBoxes, boxesSurface: E.boxesSurface, readBoxesSurface: E.readBoxesSurface, lineBoxesFacsimile: E.lineBoxesFacsimile, lineCount: E.lineCount, boxesFor: E.boxesFor, cropFor: E.cropFor, lineCheckPrompt: E.lineCheckPrompt, glyphRefs: E.glyphRefs, glyphMatchPrompt: E.glyphMatchPrompt, marksFor: E.marksFor, addMark: E.addMark, clearMarks: E.clearMarks, modelBoxesPrompt: E.modelBoxesPrompt, parseModelBoxes: E.parseModelBoxes,
 		buildBackupFiles: E.buildBackupFiles, mergeBackup: E.mergeBackup,
+		// strips.js
+		planStrips: E.planStrips, stripTargets: E.stripTargets, insertStrips: E.insertStrips,
 		// graft.js
 		graftWords: E.graftWords, graftLikeness: E.graftLikeness, transcriptionLines: E.transcriptionLines, locatedFromBoxes: E.locatedFromBoxes, graftRecord: E.graftRecord, runawayRepeat: E.runawayRepeat,
 		lowConfidence: E.lowConfidence,
@@ -219,6 +233,50 @@ var T3ED = (function(E) {
 		senseBatch: E.senseBatch,
 		sensePrompt: E.sensePrompt,
 		readSenses: E.readSenses,
+		// signs.js
+		signNote: E.signNote, setSignList: E.setSignList, proposeSignList: E.proposeSignList,
+		// glyphs.js
+		glyphsLacking: E.glyphsLacking, setGlyphs: E.setGlyphs, glyphsFromSigns: E.glyphsFromSigns, glyphLines: E.glyphLines, readGlyphLines: E.readGlyphLines, markGlyphs: E.markGlyphs,
+		addGlyphs: E.addGlyphs, readGlyphs: E.readGlyphs, plainGlyphs: E.plainGlyphs, glyphKey: E.glyphKey,
+		// unknown-words.js
+		WORD_PAIRS: E.WORD_PAIRS,
+		textWords: E.textWords,
+		readWordList: E.readWordList,
+		wordListText: E.wordListText,
+		setWordList: E.setWordList,
+		wordPairs: E.wordPairs,
+		unknownWords: E.unknownWords,
+		checksForModel: E.checksForModel,
+		// settle.js
+		lineCounts: E.lineCounts,
+		settlePlaces: E.settlePlaces,
+		settleText: E.settleText,
+		settle: E.settle,
+		unsettle: E.unsettle,
+		settleSpot: E.settleSpot,
+		settleExamples: E.settleExamples,
+		imageOfPage: E.imageOfPage,
+		linePointsKey: E.linePointsKey,
+		// closer.js
+		settleAlike: E.settleAlike,
+		settleDiffer: E.settleDiffer,
+		settleCrops: E.settleCrops,
+		lookPrompt: E.lookPrompt,
+		readLook: E.readLook,
+		setLook: E.setLook,
+		// draft-check.js
+		checkPages: E.checkPages,
+		checkSheets: E.checkSheets,
+		draftCheckPrompt: E.draftCheckPrompt,
+		readDraftCheck: E.readDraftCheck,
+		correctLines: E.correctLines,
+		recordDraftCheck: E.recordDraftCheck,
+		undoDraftChange: E.undoDraftChange,
+		// kraken.js
+		KRAKEN_MODELS: E.KRAKEN_MODELS,
+		krakenModel: E.krakenModel,
+		arrangeLines: E.arrangeLines,
+		krakenPAGE: E.krakenPAGE,
 		// references.js
 		refSchemeId: E.refSchemeId,
 		refTable: E.refTable,
@@ -362,6 +420,9 @@ var T3ED = (function(E) {
 		// inputs.js
 		setupOrient: E.setupOrient,
 		addMaterial: E.addMaterial,
+		googleBook: E.googleBook,
+		pdfPlan: E.pdfPlan,
+		repeatedImages: E.repeatedImages,
 		inputsFor: E.inputsFor,
 		approved: E.approved,
 		approvedWork: E.approvedWork,
@@ -374,6 +435,7 @@ var T3ED = (function(E) {
 		selfDraft: E.selfDraft,
 		curatedChanged: E.curatedChanged,
 		approve: E.approve,
+		importedWork: E.importedWork,
 		skip: E.skip,
 		reopen: E.reopen,
 		staleFrom: E.staleFrom,

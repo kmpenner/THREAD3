@@ -1,15 +1,15 @@
 {
  "bench": "editio-bench v2.1",
- "date": "2026-12-14",
+ "date": "2026-12-27",
  "source": "editio-bench v2.1 results (55 runs with >=24/27 tasks scored; one page, Vat. gr. 2125 p. 175)",
  "note": "Provisional: the audit of the benchmark's ground truth is still open. Quote as provisional; do not treat as settled rankings.",
- "checkedLive": "2026-12-14 against the OpenRouter /models list (all preset ids live; vision from architecture.modality). Bench ran inkling-2-small on cerebras; the live OpenRouter id is thinkingmachines/inkling-2-small.",
+ "checkedLive": "2026-12-27 against the OpenRouter /models list (all preset ids live and image-reading; repeat with `thread3 models DIR --check --live`). meta/muse-spark-1.3-contributor was retired and is replaced: muse-ember-1.1 for the cheap text tier, gemini-helium for economy's vision tier, muse-spark-1.3 as economy's second reader. Muse Ember is not used for reading: on five handwritten pages it misread 11-24% of letters, Gemini Helium 2-5%. Bench ran inkling-2-small on cerebras; the live OpenRouter id is thinkingmachines/inkling-2-small.",
  "presets": {
   "economy": {
    "cheap": {
-    "model": "meta/muse-spark-1.3-contributor",
+    "model": "meta/muse-ember-1.1",
     "vision": true,
-    "minEffort": "low"
+    "minEffort": "minimal"
    },
    "middle": {
     "model": "thinkingmachines/inkling-2-small",
@@ -23,9 +23,9 @@
     "minEffort": "none"
    },
    "vision": {
-    "model": "meta/muse-spark-1.3-contributor",
+    "model": "google/gemini-helium",
     "vision": true,
-    "minEffort": "low"
+    "minEffort": "none"
    },
    "visionTop": {
     "model": "google/gemini-4-argon",
@@ -33,16 +33,16 @@
     "minEffort": "none"
    },
    "second": {
-    "model": "meta/muse-spark-1.3-contributor",
+    "model": "meta/muse-spark-1.3",
     "vision": true,
     "minEffort": "low"
    }
   },
   "balanced": {
    "cheap": {
-    "model": "meta/muse-spark-1.3-contributor",
+    "model": "meta/muse-ember-1.1",
     "vision": true,
-    "minEffort": "low"
+    "minEffort": "minimal"
    },
    "middle": {
     "model": "openai/gpt-6.2-sol",
@@ -106,35 +106,6 @@
   }
  },
  "taskCosts": {
-  "meta/muse-spark-1.3-contributor": {
-   "apparatus-k": 0.000923,
-   "apparatus-s": 0.000935,
-   "catalogue-k": 0.000901,
-   "catalogue-s": 0.000598,
-   "collate-r": 0.001627,
-   "collate-s": 0.000673,
-   "commentary-1_16-20-r": 0.001541,
-   "commentary-1_21-24-r": 0.001604,
-   "commentary-s": 0.00121,
-   "layout-r": 0.000785,
-   "layout-s": 0.000344,
-   "memo-text": 0.000142,
-   "memo-translation": 0.000158,
-   "ner-r": 0.000611,
-   "ner-s": 0.000627,
-   "normalize-r": 0.000745,
-   "normalize-s": 0.000826,
-   "parse-r": 0.001551,
-   "parse-s": 0.001569,
-   "reception-k": 0.000948,
-   "reception-s": 0.000992,
-   "reconcile-r": 0.001239,
-   "reconcile-s": 0.000758,
-   "transcribe-r": 0.00115,
-   "transcribe-s": 0.000602,
-   "translate-r": 0.000467,
-   "translate-s": 0.000648
-  },
   "thinkingmachines/inkling-2-small": {},
   "google/gemini-4-argon": {
    "apparatus-k": 0.009834,
@@ -280,6 +251,93 @@
    "transcribe-s": 0.07916,
    "translate-r": 0.081608,
    "translate-s": 0.118824
+  },
+  "meta/muse-ember-1.1": {
+   "apparatus-k": 0.000649,
+   "apparatus-s": 0.000666,
+   "catalogue-k": 0.000758,
+   "catalogue-s": 0.000582,
+   "collate-r": 0.001169,
+   "collate-s": 0.000514,
+   "commentary-1_16-20-r": 0.001829,
+   "commentary-1_21-24-r": 0.001713,
+   "commentary-s": 0.001464,
+   "layout-r": 0.001173,
+   "layout-s": 0.000238,
+   "memo-text": 7.3e-05,
+   "memo-translation": 8.3e-05,
+   "ner-r": 0.000469,
+   "ner-s": 0.000591,
+   "normalize-r": 0.000715,
+   "normalize-s": 0.000563,
+   "parse-r": 0.001869,
+   "parse-s": 0.001689,
+   "reception-k": 0.001126,
+   "reception-s": 0.001039,
+   "reconcile-r": 0.000986,
+   "reconcile-s": 0.000668,
+   "transcribe-r": 0.000898,
+   "transcribe-s": 0.00053,
+   "translate-r": 0.000368,
+   "translate-s": 0.00073
+  },
+  "google/gemini-helium": {
+   "apparatus-k": 0.0098775,
+   "apparatus-s": 0.013989,
+   "catalogue-k": 0.010893,
+   "catalogue-s": 0.0132765,
+   "collate-r": 0.008799,
+   "collate-s": 0.010374,
+   "commentary-1_16-20-r": 0.025686,
+   "commentary-1_21-24-r": 0.022719,
+   "commentary-s": 0.0314235,
+   "layout-r": 0.0069435,
+   "layout-s": 0.004971,
+   "memo-text": 0.0021225,
+   "memo-translation": 0.0006435,
+   "ner-r": 0.007548,
+   "ner-s": 0.011442,
+   "normalize-r": 0.0055155,
+   "normalize-s": 0.011685,
+   "parse-r": 0.0244515,
+   "parse-s": 0.038028,
+   "reception-k": 0.0210105,
+   "reception-s": 0.022317,
+   "reconcile-r": 0.026655,
+   "reconcile-s": 0.011493,
+   "transcribe-r": 0.01053,
+   "transcribe-s": 0.010464,
+   "translate-r": 0.0033885,
+   "translate-s": 0.015465
+  },
+  "meta/muse-spark-1.3": {
+   "apparatus-k": 0.0200755,
+   "apparatus-s": 0.0199666,
+   "catalogue-k": 0.015027,
+   "catalogue-s": 0.01044975,
+   "collate-r": 0.03345,
+   "collate-s": 0.011689,
+   "commentary-1_16-20-r": 0.02941925,
+   "commentary-1_21-24-r": 0.03417575,
+   "commentary-s": 0.02205855,
+   "layout-r": 0.01206375,
+   "layout-s": 0.0055914,
+   "memo-text": 0.002787,
+   "memo-translation": 0.003502,
+   "ner-r": 0.01301825,
+   "ner-s": 0.01276685,
+   "normalize-r": 0.01204875,
+   "normalize-s": 0.01781585,
+   "parse-r": 0.0373915,
+   "parse-s": 0.03585215,
+   "reception-k": 0.02094675,
+   "reception-s": 0.01786485,
+   "reconcile-r": 0.02005675,
+   "reconcile-s": 0.01904835,
+   "transcribe-r": 0.0232135,
+   "transcribe-s": 0.0116476,
+   "translate-r": 0.0104825,
+   "translate-s": 0.0116519
   }
  },
  "stageTasks": {

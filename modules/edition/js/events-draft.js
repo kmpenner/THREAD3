@@ -9,6 +9,7 @@ $(document).on('input', '.block textarea.code', function() {
 		c.checks = T3ED.check(P, view, c.curated);
 		$('#checks').html(checksHTML(c.checks));
 		refreshSheet(view);
+		UnknownWords.draw();
 		$(ta).toggleClass('bad', c.checks.some(function(x) { return x.level === 'error' && x.code === 'xml'; }));
 		save();
 	}, 350);

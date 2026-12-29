@@ -2,7 +2,7 @@
 	cli/commands-models.mjs - `thread3 models`: show how each phase's model is
 	resolved (stage -> task class -> tier -> model -> family), with bench cost
 	estimates; write a preset from data/model-routing.json into project.tiers;
-	--check flags vision/effort problems. Part of the CLI split (Phase A);
+	--check flags vision/effort problems, and with --live models OpenRouter has retired. Part of the CLI split (Phase A);
 	model-routing plan R4.
 */
 import { fs, path, ROOT, T3ED, load, save } from './lib.mjs';
@@ -34,6 +34,16 @@ export const modelsCommands = {
 			const problems = [];
 			for (const [pname, preset] of Object.entries(data.presets)) for (const [tier, e] of Object.entries(preset))
 				if ((tier === 'vision' || tier === 'visionTop') && !e.vision) problems.push(pname + '.' + tier + ': ' + e.model + ' has no vision but sits on a vision tier');
+			if (o.live) {
+				const res = await fetch('https://openrouter.ai/api/v1/models');
+				if (!res.ok) throw new Error('OpenRouter: HTTP ' + res.status);
+				const live = new Map((await res.json()).data.map(function(m) { return [m.id, m]; }));
+				for (const [pname, preset] of Object.entries(data.presets).concat(project ? [['project', Object.fromEntries(Object.entries(project.tiers || {}).map(function(t) { return [t[0], { model: t[1] }]; }))]] : [])) for (const [tier, e] of Object.entries(preset)) {
+					const m = live.get(e.model);
+					if (!m) problems.push(pname + '.' + tier + ': ' + e.model + ' is not served by OpenRouter now');
+					else if ((tier === 'vision' || tier === 'visionTop') && !((m.architecture || {}).input_modalities || []).includes('image')) problems.push(pname + '.' + tier + ': ' + e.model + ' does not read images');
+				}
+			}
 			if (project) {
 				for (const [tier, model] of Object.entries(project.tiers || {})) {
 					const e = registry[model];

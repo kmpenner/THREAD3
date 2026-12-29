@@ -56,6 +56,21 @@ blind reply is in. Then:
   the jobs that were waiting, and lists what is left. When every job is in,
   it joins the pages into one draft and reports the checks.
 
+### Starting Transcribe from Kraken
+
+Only when the editor asks for it, and has Kraken 7 or later on this computer.
+
+1. `node cli/thread3.mjs kraken DIR --language Latin` reads the page images,
+   takes the text in as Layout and Transcribe, and prepares the line check.
+   If it says Kraken or a model is missing, show the editor the command it
+   gives; do not install or download anything yourself unless they say so.
+2. Tell the editor what it lists as not read: a marginal note may matter.
+3. In each `tasks/linecheck-transcribe-N/page-*/` folder, do steps 3–5 above,
+   but write `reply.md` in the form that prompt asks for: only the lines that
+   need a change, or NONE.
+4. Run `linecheck DIR transcribe --ingest`, and show the editor the changes.
+   The result is a draft; approving it is the editor's.
+
 ## Rules
 
 - Write only `reply.md`, `run.json`, and files under `work/`. Do not change

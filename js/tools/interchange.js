@@ -19,7 +19,7 @@
 (function(X) {
 	// from the other parts, looked up when called, so the parts may load in any order
 	function late(n) { return function() { return X[n].apply(null, arguments); }; }
-	var attr = late('attr'), fold = late('fold'), letter = late('letter'), parseApps = late('parseApps'), readingOf = late('readingOf'), strip = late('strip'), unitKey = late('unitKey');
+	var attr = late('attr'), fold = late('fold'), letter = late('letter'), parseApps = late('parseApps'), readingOf = late('readingOf'), strip = late('strip'), oneForm = late('oneForm'), unitKey = late('unitKey');
 
 	function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 	function words(s) { return String(s || '').split(/\s+/).filter(Boolean); }
@@ -52,7 +52,7 @@
 		var out = [], n = '', re = /<(ab|l|milestone)\b([^>]*)>|<w\b([^>]*)>([\s\S]*?)<\/w>/g, m;
 		while ((m = re.exec(String(xml || '')))) {
 			if (m[1]) { if (attr(m[2], 'n') && (m[1] !== 'milestone' || attr(m[2], 'unit') === 'verse')) n = attr(m[2], 'n'); continue; }
-			out.push({ id: attr(m[3], 'xml:id'), word: plainText(m[4]), n: n, lemma: attr(m[3], 'lemma'), msd: attr(m[3], 'msd'), pos: attr(m[3], 'pos') });
+			out.push({ id: attr(m[3], 'xml:id'), word: plainText(oneForm(m[4])), n: n, lemma: attr(m[3], 'lemma'), msd: attr(m[3], 'msd'), pos: attr(m[3], 'pos') });
 		}
 		return out;
 	}

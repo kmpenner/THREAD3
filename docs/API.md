@@ -175,6 +175,15 @@ only files the site has. `T3PUB.llmsTxt(xml, opts, files)` writes it from
 `T3PUB.coverage(xml, opts)`, the same record the MCP `coverage` tool returns
 (§2). A corpus site has one that points to those of its works.
 
+### `credit.json` and `index.md`
+
+`credit.json` is the edition's credit line as data: `{ edition, editor,
+source, license, licenseUrl, changes, quality, review, text }`. `quality` is
+`unreviewed-machine-draft`, `partly-reviewed`, `curator-approved` or
+`not-recorded`, and `review` has the status of each part. `editor` and
+`license` are empty when the edition states none. `index.md` is the reading
+text and translation as Markdown, passage by passage, with the same credit.
+
 ### Beside the API
 
 The same bundle carries the edition as data, for frontends that want the
@@ -194,7 +203,7 @@ node cli/thread3.mjs mcp <project-dir>
 
 `cli/thread3.mjs` implements a Model Context Protocol server over stdio:
 newline-delimited JSON-RPC 2.0 on stdin/stdout, protocol version
-`2024-11-05`, server info `{ name: "thread3", version: "0.3.0" }`
+`2024-11-05`, server info `{ name: "thread3", version: "0.3.1" }`
 (`cli/commands-run.mjs`). `<project-dir>` is a directory holding
 `project.json`, or a project folder (`thread3.json` + `phases/`; §4).
 
@@ -221,7 +230,7 @@ commentary assemble review publish` (`T3ED.STAGES`).
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `get_capabilities` | — | `{ server: "thread3", version: "0.3.0", project: { id, title } \| null, stages: [{ id, status }], tools: [the eight names], limits: { network: false, writes: false, approval: "edits need the editor; this server only reads approved and drafted work" } }`. Works even with no project loaded (`stages: []`, `project: null`). A stage with no phase record reports `status: "unknown"`. |
+| `get_capabilities` | — | `{ server: "thread3", version: "0.3.1", project: { id, title } \| null, stages: [{ id, status }], tools: [the eight names], limits: { network: false, writes: false, approval: "edits need the editor; this server only reads approved and drafted work" } }`. Works even with no project loaded (`stages: []`, `project: null`). A stage with no phase record reports `status: "unknown"`. |
 | `list_phases` | — | `{ phases: [{ id, status }] }` — the `stages` array above. |
 | `read_phase` | `{ stage }` | `{ stage, status, approved, work }`. `work` is the phase's approved `WORK` block, or its approved blocks joined as `=== KEY ===\n…`, else the latest cycle's curated text in the same form, else `""`. Unknown stage → error `unknown stage …`. |
 | `run_checks` | `{ stage }` | `{ stage, checks }` where `checks` is `T3ED.check(project, stage, { WORK: work })` (§3.1). Error `no work to check in …` when the phase has no work. |
@@ -273,13 +282,15 @@ The core lifecycle (project is a plain JSON object throughout):
 | --- | --- |
 | `newProject(item)` | Create a project. `item`: `{ title, witness, section, scope, target_language, notes }` (the CLI `new` flags). |
 | `setupOrient(project, …)` | Seed Orient identification/standards on a new project. |
+| `googleBook(address)` / `repeatedImages(images)` | The book a Google Books address names, `{ id, url, image }` or null (`image`: a page picture, which cannot be linked to); the names under which one picture appears more than once, `[[name, …], …]`. |
+| `pdfPlan({ file, pages, count, printed, source, provenance, sha256, how })` | What pages of a PDF are called and where they come from: `{ pages, names, label, provenance }`. Throws if the pages asked for make no sense. |
 | `addMaterial(project, mat)` | Append a material `{ kind, label, provenance, text, images, request, … }`; returns it with its assigned `id`. |
 | `parseSkill(md)` | Parse `data/skill/SKILL.md` into the stage/skill structure the prompts are built from. |
 | `inputsFor(project, stage)` | What a phase is given: approved earlier work + materials. |
 | `buildPrompt(project, stage, skill, opts)` | The draft prompt for a stage (`opts` may select a page). `buildIndependentPrompt` is the blind-reread variant; `promptToText` renders a prompt object as text; `describePrompt` summarises one. `scriptProfile(project)` returns the script-specific spelling guidance (keyed by the text's `rootLang`) injected into Transcribe and Reread prompts only. |
 | `startCycle(project, stage, guidance)` | Begin a guide→draft→curate cycle with the editor's guidance. |
 | `receiveDraft(project, stage, cyc, response, meta)` | Record a model reply (`=== BLOCK ===` format) as the cycle's draft; `meta` carries model/usage attribution. |
-| `approve(project, stage)` | Approve the curated draft — approval is the only way forward; later phases see approved work, never raw drafts. Also `skip(project, stage, reason)`, `reopen(project, stage, why)`, `reapprove`, `advance(project)`, `nextDue(project)`, `isStale`/`staleFrom`/`downstream`. |
+| `approve(project, stage)` | Approve the curated draft — approval is the only way forward; later phases see approved work, never raw drafts. Also `skip(project, stage, reason)`, `reopen(project, stage, why)`, `reapprove(project, stage, { reviewed })` (keeps the work; `reviewed: true` turns a machine approval into the editor’s), `advance(project)`, `nextDue(project)`, `isStale`/`staleFrom`/`downstream`. |
 | `approved(project, stage)` / `approvedWork(project, stage)` | Whether a stage is approved / its approved `WORK` text. `approvedWork` returns `""` unless the cycle's status is `approved`. |
 | `check(project, stage, blocks)` | The automatic curator checks. Returns `[{ level, code, msg, at?, fix? }]`; `at` is ≤12 jump-to places `[{ label, find }]` in `WORK`, `fix` an optional one-click correction. `checkXML(fragment, wholeDocument)` checks well-formedness/structure alone. |
 | `edition(project)` | Assemble the approved phases into one TEI document (string). |
@@ -293,7 +304,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (394). Signatures not given there
+Appendix A lists every exported name (426). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -375,6 +386,70 @@ Key entry points by concern:
   `sensePrompt(project, units)` returns `{ text, cut, empty }`, and `readSenses(units, list, reply)`
   puts the reply in as proposals and returns `{ set, unknown }`. `T3PUB.pageSenses(page)` reads the
   list a reading page carries, and `senseOf(list, key)` gives one entry with its domains.
+- **Unknown words:** `project.wordList` is `{ name, source, licence, date, words, sha, pairs, url }`,
+  where `url` holds the list as a data URI and `pairs` the letters a hand makes alike;
+  `project.wordChecks` holds the places the editor has checked. `readWordList(text)` parses a list,
+  `wordListText({ word: count }, about)` writes one, and `setWordList(project, text, about)` stores
+  it (`wordlist.tsv` in a project folder). `textWords(xml)` returns the Syriac words of a
+  transcription as `[{ word, raw, page, line, key, start, end, marked }]`, and
+  `unknownWords(project, xml)` returns `{ total, marked, unknown }`, each unknown word with
+  `similar` and `checked`. The check `unknown_word` gives only the count. `checksForModel(checks)`
+  leaves it out, and must be used wherever checks are shown to a model.
+- **Sign list:** `project.signList` is `{ text, date }`: how the edition writes each letter form and
+  abbreviation mark, in plain text. `setSignList(project, text)` stores it (empty text removes it),
+  `signNote(project)` returns the section that Transcribe, Reread and the independent reading are sent, or
+  `''`, and `proposeSignList(work)` returns `{ text, choices, signs }` from a transcription: a first list, the
+  signs its pages write in two ways, and the counts and examples of each sign.
+- **Glyphs:** `project.glyphs` is `{ list: [{ char, name, desc }], date }`: the signs the TEI describes. The
+  stored text keeps the plain character. `addGlyphs(xml, project)`, which `edition` and `phaseTEI` call,
+  puts `<g ref="#g-NAME">` round each listed character inside `<abbr>` and `<am>` and writes the `<charDecl>`
+  (`markGlyphs` does the first alone; `plainGlyphs(xml, list)` undoes it). `setGlyphs(project, list)` stores
+  the table and throws on a row it cannot use; `glyphsFromSigns(text)` drafts one from the sign list;
+  `glyphLines` and `readGlyphLines` are its text form; `readGlyphs(xml)` reads a document's `<charDecl>`, as
+  an import does. `glyphsLacking(project)` names the elements the approved Schema leaves out: with any
+  missing, the TEI keeps the plain characters. `glyphKey(project)` goes into saved check and validation keys.
+- **Column pieces:** `stripTargets(project, prompt)` lists the page images of a prompt to cut into columns,
+  each `{ at, key, id, file, cols, lines, boxes }`; `planStrips(boxes, { lines, trusted, rtl })` says where to
+  cut, as `[{ col, cols, part, parts, box, scale, numbers: [{ n, y }] }]`; and
+  `insertStrips(prompt, { key: [{ plan, url }] })` puts the pieces after their pages. `project.strips = false`
+  turns them off.
+- **Settling readings:** `settlePlaces(project, work, first, blind)` returns `{ places, skipped }`: the
+  places of a Reread where the present text, the transcription and the blind reading differ in their
+  letters, or that are marked unclear, each with its `readings`. `settle(project, blocks, place, choice)`
+  puts the editor's reading into `blocks.WORK` and a line into `blocks.DECISIONS`, records it in
+  `project.settled`, and returns `''` or why it could not; `choice` null marks the place unclear.
+  `unsettle(project, blocks, key)` takes it back. `settleText(work, place, choice)` gives the edited
+  text alone; letters in square brackets (`corpu[s]`) go into `<supplied>`. `settleSpot(project, work, page, line, at)` says where on which image a place is, from
+  `project.linePoints` or matching line boxes, or null.
+- **An imported draft checked line by line:** `checkPages(project, work)` returns `{ pages, unplaced }`, each page
+  with its image `key` and its `lines` (`{ i, page, n, box, text, marked }`); `unplaced` are the lines with no known
+  place on an image. `checkSheets(lines, w, h)` plans the numbered sheets of lines, which `T3ENH.sheets(src, lines)`
+  draws in the browser. `draftCheckPrompt(project, page, urls)` asks a model for the lines it would change;
+  `readDraftCheck(text, lines)` reads the reply, and throws if it is not a list of lines or `NONE`.
+  `correctLines(work, page, replies)` returns `{ xml, changes, held }`: unchanged words keep their markup, and a line
+  that seems to belong to its neighbour, or crosses other markup, is held back.
+  `recordDraftCheck(project, stage, results, meta)` makes a new draft of it (never an approved one), with the list in
+  `cycle.draftCheck`, or returns null if nothing changed; `undoDraftChange(cycle, k)` puts one line back.
+- **Around Kraken** (which runs outside THREAD3): `KRAKEN_MODELS` and `krakenModel(language)` name the models THREAD3
+  suggests. `arrangeLines(lines, w, h, { rtl })` puts the lines Kraken finds (`{ b: baseline, p: outline }`, in pixels)
+  into columns in reading order, cuts a line that ran across two columns, and lists what lies outside the text.
+  Where the finder gives each line a type (`t`), `apart` holds the apparatus, margins, running head and foot of the page.
+  `krakenPAGE(pages)` writes its reading, with each letter's confidence, as PAGE XML for `importTEI`.
+- **A closer look at one place:** `settleCrops(project, work, place)` returns `[{ kind, key, label, box }]`, the
+  parts of the images to cut (`line`, `word`, `alike`, `letter`; `box` in shares of the image);
+  `settleAlike(work, place, max)` the clear words most like the readings, and `settleDiffer(place)` the letters
+  they differ in. `T3ENH.cut(src, boxes)` cuts them, enlarged. Where a line's course is known, `box` has a fifth
+  member, `[[x, dy], ...]`, and the crop comes out level. `lookPrompt(project, place, crops)` asks a model,
+  with a `url` on each crop; `readLook(text)` returns `{ reading, why, strokes, sure }` or null; and
+  `setLook(project, place, look)` keeps it in `project.looks`, so that `settlePlaces` offers it as a reading.
+- **Line boxes:** `findBoxes(gray, w, h, n, areas)` proposes `{ width, height, columns: [{ box, lines }] }`
+  from a grey image, in `n` columns or inside the boxes `areas`. A line is `[x0, y0, x1, y1]`, with a fifth
+  member `{ mid: [[x, y], ...], half }` when it was followed: its middle from left to right, and its reach
+  above and below. In TEI that is the zone's `points`. `followLines(gray, w, h, box)` finds the lines of one
+  block and `textBlocks(gray, w, h, n)` the blocks. `lineYAt`, `linePolygon`, `polygonLine`, `moveLine`,
+  `resizeLine`, `bendLine` and `lineOrder` work on one line; `splitLine(line, x)` gives its two parts, or null too near an
+  end, and `joinLines(a, b)` makes one line of two; `cropSlices(line)` gives the upright slices
+  that make its crop level. `lineCounts(project, key, work)` returns `{ text, found, same }`, or null.
 - **Reference systems:** `project.refSchemes` is `[{ id, name, levels, table }]`, where each line of
   `table` is `passage = reference`. `refTable(text)` parses it, `refUnits(xml)` lists the passage
   numbers of the edited text, `refCheck(scheme, units)` returns `{ matched, unknown, uneven,
@@ -415,7 +490,7 @@ Key entry points by concern:
   `parseTesseraeResults(…)`/`queryTesserae(…)`, `stopFor(…)`/`profileFor(…)`,
   `parseCSV(text)`/`csvToTable(…)`, `parseOAIPMH(xml)`.
 
-Appendix B lists all 110 exports.
+Appendix B lists all 142 exports.
 
 ### 3.3 `T3PUB` — publishing (`js/thread3-publish.js`)
 
@@ -440,7 +515,7 @@ Appendix B lists all 110 exports.
   `designCSS(design)`, `DESIGN_PRESETS`, `PAGE_SIZES`, `oddDocument(odd)`,
   `displayGaps`/`displayRules` (coverage checks), `lookCSS`.
 
-Appendix C lists all 91 exports.
+Appendix C lists all 93 exports.
 
 ### 3.4 `T3BASE` — deterministic collation baseline (`js/thread3-baseline.js`)
 
@@ -512,7 +587,7 @@ they are documented so page code can be understood. Entry points:
 | `T3IDENT`, `T3BRIEFS` | `js/thread3-formedit.js` | `mount(host, opts)` form editors for Orient identification JSON and Plan briefs; the mounted editor exposes `get()`/`set(…)`. |
 | `T3READ` | `js/thread3-reading.js` | `layout(xml, { DOMParser, settings })` → `{ head, shelf, footer, pages: [{ n, lines: [{ n, html }], notes: [{ mark, html }] }] }`; `html(xml, opts)`; `docx(xml, opts)` → `Uint8Array`; `fold`, `align`. |
 | `T3LINES` | `js/thread3-lines.js` | `count({ width, height, data })` → `{ lines, spacing, top, bottom, peaks, confidence }` (RGBA bytes); `measure(url, { maxHeight })` → same, browser-only. |
-| `T3ENH` | `js/thread3-enhance.js` | `enhance({ width, height, data }, { low, high })`; `skew(img, { range, step })` → degrees; `url(url, { maxHeight, deskew })` → `Promise<{ dataURL, angle }>` (browser-only). |
+| `T3ENH` | `js/thread3-enhance.js` | `enhance({ width, height, data }, { low, high })`; `skew(img, { range, step })` → degrees; `url(url, { maxHeight, deskew })` → `Promise<{ dataURL, angle }>` (browser-only); `sheets(src, lines)` → `Promise<[url]>`, the lines cut level and numbered (browser-only); `strips(url, target)` → `Promise<[{ plan, url }]>`, a page's columns cut out for the model (browser-only). |
 | `T3ALIGN` | `js/thread3-alignedit.js` | `units(xml)` → `[{ at, end, kind, text, ids }]`; `canLink`/`link`, `canUnlink`/`unlink` (string-based, as `T3ED.alignment`). |
 
 ---
@@ -555,6 +630,7 @@ Create and supply materials:
 | --- | --- | --- |
 | `new` | `new DIR --witness W --section S [--title T] [--scope full\|…] [--language English] [--notes …]` | Create a project in `DIR`; refuses if `DIR` already holds one. `--folder` writes the project-folder form (and managed `AGENTS.md`/`CLAUDE.md`). |
 | `material` | `material DIR [--text FILE] [--image FILE …] [--label L] [--provenance P] [--preprocess P] [--request Q1] [--same-page R1] [--found-by agent]` | Add a text/image material. `--same-page R1` adds another image of an existing page (e.g. a sharper scan) rather than a new page. `--found-by agent` records an Autopilot-found material answering a request. |
+| `pdf-pages` | `pdf-pages DIR --file BOOK.pdf --pages 30-33[,40] [--printed 17] [--source URL] [--dpi 300] [--label L] [--provenance P]` | Add pages of a PDF as page images, made with the user's own `pdftoppm`. `--pages` counts the PDF's pages; `--printed` is the number printed on the first of them. |
 | `dss` | `dss DIR --tf TFDIR --scroll ACRONYM [--fragment F[,F]] [--label L]` | Add a Dead Sea Scroll from a local ETCBC/dss Text-Fabric folder as a text material. |
 | `dss` | `dss DIR --tf TFDIR --passage "Isa 1:16-20" [--scroll ACRONYM]` | Add every scroll preserving the passage, verse by verse, as comparison witnesses. |
 | `sqe` | `sqe DIR --scroll NAME [--fragment "col. 1"] [--label L]` | Add a Dead Sea Scroll from Scripta Qumranica Electronica's public API as a text material. |
@@ -605,7 +681,7 @@ Project folders, publishing, and interchange:
 | `update` | `update DIR` | Bring the managed files (`AGENTS.md`, `CLAUDE.md`, workflow) up to date; a file the user edited gets `FILE.new` beside it instead of being overwritten. |
 | `opm` | `opm DIR [OUT]` | Write the approved edition as an opm (Open Processing Model) project: EPUB, Word, Typst PDF, static site. |
 | `pdf` | `pdf DIR [--out FILE.pdf\|FILE.html] [--medium print\|screen]` | The reading edition from the approved stages (PDF via Chrome/Chromium). |
-| `tf` | `tf DIR [--out FOLDER] [--license L]` | Write the edition's words as a Text-Fabric dataset (default `DIR/tf`). |
+| `tf` | `tf DIR [--out FOLDER] [--license L]` | Write the edition's words as a Text-Fabric dataset (default `DIR/tf`). `text` is the edition's form of a word; `orig` is the manuscript's, where the two differ. |
 | `mcp` | `mcp DIR` | The read-only MCP server of §2. |
 
 ---
@@ -622,7 +698,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (394)
+## Appendix A. `T3ED` exports in full (465)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -648,8 +724,8 @@ measuredLines, lacunaFit, nameIndex, nameIndexCSV, nameIndexTEI, pageStatus, fla
 provenance, cycleKind, KIND_LABEL, revisionDesc, AXES, checkAxis, axisCounts, ackKey,
 integrityChecks, staleMaterials, staleCitations, untracedQuotes, labelEchoes, layerLoss,
 bracketTokens, bracketGaps, hyphenSplits, copiedShare, longS, authorities, newProject, setupOrient,
-addMaterial, inputsFor, approvedIds, scriptProfile, buildPrompt, buildIndependentPrompt, promptToText,
-describePrompt, parseSuggestion, startCycle, receiveDraft, selfDraft, curatedChanged, approve,
+addMaterial, googleBook, pdfPlan, repeatedImages, inputsFor, approvedIds, scriptProfile, buildPrompt, buildIndependentPrompt, promptToText,
+describePrompt, parseSuggestion, startCycle, receiveDraft, selfDraft, curatedChanged, approve, importedWork,
 chatResidue, approvalSheet, repeatedRun, skip, reopen, staleFrom, nextDue, reapprove, isStale,
 downstream, advance, approved, approvedWork, SCOPES, scopeFromText, blockChanges, unverifiedClaims,
 openClaims, splice, spliceSources, edition, progress, blocksToText, upgrade, publication, oddSchema,
@@ -674,8 +750,9 @@ FRAME, PUBLISH_FORMATS, PAGE_STAGES, pages, mergeWork, bilingualLexicon, alignme
 mergePageReplies, plainError, distinctPages,
 graftWords, graftLikeness, transcriptionLines, locatedFromBoxes, graftRecord, runawayRepeat,
 TASK_CLASS, CLASS_TIER, reasoningOf, indexLocorum, indexVerborum, indexDivs,
+followLines, textBlocks, linePolygon, polygonLine, lineYAt, moveLine, resizeLine, bendLine, lineOrder, splitLine, joinLines, cropSlices,
 findColumns, findLines, findBoxes, boxesSurface, readBoxesSurface, lineBoxesFacsimile,
-lineCount, boxesFor, cropFor, lineCheckPrompt, glyphRefs, glyphMatchPrompt,
+lineCount, boxesFor, cropFor, lineCheckPrompt, glyphRefs, glyphMatchPrompt, marksFor, addMark, clearMarks, buildBackupFiles, mergeBackup,
 modelBoxesPrompt, parseModelBoxes, linkQuestions, applyLinkDecisions, normalizeClean, hebrewMarkOrder,
 midrashMarks, htrUnchangedShare, reviewFindings, parseDecisions, unlandedDecisions, pageJoinDuplicates,
 croppedEdgeFragments, modelFor, taskClass, tierLadder, nextTierModel, family,
@@ -688,10 +765,16 @@ cleanCorpus, corpusAdd, corpusStatus, ghCorpus, ghCorpusSave, ghWorkStatus,
 interlinearUnits, glossesXML, projectGlosses, setGlosses, moveWord, fillGlosses, glossTranslation,
 senseList, senseKey, senseUnits, sensesXML, projectSenses, setSenses, senseFind, senseEntry,
 senseBatch, sensePrompt, readSenses,
+WORD_PAIRS, textWords, readWordList, wordListText, setWordList, wordPairs, unknownWords, checksForModel,
+signNote, setSignList, proposeSignList, glyphsLacking, setGlyphs, glyphsFromSigns, glyphLines, readGlyphLines, markGlyphs, addGlyphs, readGlyphs, plainGlyphs, glyphKey, planStrips, stripTargets, insertStrips,
+lineCounts, settlePlaces, settleText, settle, unsettle, settleSpot, settleExamples, imageOfPage, linePointsKey,
+settleAlike, settleDiffer, settleCrops, lookPrompt, readLook, setLook,
+checkPages, checkSheets, draftCheckPrompt, readDraftCheck, correctLines, recordDraftCheck, undoDraftChange,
+KRAKEN_MODELS, krakenModel, arrangeLines, krakenPAGE,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 
-## Appendix B. `T3TOOLS` exports in full (113)
+## Appendix B. `T3TOOLS` exports in full (142)
 
 From `js/thread3-tools.js` (parts in `js/tools/`).
 
@@ -699,7 +782,7 @@ fold, lev, applyRulesWord, applyRulesText, decisions, learnRules, scoreRules, in
 parseVariantDict, variantDictWord, variantForm, classifyVariant, checkApparatus,
 apparatusFromCollation, ptaCollationExport, reconstructWitness, correctors, parseApps,
 openCbgmExport, TRANSITION_TYPES, classifyTransition, teiphyExport, localStemmaDOT, collateRubrics,
-alignmentCSV, witnessTokens, wordFrequency, witnessAgreement, variationHeatmap,
+alignmentCSV, witnessTokens, wordFrequency, witnessAgreement, agreement, agreementMarkdown, variationHeatmap,
 itseeExport, readITSEE, collationUnits, readCollationUnits, isCollationUnits, hexaplaExport, parseTF, findReferences, linkReferences, dtsFetch, dssWitness,
 dssScrolls, tfExport, readOtype, dssPassage, SQE_API, sqeEditionsURL, sqeTextURL, sqeFind,
 sqeWitness, parseRef, rulesCheck, plainErrors, validateTEI, schemaFor, validateWith, workLines,
@@ -710,16 +793,20 @@ clusterMentions, attributeSuggestions, applyAttributes, parseCSV, csvToTable, pa
 alignTranslation, STOPS, stopFor, PROFILES, profileFor, reuse, gatherReuse, mentions,
 parseTesseraeResults, formatTesseraeMaterial, queryTesserae, linesOf, compareReadings, smoothingRate,
 voteCorrections, wordZoneId,
-independentOf, htrTextOf, htrDisagreements, checks, prompt, note, prepare, pct
+independentOf, htrTextOf, htrDisagreements, midrashToTEI, teiToMidrash, ktivMsDesc, ktivDateOf, MIDRASH_SCRIPT_EN,
+MIDRASH_VIEWER, MIDRASH_INDEX_FILES, midrashFold, midrashKey, midrashWorks, midrashCopiesTable,
+midrashWitness, libraryList, MIDRASH_API, bboxToBox, midrashPage, midrashGeniza, midrashGenizaPage,
+midrashLines, trigramOverlap, lis, refAlign, ladderStart, lineKey, lineCheckRows, sideOf,
+lineCheckNote, checks, prompt, note, prepare, pct
 
-## Appendix C. `T3PUB` exports in full (91)
+## Appendix C. `T3PUB` exports in full (93)
 
 From `js/thread3-publish.js` (parts in `js/publish/`).
 
 renditions, styleRules, styleSheet, lookCSS, designCSS, DESIGN_STYLES, DESIGN_SCRIPTS,
 DESIGN_PRESETS, PAGE_SIZES, designLayer, lenPt, PAGE_PT, oddDocument, parseRules, INLINE, BLOCK,
 displayGaps, displayGapsText, displayRules, displayRulesMarkdown, MEDIA, html, imagesOf,
-pageImagesOf, word, latex, docx, site, siteFiles, roCrate, ctsUrns, dtsFiles, vref, usfm, stamStore, usfmRef,
+pageImagesOf, word, latex, docx, site, siteFiles, creditRecord, editionMarkdown, roCrate, ctsUrns, dtsFiles, vref, usfm, stamStore, usfmRef,
 hebrewTranslit, usfmBook, editionBook, unitsPage, ctsBase, posOf, translit, readMsd, viewerPage,
 madePage, namesPage, nameTable, coverage, llmsTxt, reviewNote, reviewOf, searchPassages, searchIndex, searchPage, searchFold, citationCff, spdx, citePeople, epub,
 teiView, zip, crc32, report, reportCSV, witnessesOf, apiFiles, factoidStore, turtle, evtConfig,

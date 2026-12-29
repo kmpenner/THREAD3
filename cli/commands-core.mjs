@@ -28,7 +28,71 @@ export const coreCommands = {
 		const m = T3ED.addMaterial(p, { kind: images.length ? 'images' : 'text', label: o.label || '', provenance: (o.provenance || '') + (o.preprocess ? ` Preprocessing recorded: ${o.preprocess}.` : ''),
 			text, images, request: o.request || null, foundBy: o['found-by'] || null, sameSheetAs: same });
 		save(dir, p);
+		for (const g of T3ED.repeatedImages(p.materials.flatMap(x => x.images || [])).filter(g => images.some(i => g.includes(i.name)))) console.log(`Look at ${g.join(', ')}: they are the same picture.`);
 		console.log(`Added ${m.id}${m.request ? ` (answers ${m.request})` : ''}.`);
+	},
+
+	/*
+		The editor's word list for the unknown-word check. A model or agent must
+		not see what --show prints: a reading must come from the image.
+	*/
+	wordlist(dir, o) {
+		const p = load(dir);
+		if (o.file) {
+			const r = T3ED.setWordList(p, fs.readFileSync(o.file, 'utf8'), { name: o.name, source: o.source, licence: o.licence, date: o.date });
+			if (!r.words) throw new Error(r.problems.join(' '));
+			console.log(`Word list set: ${p.wordList.name || 'unnamed'}, ${r.words} forms. ${r.problems.join(' ')}`.trim());
+		}
+		if (o.remove) { delete p.wordList; console.log('Word list removed.'); }
+		if (o.pairs) {
+			if (!p.wordList) throw new Error('add a list first, with --file FILE');
+			p.wordList.pairs = T3ED.wordPairs(o.pairs).join(' ');
+			console.log(`Similar letters: ${p.wordList.pairs}`);
+		}
+		if (o.file || o.remove || o.pairs) save(dir, p);
+		if (o.show) {
+			const stage = stageOf(o.show === true ? 'transcribe' : o.show), ph = p.phases[stage], c = ph.cycles[ph.cycles.length - 1];
+			const xml = (ph.status === 'approved' && ph.approved && ph.approved.WORK) || (c && c.curated && c.curated.WORK);
+			if (!xml) throw new Error(`no text in ${stage}`);
+			const r = T3ED.unknownWords(p, xml);
+			if (!r) throw new Error('this project has no word list; add one with --file FILE');
+			console.log(`${r.unknown.length} of ${r.total} words are in no text of the list (${r.marked} already marked as doubtful, supplied or abbreviated are left out).`);
+			for (const w of r.unknown) console.log(`  ${w.page ? `p. ${w.page} ` : ''}l. ${w.line || '?'}  ${w.raw}${w.similar.length ? '  similar: ' + w.similar.map(s => `${s.word} (${s.count})`).join(', ') : ''}${w.checked ? '  [checked]' : ''}`);
+		} else if (!o.file && !o.remove && !o.pairs) console.log(p.wordList ? `Word list: ${p.wordList.name || 'unnamed'}, ${p.wordList.words} forms. Similar letters: ${p.wordList.pairs}` : 'This project has no word list.');
+	},
+
+	/*
+		The manuscript's sign list, which every page's prompt then carries. The
+		editor settles it; --propose only prints a first list from the text so far.
+	*/
+	signs(dir, o) {
+		const p = load(dir);
+		if (o.propose) {
+			const stage = o.propose === true ? ['reread', 'transcribe'].find(s => p.phases[s].cycles.some(c => c.curated && c.curated.WORK)) : stageOf(o.propose);
+			const ph = stage && p.phases[stage], c = ph && ph.cycles[ph.cycles.length - 1];
+			const xml = ph && ((ph.status === 'approved' && ph.approved && ph.approved.WORK) || (c && c.curated && c.curated.WORK));
+			if (!xml) throw new Error('no transcription yet: transcribe a page or two first');
+			const r = T3ED.proposeSignList(xml);
+			console.log(r.text || 'The text has no special letters or marks.');
+			if (r.choices.length) console.log(`\nWritten in two ways so far; choose one:\n${r.choices.map(x => '- ' + x.text).join('\n')}`);
+			return;
+		}
+		// --glyphs: the signs the TEI header describes; alone it prints them, with "list" it fills them from the sign list
+		if (o.glyphs) {
+			if (o.glyphs !== true) {
+				T3ED.setGlyphs(p, o.glyphs === 'none' ? [] : o.glyphs === 'list' ? T3ED.glyphsFromSigns(p.signList ? p.signList.text : '') : T3ED.readGlyphLines(fs.readFileSync(o.glyphs, 'utf8')));
+				save(dir, p);
+			}
+			console.log(p.glyphs ? T3ED.glyphLines(p.glyphs.list) : 'The TEI describes no signs.');
+			const out = p.glyphs ? T3ED.glyphsLacking(p) : [];
+			if (out.length) console.log(`The approved Schema leaves out ${out.map(n => `<${n}>`).join(', ')}, so the TEI will not have them.`);
+			return;
+		}
+		if (o.file || o.remove) {
+			T3ED.setSignList(p, o.remove ? '' : fs.readFileSync(o.file, 'utf8'));
+			save(dir, p);
+			console.log(p.signList ? `Sign list set: ${p.signList.text.split('\n').filter(l => /^\s*-/.test(l)).length} signs. It goes to every later draft of Transcribe and Reread.` : 'Sign list removed.');
+		} else console.log(p.signList ? p.signList.text : 'This project has no sign list.');
 	},
 
 	prepare(dir, o) {

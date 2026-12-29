@@ -2,9 +2,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { DOMParser } from '@xmldom/xmldom';
 import { scripts } from './scripts.mjs';
 
 globalThis.window = globalThis;
+globalThis.DOMParser = class { parseFromString(s, t) { return new DOMParser({ onError: (l, m) => { if (l !== 'warning') throw new Error(m); } }).parseFromString(s, t); } };
 for (const f of scripts(['thread3-edition', 'thread3-tools', 'thread3-publish'])) vm.runInThisContext(fs.readFileSync(f, 'utf8'));
 const { T3TOOLS: T, T3PUB: P } = globalThis;
 
@@ -53,14 +55,21 @@ describe('Interlinea #1-#2: structured credit record and .md twin', () => {
 		const xml = '<TEI><text><body><ab n="PrMan.1">יהוה השליט עולמי</ab><ab n="PrMan.15">מחננים כל צבאות שמים</ab></body></text></TEI>';
 		const cr = P.creditRecord(xml, { title: 'Prayer of Manasseh', editor: 'Ken Penner', license: 'CC BY 4.0' });
 		assert.strictEqual(cr.edition, 'Prayer of Manasseh');
-		assert.strictEqual(cr.quality, 'curator-approved');
+		assert.strictEqual(cr.quality, 'not-recorded');
 		assert.strictEqual(cr.licenseUrl, 'https://creativecommons.org/licenses/by/4.0/');
 		assert.ok(cr.changes.length > 10);
 
 		const md = P.editionMarkdown(xml, { title: 'Prayer of Manasseh', editor: 'Ken Penner' });
 		assert.match(md, /^# Prayer of Manasseh/);
 		assert.match(md, /\*\*PrMan\.1\*\* יהוה השליט עולמי/);
-		assert.match(md, /Quality: `curator-approved`/);
+		assert.match(md, /Quality: `not-recorded`/);
+		const ed = '<TEI><teiHeader><revisionDesc><change n="transcribe" type="editor"/></revisionDesc></teiHeader><text><body><div type="edition"><ab n="1"><choice><abbr>ΚϹ</abbr><expan>κύριος</expan></choice></ab></div></body></text></TEI>';
+		assert.strictEqual(P.creditRecord(ed, {}).quality, 'curator-approved');
+		assert.match(P.editionMarkdown(ed, {}), /\*\*1\*\* κύριος\n/);
+		// nothing is claimed that the edition does not state
+		const bare = P.creditRecord(xml, {});
+		assert.deepStrictEqual([bare.license, bare.licenseUrl, bare.editor], ['', '', '']);
+		assert.match(bare.text, /Licence: none stated\./);
 
 		const unrev = P.creditRecord('<TEI><teiHeader><revisionDesc status="unreviewed"/></teiHeader></TEI>', {});
 		assert.strictEqual(unrev.quality, 'unreviewed-machine-draft');

@@ -121,7 +121,7 @@ var follow = false, returnView = null, currentStage = null, lockStage = null, lo
 	// one page with one model, drafted without a cycle: for the ladder's pilot
 	function pilot(s, model, page) {
 		var prompt = T3ED.buildPrompt(P, s, SKILL, { page: page });
-		return T3LLM.complete(prompt, { settings: { model: model } }).then(function(r) { return { text: r.text, cost: r.usage && r.usage.cost }; });
+		return pageStrips(s)(prompt).then(function(pr) { return T3LLM.complete(pr, { settings: { model: model } }); }).then(function(r) { return { text: r.text, cost: r.usage && r.usage.cost }; });
 	}
 
 	function start(from) {

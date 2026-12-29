@@ -5,7 +5,7 @@
 (function(X) {
 	// from the other parts, looked up when called, so the parts may load in any order
 	function late(n) { return function() { return X[n].apply(null, arguments); }; }
-	var attr = late('attr'), fold = late('fold'), strip = late('strip'), stripNotes = late('stripNotes'), wordsOf = late('wordsOf');
+	var attr = late('attr'), fold = late('fold'), strip = late('strip'), stripNotes = late('stripNotes'), wordsOf = late('wordsOf'), oneForm = late('oneForm');
 
 	var NAME_TAGS = 'persName|placeName|orgName|geogName|name|rs';
 	// titles and offices, which name a role, not a person: <roleName> or untagged, not <persName>
@@ -16,7 +16,7 @@
 		var out = [];
 		var re = new RegExp('<(' + NAME_TAGS + ')\\b([^>]*)>([\\s\\S]*?)<\\/\\1>', 'g');
 		String(work || '').replace(re, function(m, tag, a, inner) {
-			out.push({ tag: tag, type: attr(a, 'type'), ref: attr(a, 'ref') || attr(a, 'key'), text: strip(inner) });
+			out.push({ tag: tag, type: attr(a, 'type'), ref: attr(a, 'ref') || attr(a, 'key'), text: strip(oneForm(inner)) });
 			return m;
 		});
 		return out;
@@ -61,7 +61,7 @@
 		// capitalised words outside any name element, other than at the start of a sentence or unit
 		var tagged = {};
 		ents.forEach(function(e) { wordsOf(e.text).forEach(function(w) { tagged[fold(w)] = 1; }); });
-		var body = stripNotes(work).replace(new RegExp('<(' + NAME_TAGS + ')\\b[\\s\\S]*?<\\/\\1>', 'g'), ' · ');
+		var body = oneForm(stripNotes(work)).replace(new RegExp('<(' + NAME_TAGS + ')\\b[\\s\\S]*?<\\/\\1>', 'g'), ' · ');
 		var untagged = {}, known = {};
 		body.replace(/<ab\b[^>]*>([\s\S]*?)<\/ab>/g, function(m, inner) {
 			var text = strip(inner.replace(/<(supplied)\b[\s\S]*?<\/\1>/g, ''));

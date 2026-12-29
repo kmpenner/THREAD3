@@ -74,6 +74,80 @@
 		return m;
 	}
 
+	/*
+		A Google Books address: { id, url, image }, or null. image is true for
+		the address of a page picture. Google signs those, and answers any other
+		with a picture saying "image not available", so none can be linked to.
+	*/
+	function googleBook(address) {
+		var u;
+		try { u = new URL(String(address || '').trim()); } catch (e) { return null; }
+		if (!/^https?:$/.test(u.protocol)) return null;
+		var api = /^books\.googleusercontent\.com$/i.test(u.hostname), shop = /^play\.google\.com$/i.test(u.hostname);
+		if (!api && !shop && !/^(books|www)\.google\.(com|[a-z]{2}|com?\.[a-z]{2})$/i.test(u.hostname)) return null;
+		if (!/^\/books(\/|$)/.test(u.pathname)) return null;
+		var m = /^\/books\/edition\/[^/]+\/([\w-]+)/.exec(u.pathname), id = u.searchParams.get('id') || (m && m[1]) || '';
+		if (!/^[\w-]{6,}$/.test(id)) return null;
+		return { id: id, url: 'https://books.google.com/books?id=' + id, image: /^\/books\/(content|publisher\/content)/.test(u.pathname) };
+	}
+
+	// "30-33,40" -> [30, 31, 32, 33, 40]
+	function pageList(s) {
+		var out = [], bad = new Error('Pages “' + s + '”: give the PDF’s own pages as 30, 30-33 or 30-33,40');
+		String(s).split(',').forEach(function(part) {
+			var m = /^\s*(\d+)\s*(?:[-–]\s*(\d+)\s*)?$/.exec(part), a = m && +m[1], b = m && +(m[2] || m[1]);
+			if (!m || !a || b < a) throw bad;
+			if (b - a >= 1000) throw new Error('Pages “' + s + '”: too many pages at once');
+			for (var n = a; n <= b; n++) if (out.indexOf(n) < 0) out.push(n);
+		});
+		return out;
+	}
+	function spellPages(a) {
+		var runs = [];
+		a.forEach(function(n) { var r = runs[runs.length - 1]; if (r && r[1] === n - 1) r[1] = n; else runs.push([n, n]); });
+		return runs.map(function(r) { return r[0] === r[1] ? r[0] : r.join('–'); }).join(', ');
+	}
+	/*
+		What pages of a PDF are called and where they come from, the same on the
+		page and in the CLI: { pages, names, label, provenance }. o: { file,
+		pages: "30-33", count (pages in the PDF), printed (the number printed on
+		the first page listed), source (an address), provenance, sha256, how }.
+	*/
+	function pdfPlan(o) {
+		var want = pageList(o.pages), first = o.printed ? +o.printed : 0;
+		var over = o.count ? want.filter(function(n) { return n > o.count; }) : [];
+		if (over.length) throw new Error(o.file + ' has ' + o.count + ' pages, so there is no page ' + over[0]);
+		if (o.printed && (!/^\d+$/.test(o.printed) || !first)) throw new Error('The printed page number has to be a number, 1 or more');
+		var printed = first ? want.map(function(n) { return first + n - want[0]; }) : null;
+		if (printed && printed.some(function(n) { return n < 1; })) throw new Error('The printed number belongs to the first page listed; a page before it would have none');
+		var s = want.length === 1 ? '' : 's', book = o.source ? googleBook(o.source) : null;
+		return {
+			pages: want,
+			names: want.map(function(n, i) { return printed ? 'p' + printed[i] + '.jpg' : 'pdf-' + n + '.jpg'; }),
+			label: printed ? (s ? 'pp. ' : 'p. ') + spellPages(printed) : 'PDF page' + s + ' ' + spellPages(want) + ' of ' + o.file,
+			provenance: [
+				o.provenance ? String(o.provenance).replace(/\.?\s*$/, '.') : '',
+				book ? 'Google Books ' + book.id + ', ' + book.url + ' .' : o.source ? o.source + ' .' : '',
+				'PDF page' + s + ' ' + spellPages(want) + (printed ? ' (printed page' + s + ' ' + spellPages(printed) + ')' : '') + ' of ' + o.file + (o.sha256 ? ', sha256 ' + o.sha256 : '') + ', ' + o.how + '.',
+				book ? 'A “Digitized by Google” mark on a page is not part of the book.' : ''
+			].filter(Boolean).join(' ')
+		};
+	}
+
+	/*
+		The same picture under more than one name: [[name, name...], ...]. Either
+		a page added twice, or a site's "not available" picture standing in for
+		several pages. Two blank pages of a PDF can also be identical.
+	*/
+	function repeatedImages(images) {
+		var by = new Map();
+		(images || []).forEach(function(im) {
+			if (!im || !im.url) return;
+			if (by.has(im.url)) by.get(im.url).push(im.name); else by.set(im.url, [im.name]);
+		});
+		return Array.from(by.values()).filter(function(n) { return n.length > 1; });
+	}
+
 	// earlier phases (and materials) a phase is given: its brief's inputs if it names any, else all
 	function inputsFor(project, stage) {
 		var brief = project.briefs[stage] || {};
@@ -161,7 +235,8 @@
 				// Transcribe and Reread also get each written line cut from the page, when the editor chose that in Layout.
 				// Opt-in: crops helped a clear Latin hand (CER 0.028 → 0.020) but hurt faint Greek majuscule (0.04 → 0.08).
 				var lb = (stage === 'transcribe' || stage === 'reread') && E.boxesFor && E.boxesFor(project, m.id, im.name);
-				if (lb && lb.sendCrops && lb.crops && lb.crops.length) {
+				var counts = lb && E.lineCounts(project, m.id + '/' + im.name);
+				if (lb && lb.sendCrops && lb.crops && lb.crops.length && !(counts && !counts.same)) {
 					parts.push({ type: 'text', text: 'Line crops of ' + m.id + '/' + im.name + ' follow, one per written line, cut from the boxes the editor set in Layout. Read each line from its crop (use the whole page for context), and number <lb n> as the crops are numbered; within a column, line N of the crop is <lb n="N"/>.' });
 					lb.crops.forEach(function(c) {
 						parts.push({ type: 'text', text: '[line ' + c.n + (lb.columns.length > 1 ? ' of column ' + c.col : '') + ']' });
@@ -218,5 +293,5 @@
 		try { return approve(project, 'orient'); } catch (e) { return 'orient'; }
 	}
 
-	E.approved = approved; E.approvedWork = approvedWork; E.nextMaterialId = nextMaterialId; E.addMaterial = addMaterial; E.inputsFor = inputsFor; E.materialParts = materialParts; E.itemText = itemText; E.cleanBrief = cleanBrief; E.setupOrient = setupOrient; E.wordIds = wordIds;
+	E.approved = approved; E.approvedWork = approvedWork; E.nextMaterialId = nextMaterialId; E.addMaterial = addMaterial; E.googleBook = googleBook; E.pdfPlan = pdfPlan; E.repeatedImages = repeatedImages; E.inputsFor = inputsFor; E.materialParts = materialParts; E.itemText = itemText; E.cleanBrief = cleanBrief; E.setupOrient = setupOrient; E.wordIds = wordIds;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

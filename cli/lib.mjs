@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import { DOMParser as XDOMParser } from '@xmldom/xmldom';
 import { createInterface } from 'node:readline';
 import { ROOT, scripts } from '../test/scripts.mjs';
+import { cutStrips } from './strips.mjs';
 
 globalThis.DOMParser = class {
 	parseFromString(src, type) {
@@ -137,6 +138,8 @@ function draftOpts(p, stage, cyc) {
 }
 // one task folder: prompt.md, its images, and packet.json with their hashes
 function writeTask(td, prompt, packet, p) {
+	// Transcribe and Reread read the page's columns at full resolution, as in the browser
+	if (p && T3ED.PAGE_STAGES.includes(packet.stage) && packet.stage !== 'layout') prompt = cutStrips(T3ED, p, prompt);
 	if (p) Object.defineProperty(packet, '_p', { value: p, enumerable: false });
 	fs.mkdirSync(path.join(td, 'images'), { recursive: true });
 	const files = {};
@@ -257,11 +260,11 @@ async function validatePhase(p, s) {
 	const ph = p.phases[s], cyc = ph.cycles[ph.cycles.length - 1], w = cyc && cyc.curated && cyc.curated.WORK;
 	if (!w || NO_TEI.includes(s)) return null;
 	let doc;
-	if (s === 'assemble') { try { doc = T3ED.splice(w, p); } catch (e) { doc = w; } }
+	if (s === 'assemble') { try { doc = T3ED.addGlyphs(T3ED.splice(w, p), p); } catch (e) { doc = w; } }
 	else doc = T3ED.phaseTEI(p, s, w);
 	teiRng = teiRng || fs.readFileSync(path.join(ROOT, 'data/schema/tei_all.rng'), 'utf8');
 	const schema = T3TOOLS.schemaFor(teiRng, p, s);
-	const key = (s === 'assemble' ? T3TOOLS.docKey(doc) : T3TOOLS.docKey(w) + T3ED.PHASE_TEI_VERSION) + schema.key;
+	const key = (s === 'assemble' ? T3TOOLS.docKey(doc) : T3TOOLS.docKey(w) + T3ED.PHASE_TEI_VERSION) + schema.key + (s === 'assemble' ? '' : T3ED.glyphKey(p));
 	const old = s === 'assemble' ? p.validation : (p.validations || {})[s];
 	if (old && old.key === key) return old;
 	const { validateXML } = await import('xmllint-wasm');
@@ -274,8 +277,10 @@ async function validatePhase(p, s) {
 function reportDraft(cyc, stage) {
 	const blocks = Object.keys(cyc.blocks);
 	console.log(`Draft of ${stage} (cycle ${cyc.n}) recorded: ${blocks.join(', ') || 'no blocks'}. STATUS: ${T3ED.status(cyc.blocks) || '(none)'}`);
-	for (const c of cyc.checks) console.log(`  ${c.level}: ${c.msg}`);
-	if (!cyc.checks.length) console.log('  no warnings');
+	// ingest is run by the drafting agent: notes meant for the editor alone are not printed (wordlist DIR --show)
+	const told = T3ED.checksForModel(cyc.checks);
+	for (const c of told) console.log(`  ${c.level}: ${c.msg}`);
+	if (!told.length) console.log('  no warnings');
 }
 
 export { fs, path, vm, crypto, createInterface, ROOT, scripts, T3ED, tierOf, tierLine, skill, sha, projectFile, isFolder, TEXT, readFolder, writeFolder, LEDGER, managed, writeManaged, reportManaged, pending, load, save, opts, stageOf, taskDir, MIME, draftOpts, writeTask, readTask, writeJobs, prepareStage, ingestStage, NO_TEI, teiRng, validatePhase, reportDraft };

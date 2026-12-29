@@ -6,9 +6,10 @@
 	A page's boxes are stored on the project, keyed by "<material id>/<image
 	name>":
 	  project.lineBoxes[key] = { width, height, columns: [ { box, lines: [box] } ] }
-	where a box is [x0, y0, x1, y1] in the image's own pixels. The curator
-	draws or corrects them (modules/edition/js/boxes.js); findColumns and
-	findLines propose them from the ink. In TEI they are flat <zone>s of one
+	where a box is [x0, y0, x1, y1] in the image's own pixels, with a fifth
+	member for a line that slopes or bends (line-follow.js). The curator draws
+	or corrects them (modules/edition/js/boxes.js); findBoxes proposes them from
+	the ink, and falls back on findColumns and findLines, which look level. In TEI they are flat <zone>s of one
 	<surface> (a zone cannot contain a zone): a column zone, then its lines,
 	each line's xml:id ending "line-<n>" so facsimileZones can pan to it.
 
@@ -121,8 +122,10 @@
 			return norm([x0 - 3, b[0] - up, x1 + 4, b[1] + down], w, h);
 		}).filter(function(b) { return b[2] > b[0] && b[3] > b[1]; });
 	}
-	// a whole page proposed: columns (as many as Layout counted), then the lines in each
-	function findBoxes(gray, w, h, n) {
+	// a whole page proposed: columns (as many as Layout counted, or the areas the editor drew), then the lines in each, followed across the page
+	function findBoxes(gray, w, h, n, areas) {
+		var found = (areas && areas.length ? areas : E.textBlocks(gray, w, h, n)).map(function(c) { return { box: c, lines: E.followLines(gray, w, h, c) }; });
+		if (areas && areas.length || found.some(function(c) { return c.lines.length; })) return { width: w, height: h, columns: found };
 		var cols = findColumns(gray, w, h, n);
 		if (!cols.length) cols = [whole(w, h)];
 		return { width: w, height: h, columns: cols.map(function(c) { return { box: c, lines: findLines(gray, w, h, c) }; }) };
@@ -146,7 +149,7 @@
 			var cid = pid + '-col-' + (ci + 1);
 			out.push('  <zone type="column" xml:id="' + cid + '" n="' + (ci + 1) + '"' + attrs(c.box) + '/>');
 			c.lines.forEach(function(l, li) {
-				out.push('  <zone type="line" xml:id="' + (many ? cid : pid) + '-line-' + (li + 1) + '" n="' + (li + 1) + '"' + (many ? ' corresp="#' + cid + '"' : '') + attrs(l) + '/>');
+				out.push('  <zone type="line" xml:id="' + (many ? cid : pid) + '-line-' + (li + 1) + '" n="' + (li + 1) + '"' + (many ? ' corresp="#' + cid + '"' : '') + attrs(l) + (l[4] ? ' points="' + E.linePolygon(l).map(function(p) { return p.join(','); }).join(' ') + '"' : '') + '/>');
 			});
 		});
 		out.push('</surface>');
@@ -165,7 +168,8 @@
 			else if (type === 'line') {
 				var to = (/\bcorresp="#([^"]+)"/.exec(a) || [])[1], col2 = to && byId[to] || res.columns[res.columns.length - 1];
 				if (!col2) { col2 = { box: b.slice(), lines: [] }; res.columns.push(col2); }
-				col2.lines.push(b);
+				var pts = (/\bpoints="([^"]*)"/.exec(a) || [])[1], bent = pts && E.polygonLine(pts.trim().split(/\s+/).map(function(p) { return p.split(',').map(Number); }));
+				col2.lines.push(bent ? b.concat([bent[4]]) : b);
 			}
 			return m;
 		});
@@ -226,7 +230,9 @@
 			var file = norm(k.split('/').pop().replace(/\.[a-z]+$/i, ''));
 			return file === want || new RegExp('(^|[^0-9a-z])0*' + want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$').test(file);
 		})[0];
-		if (!key) return '';
+		// crops that do not match the text line for line would show another line
+		var counts = E.lineCounts(project, key);
+		if (!key || counts && !counts.same) return '';
 		var parts = String(n).split('.'), num = +parts.pop(), c = parts.length ? parts[0] : '1';
 		var col = /^\d+$/.test(c) ? +c : /^[a-z]$/i.test(c) ? c.toLowerCase().charCodeAt(0) - 96 : 1;
 		var hit = lb[key].crops.filter(function(x) { return x.col === col && x.n === num; })[0];

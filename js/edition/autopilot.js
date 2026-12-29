@@ -16,7 +16,7 @@
 	var EXCERPT_MAX = 2000;
 
 	// warnings Autopilot treats as errors: a pointer to nothing, or an element or value the schema cannot hold, ships broken
-	var STRICT = { dangling: 1, odd_elements: 1, odd_missing: 1, odd_required: 1 };
+	var STRICT = { dangling: 1, odd_elements: 1, odd_missing: 1, odd_required: 1, ink_lines_far: 1 };
 	function errorsOf(checks) { return (checks || []).filter(function(c) { return c.level === 'error' || (c.level === 'warn' && STRICT[c.code]); }); }
 
 	// the guidance sent with a redraft: the error checks, one per line
@@ -116,12 +116,22 @@
 
 	function toJSONL(log) { return (log || []).map(function(e) { return JSON.stringify(e); }).join('\n') + ((log || []).length ? '\n' : ''); }
 
+	/*
+		Warnings only an editor can settle: two readings of the page that share
+		almost no text mean that one of them is invented, and a redraft of this
+		phase cannot say which. Autopilot stops here instead of ticking them.
+	*/
+	var EDITOR_ONLY = { blind_divergent: 1 };
+	function needsEditor(checks) { return (checks || []).filter(function(c) { return c.level === 'warn' && EDITOR_ONLY[c.code]; }); }
+
 	// the normal approval, then marked as the machine's. Warnings outside STRICT are acknowledged, and listed in the report.
 	function machineApprove(project, stage, model) {
 		// Review is the editor's reading of the whole edition: Autopilot may draft it, never approve it
 		if (stage === 'review') throw new Error('Review is the editor’s to approve: read the findings, settle each, and approve it yourself.');
 		var ph = project.phases[stage], cyc = ph.cycles[ph.cycles.length - 1];
-		var sheet = E.approvalSheet(project, stage, check(project, stage, cyc.curated), cyc.acks);
+		var checks = check(project, stage, cyc.curated), open = needsEditor(checks);
+		if (open.length) throw new Error('an editor must decide. ' + open.map(function(c) { return c.msg; }).join(' '));
+		var sheet = E.approvalSheet(project, stage, checks, cyc.acks);
 		var warns = sheet.warnings || [];
 		cyc.acks = cyc.acks || {};
 		warns.forEach(function(w) { cyc.acks[w.key] = true; });
@@ -153,7 +163,7 @@
 		var tr = project.phases.transcribe;
 		if (stage === 'reread' && tr && tr.approvedAt && (ph.rechecked || (ph.basis || {}).transcribe !== tr.approvedAt || String(ph.approvedAt || '') < String(tr.approvedAt))) return false;
 		// a stage Autopilot approved earlier that is still current and passes is kept too, not drafted afresh
-		if (!isStale(project, stage)) return ph.approvedBy === 'autopilot' && !faultsOf(project, stage, ph.approved).length;
+		if (!isStale(project, stage)) return ph.approvedBy === 'autopilot' && !faultsOf(project, stage, ph.approved).length && !needsEditor(check(project, stage, ph.approved)).length;
 		if (faultsOf(project, stage, ph.approved, true).length) return false;
 		var i = E.STAGES.indexOf(stage), basis = {};
 		E.STAGES.slice(0, i).forEach(function(s) { var p = project.phases[s]; basis[s] = p && (p.status === 'approved' || p.status === 'skipped') ? (p.approvedAt || 'legacy') : null; });
@@ -235,7 +245,7 @@
 		TEI while almost every line is <unclear> or <gap>, so the share of
 		such lines is gated too. The model that passes drafts every page.
 	*/
-	var PILOT_STAGES = ['transcribe', 'reread'], PILOT_CODES = ['xml', 'tei', 'line_count', 'page_all_gap', 'interpreted', 'truncated'], PILOT_UNSURE = 0.2, PILOT_CODE = 'pilot';	// not a check: the log's mark for a pilot try
+	var PILOT_STAGES = ['transcribe', 'reread'], PILOT_CODES = ['xml', 'tei', 'line_count', 'page_all_gap', 'blank_lines', 'interpreted', 'truncated'], PILOT_UNSURE = 0.2, PILOT_CODE = 'pilot';	// not a check: the log's mark for a pilot try
 	function pilotPage(project, s) {
 		var pg = E.pages ? E.pages(project, s) : [];
 		return pg.length > 1 ? pg[Math.floor(pg.length / 2)] : null;	// the middle page: not a flyleaf or a cover
@@ -253,14 +263,10 @@
 		if (!work.trim()) return { ok: false, reasons: ['no WORK block'], unsure: 1 };
 		var reasons = errorsOf(check(project, s, Object.assign({ STATUS: 'done' }, b, { WORK: work })))
 			.filter(function(c) { return PILOT_CODES.indexOf(c.code) >= 0; }).map(function(c) { return '[' + c.code + '] ' + String(c.msg).slice(0, 160); });
-		var lines = work.split(/<lb\b/).slice(1), unsure = 0;
-		lines.forEach(function(l) {
-			var t = l.replace(/^[^>]*>/, '').replace(/<unclear\b[\s\S]*?<\/unclear>|<gap\b[^>]*\/>|<note\b[\s\S]*?<\/note>/g, '').replace(/<[^>]*>/g, '').replace(/[\s.,:;·]+/g, '');
-			if (!t) unsure++;
-		});
+		var lines = work.split(/<lb\b/).slice(1), unsure = E.barelyRead(work).reduce(function(n, p) { return n + p.unread; }, 0);
 		var share = lines.length ? unsure / lines.length : 1;
 		if (!lines.length) reasons.push('no lines (<lb/>) read');
-		else if (share > PILOT_UNSURE) reasons.push(Math.round(share * 100) + '% of lines are only <unclear> or <gap> (limit ' + Math.round(PILOT_UNSURE * 100) + '%)');
+		else if (share > PILOT_UNSURE) reasons.push(Math.round(share * 100) + '% of lines are only <unclear> or <gap>, or broken off with “…” (limit ' + Math.round(PILOT_UNSURE * 100) + '%)');
 		return { ok: !reasons.length, reasons: reasons, unsure: share, lines: lines.length };
 	}
 

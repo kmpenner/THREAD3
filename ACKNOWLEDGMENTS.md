@@ -1,7 +1,7 @@
 # Acknowledgments
 
 THREAD3 has no single ancestor. It began in August 2026 as a local, offline
-rewrite of an existing system, became a guided human–model editing workbench,
+rewrite of an existing system, became a platform for guided human–model editing,
 and has since borrowed — deliberately and item by item — from dozens of
 projects, standards and people. This page names them, roughly in the order
 THREAD3 met them. Where a debt is specific (a vendored library, a ported
@@ -43,6 +43,11 @@ bench's, and THREAD3's reason for existing.
 
 ## Collation and stemmatics
 
+- **CACCHT** (Martijn Naaijer and Robert Rezetko): the pairwise witness
+  agreement table that leaves out lacunae and supplied text.
+- **Library of Digital Latin Texts** (Samuel J. Huskey): its editions showed
+  what THREAD3's apparatus left out, namely the scholars behind a conjecture,
+  the notes inside an entry, and an apparatus that stands inside the text.
 - **CollateX** and Ronald Dekker's anchored/variant-graph alignment (and its
   MEDITE aligner): THREAD3's
   Dekker mode, its transposition handling, and its CollateX JSON export.
@@ -68,7 +73,8 @@ bench's, and THREAD3's reason for existing.
 ## Transcription, layout and HTR
 
 - **Transkribus** and the READ-COOP PAGE XML it emits; **eScriptorium** (and
-  Kraken, the HTR engine beneath it) and
+  Kraken, by Benjamin Kiessling, the HTR engine beneath it, which the command
+  line runs when the user has installed it) and
   the PRImA/SegmOnto region types (MainZone, MarginTextZone, DropCapitalLine…)
   that decide what is paratext and never enters collation; **ALTO** and
   **hOCR** as the other layout dialects THREAD3 imports.
@@ -88,6 +94,8 @@ bench's, and THREAD3's reason for existing.
   runaway-repeat guard on model output; and its searchable PDF with an
   invisible text layer. THREAD3 re-implements these in JavaScript
   (`js/edition/graft.js`, `js/publish/pdf.js`); no code is copied.
+- **CrispFolio** (CrispStrobe, MIT): the idea of flagging words that no known text
+  has. THREAD3's check is its own code (`js/edition/unknown-words.js`).
 
 ## Publishing and viewing editions
 
@@ -111,6 +119,13 @@ bench's, and THREAD3's reason for existing.
   vs pure-version views), Reto Baumgartner's mini-edition renditions, and
   Tim Westphal's Ginza (Ginzā Rabbā) static edition: the three models behind
   THREAD3's `versions.html`, its Presentation axis, and its per-unit API files.
+- **archivquellen.ch** (Zurich): search results that explain themselves, text
+  written for assistants rather than a chatbot, machine-made parts marked, and
+  the spellings of a name searched together.
+- **Interlinea** (Aeterna Institute): the credit record and plain Markdown copy
+  of each published edition.
+- **folio** (proclus381): the magnifying loupe, the button back to where you
+  were, and use without a network. No code was taken from it.
 
 ## Standards and interchange communities
 
@@ -159,6 +174,9 @@ map is the DSETools 2.1 catalogue (doi:10.5281/zenodo.24085262).
 - **Symmachus** (Timothy A. Lee): its tagged witness transcriptions,
   morphological tag codes and alignment options shaped several Annotate and
   reading-edition decisions, including Hebrew final forms in search.
+- **Digital Syriac Corpus** (CC BY 4.0): the texts from which
+  `scripts/build-wordlist.mjs` can make a Syriac word list. The list is not part of
+  THREAD3.
 
 People whose published work THREAD3 has built on directly — often by porting
 an algorithm, adopting a check, or vendoring a table — include James Cuenod,
@@ -170,7 +188,7 @@ Bronson Brown-deVost, and the TELOTA, ITSEE, INTF and Bern DSL teams.
 Vendored in `js/lib/`, with their licences beside them: **CETEIcean**
 (Cayless & Viglianti, BSD-2-Clause), **OpenSeadragon** (BSD-3-Clause),
 **jQuery** and
-**jQuery UI**, **xmllint-wasm** (libxml2 port, MIT), the Hebrew transliteration
+**jQuery UI**, **xmllint-wasm** (libxml2 port, MIT), **PDF.js** (Mozilla, Apache-2.0), the Hebrew transliteration
 packages above, and the lemma mapping above; fonts from `js/lib/fonts/`
 (Gentium Plus and Noto Naskh Arabic under the SIL Open Font License 1.1,
 with licence and copyright texts kept beside them in that directory) are

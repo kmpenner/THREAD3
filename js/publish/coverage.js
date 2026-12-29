@@ -30,7 +30,7 @@
 	var KIND = { 'machine-approved': 'unreviewed', draft: 'unreviewed', editor: 'approved', 'model-draft': 'approved', 'model-draft-edited': 'approved', pasted: 'approved' };
 	var CHECKED = { unreviewed: 'machine draft that no editor has checked', approved: 'approved by an editor', unknown: 'not recorded' };
 	function statusOf(xml) {
-		var last = {}, desc = (/<revisionDesc\b[\s\S]*?<\/revisionDesc>/.exec(xml) || [''])[0], all = /^<revisionDesc\b[^>]*\sstatus="unreviewed"/.test(desc);
+		var last = {}, desc = (/<revisionDesc\b(?:[^>]*\/>|[\s\S]*?<\/revisionDesc>)/.exec(xml) || [''])[0], all = /^<revisionDesc\b[^>]*\sstatus="unreviewed"/.test(desc);
 		(desc.match(/<change\b[^>]*>/g) || []).forEach(function(c) { var k = KIND[attr(c, 'type')]; if (k && attr(c, 'n')) last[attr(c, 'n')] = k; });
 		return { whole: all, review: last.review, of: function(phases) {
 			var s = phases.map(function(p) { return last[p]; }).filter(Boolean);
@@ -226,5 +226,5 @@
 	}
 
 	P.reviewOf = reviewOf; P.reviewData = reviewData; P.reviewNote = reviewNote; P.reviewBanner = reviewBanner;
-	P.coverage = coverage; P.llmsTxt = llmsTxt; P.searchPassages = searchPassages; P.corpusLlms = corpusLlms;
+	P.editorsOf = editorsOf; P.coverage = coverage; P.llmsTxt = llmsTxt; P.searchPassages = searchPassages; P.corpusLlms = corpusLlms;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3PUB_PARTS = globalThis.T3PUB_PARTS || {}) : (window.T3PUB_PARTS = window.T3PUB_PARTS || {}));

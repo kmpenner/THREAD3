@@ -455,11 +455,14 @@ test('the count of lines made from the ink is given to the model and checked', (
 	const text = T3ED.promptToText(T3ED.buildPrompt(p, 'layout', { common: '', stages: { layout: 'Do it.' } }, {}));
 	assert.match(text, /20 lines of writing on 1r/);
 	const w = n => '<div type="edition"><pb n="1r"/>' + '<lb/>x'.repeat(n) + '</div>';
-	const lvl = n => T3ED.check(p, 'transcribe', { WORK: w(n), STATUS: 'done' }).filter(c => c.code === 'ink_lines').map(c => c.level);
-	assert.deepEqual(lvl(20), ['ok']);
-	assert.deepEqual(lvl(19), ['warn']);
-	assert.deepEqual(lvl(10), ['error']);
-	assert.ok(T3ED.check(p, 'layout', { WORK: '<div type="layout"><measure unit="lines" quantity="10" n="f. 1r"/></div>', STATUS: 'done' }).some(c => c.code === 'ink_lines' && c.level === 'error'));
+	const lvl = n => T3ED.check(p, 'transcribe', { WORK: w(n), STATUS: 'done' }).filter(c => /^ink_lines/.test(c.code)).map(c => c.level + ':' + c.code);
+	assert.deepEqual(lvl(20), ['ok:ink_lines']);
+	assert.deepEqual(lvl(19), ['warn:ink_lines']);
+	// a count from the ink can be wrong: the editor may accept the difference, Autopilot may not
+	assert.deepEqual(lvl(10), ['warn:ink_lines_far']);
+	assert.equal(T3ED.checkAxis('ink_lines_far'), 'fidelity');
+	assert.equal(T3ED.autopilotRules.errorsOf(T3ED.check(p, 'transcribe', { WORK: w(10), STATUS: 'done' })).filter(c => c.code === 'ink_lines_far').length, 1);
+	assert.ok(T3ED.check(p, 'layout', { WORK: '<div type="layout"><measure unit="lines" quantity="10" n="f. 1r"/></div>', STATUS: 'done' }).some(c => c.code === 'ink_lines_far' && c.level === 'warn'));
 	// set aside by the editor: neither in the prompt nor checked
 	p.inkLines[m.id + '/a.jpg'].rejected = true;
 	assert.deepEqual(lvl(10), []);
@@ -489,6 +492,19 @@ test('lines of writing are counted from the ink of a synthetic page', () => {
 	const r = T3LINES.count({ width: W, height: H, data });
 	assert.equal(r.lines, 15);
 	assert.ok(Math.abs(r.spacing - 30) <= 1, String(r.spacing));
+});
+
+test('a row of dense writing does not cut the page in two when the scan has a white background', () => {
+	const T3LINES = createRequire(import.meta.url)(path.join(ROOT, 'js/thread3-lines.js'));
+	const W = 400, H = 600, data = new Uint8ClampedArray(W * H * 4);
+	// white around a buff leaf; every fifth line is dense enough to darken most of its row
+	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+		const i = (y * W + x) * 4, leaf = x >= 20 && x < 380 && y >= 20 && y < 580;
+		const k = Math.floor((y - 60) / 30), ln = y >= 60 && y < 510 && (y - 60) % 30 < 12 && x > 40 && x < 360 && (x % 9) < (k % 5 === 4 ? 7 : 4);
+		const v = !leaf ? 255 : ln ? 40 : 190;
+		data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255;
+	}
+	assert.equal(T3LINES.count({ width: W, height: H, data }).lines, 15);
 });
 
 test('a pointer to an id no phase defines is caught before Assemble', () => {

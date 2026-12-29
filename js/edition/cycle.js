@@ -169,10 +169,28 @@
 	}
 
 	// approve the latest cycle: fold its blocks into the project and move on
+	// an imported text, kept beside the phase before another text is approved in its place:
+	// Reread compares the two (htrTextOf in tools/reread.js). A phase whose import was already
+	// replaced keeps nothing, for what is approved there now is not the import
+	function keepImport(ph) {
+		if (!ph.imported || ph.imported.work != null || !ph.approved || !ph.approved.WORK) return;
+		if (importReplaced(ph)) return;
+		ph.imported.work = ph.approved.WORK;
+	}
+	function importReplaced(ph) { return (ph.cycles || []).some(function(c) { return c.approved && c.approved > ph.imported.date; }); }
+	// the text as it was imported, or ''
+	function importedWork(ph) {
+		if (!ph || !ph.imported) return '';
+		return ph.imported.work || (!importReplaced(ph) && ph.approved && ph.approved.WORK) || '';
+	}
+
 	function approve(project, stage) {
 		var ph = project.phases[stage];
 		var cyc = ph.cycles[ph.cycles.length - 1];
 		if (!cyc) throw new Error('nothing to approve');
+		// a prepared cycle whose draft has not come in yet: approving it would replace the phase's text with nothing
+		if (!Object.keys(cyc.curated || {}).some(function(k) { return String(cyc.curated[k] || '').trim(); }))
+			throw new Error('Nothing to approve: ' + stage + ' has no draft yet.');
 		var up = STAGES.slice(0, STAGES.indexOf(stage)).filter(function(s) { return isStale(project, s); });
 		if (up.length) throw new Error('Re-approve ' + up.join(', ') + ' first: they are out of date, and this phase rests on them.');
 		var errs = check(project, stage, cyc.curated).filter(function(c) { return c.level === 'error'; });
@@ -180,6 +198,7 @@
 		var b = cyc.curated;
 		// a human approval replaces a machine one (Autopilot sets these again after calling approve)
 		delete ph.approvedBy; delete ph.approvedModel; delete cyc.autopilot;
+		keepImport(ph);
 		cyc.approved = new Date().toISOString();
 		// what the curator acknowledged in order to approve, kept with the cycle
 		var sheet = E.approvalSheet(project, stage, check(project, stage, b), cyc.acks);
@@ -234,15 +253,27 @@
 		}
 		return null;
 	}
-	// re-approve a phase that is out of date, keeping its work: its checks run again on the earlier phases as they now are
-	function reapprove(project, stage) {
+	/*
+		Re-approve a phase, keeping its work: its checks run again on the earlier
+		phases as they now are. With opts.reviewed an editor has read this phase,
+		so a machine approval becomes theirs; without it (re-approving several at
+		once) the "not reviewed" mark stays. A phase that is not out of date keeps
+		its stamp, so approving it unchanged puts no later phase out of date.
+	*/
+	function reapprove(project, stage, opts) {
 		var ph = project.phases[stage];
 		if (!ph || ph.status !== 'approved' || !ph.approved) throw new Error('Only an approved phase can be re-approved.');
 		var up = STAGES.slice(0, STAGES.indexOf(stage)).filter(function(s) { return isStale(project, s); });
 		if (up.length) throw new Error('Re-approve ' + up[0] + ' first: this phase rests on it.');
 		var errs = check(project, stage, ph.approved).filter(function(c) { return c.level === 'error'; });
 		if (errs.length) throw new Error('Cannot re-approve as it stands: ' + errs[0].msg + ' Reopen it to fix this.');
-		stampApproval(project, stage);
+		if (opts && opts.reviewed) {
+			delete ph.approvedBy; delete ph.approvedModel;
+			var cyc = ph.cycles[ph.cycles.length - 1];
+			if (cyc) delete cyc.autopilot;
+		}
+		if (isStale(project, stage)) stampApproval(project, stage);
+		project.updated = new Date().toISOString();
 		return nextDue(project);
 	}
 
@@ -426,12 +457,14 @@
 		on and re-run when that key changes: an upstream re-approval (Layout
 		recounted at 89 lines) reaches Transcribe's checks without a redraft.
 	*/
-	var CHECKS_VERSION = 7; // 3: missing_units counts <seg n> as well as <ab n>; 4: reread gains reference_checkable and smoothing-rate reporting; 5: runaway_repeat; 6: parallel_type; 7: bare_text ignores comments
+	var CHECKS_VERSION = 14; // 3: missing_units counts <seg n> as well as <ab n>; 4: reread gains reference_checkable and smoothing-rate reporting; 5: runaway_repeat; 6: parallel_type; 7: bare_text ignores comments; 8: ink_lines_far; 9: leiden_shorthand leaves Syriac points alone; 10: a word with two forms is checked by one; 11: blank_lines; 12: barely_read; 13: reread compares an imported HTR text; 14: apparatus lines are paratext
 	function checksKey(project, stage, cyc) {
 		var i = STAGES.indexOf(stage), t = CHECKS_VERSION + '|' + JSON.stringify(cyc.curated || {}) + '|'
 			+ STAGES.slice(0, i).map(function(s) { return stampOf(project.phases[s]) || '-'; }).join(',') + '|'
 			+ (project.materials || []).map(function(m) { return m.id; }).join(',')
-			+ (stage === 'annotate' && project.senseList ? '|' + JSON.stringify(project.senseList) : ''); // the senses check reads the list
+			+ (stage === 'annotate' && project.senseList ? '|' + JSON.stringify(project.senseList) : '') // the senses check reads the list
+			+ ((stage === 'transcribe' || stage === 'reread') && project.wordList ? '|' + project.wordList.sha + project.wordList.pairs : '')
+			+ E.glyphKey(project);
 		var h = 5381;
 		for (var k = 0; k < t.length; k++) h = (h * 33 + t.charCodeAt(k)) >>> 0;
 		return h.toString(36) + ':' + t.length;
@@ -473,5 +506,5 @@
 		project.current = stage;
 	}
 
-	E.startCycle = startCycle; E.receiveDraft = receiveDraft; E.selfDraft = selfDraft; E.curatedChanged = curatedChanged; E.blockChanges = blockChanges; E.unverifiedClaims = unverifiedClaims; E.openClaims = openClaims; E.approve = approve; E.skip = skip; E.advance = advance; E.singleWitness = singleWitness; E.phaseModel = phaseModel; E.setPhaseModel = setPhaseModel; E.modelFor = modelFor; E.taskClass = taskClass; E.tierLadder = tierLadder; E.nextTierModel = nextTierModel; E.family = family; E.familyInfo = familyInfo; E.secondReaderModel = secondReaderModel; E.reviveTextSkips = reviveTextSkips; E.reopen = reopen; E.staleFrom = staleFrom; E.nextDue = nextDue; E.reapprove = reapprove; E.isStale = isStale; E.sameRequest = sameRequest; E.checksKey = checksKey; E.freshChecks = freshChecks; E.downstream = downstream; E.stampApproval = stampApproval;
+	E.startCycle = startCycle; E.receiveDraft = receiveDraft; E.selfDraft = selfDraft; E.curatedChanged = curatedChanged; E.blockChanges = blockChanges; E.unverifiedClaims = unverifiedClaims; E.openClaims = openClaims; E.approve = approve; E.keepImport = keepImport; E.importedWork = importedWork; E.skip = skip; E.advance = advance; E.singleWitness = singleWitness; E.phaseModel = phaseModel; E.setPhaseModel = setPhaseModel; E.modelFor = modelFor; E.taskClass = taskClass; E.tierLadder = tierLadder; E.nextTierModel = nextTierModel; E.family = family; E.familyInfo = familyInfo; E.secondReaderModel = secondReaderModel; E.reviveTextSkips = reviveTextSkips; E.reopen = reopen; E.staleFrom = staleFrom; E.nextDue = nextDue; E.reapprove = reapprove; E.isStale = isStale; E.sameRequest = sameRequest; E.checksKey = checksKey; E.freshChecks = freshChecks; E.downstream = downstream; E.stampApproval = stampApproval;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

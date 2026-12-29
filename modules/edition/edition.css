@@ -105,6 +105,11 @@ textarea.guide, textarea.feedback { width: 100%; box-sizing: border-box; min-hei
 .act-grp { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
 .act-lbl { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--t3-ink-faint); min-width: 9.5rem; }
 .hint { font-size: .8rem; color: var(--t3-ink-faint); }
+#glyphs { border-top: 1px solid var(--t3-line, #ccc); margin-top: .8rem; }
+#glyphs .tablewrap { overflow-x: auto; }
+#glyphTable { width: 100%; }
+#glyphTable input { width: 100%; min-width: 5rem; box-sizing: border-box; }
+#glyphTable td:nth-child(3) { width: 55%; }
 
 .brief { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.2rem; font-size: .88rem; }
 .brief .full { grid-column: 1 / -1; }
@@ -383,9 +388,6 @@ body.simple label:has(> #redraftFlagged),
 body.simple #redraftCost,
 body.simple label[for="redraftCost"],
 body.simple label:has(> #redraftCost),
-body.simple #draftSelf,
-body.simple label[for="draftSelf"],
-body.simple label:has(> #draftSelf),
 body.simple #copyPrompt,
 body.simple label[for="copyPrompt"],
 body.simple label:has(> #copyPrompt),
@@ -607,11 +609,28 @@ body.pv-window .pv-dock { height: 100vh; margin: 0; border: 0; resize: none; box
 
 /* line boxes (Layout): js/boxes.js */
 .t3b-bar { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin: .4em 0; }
-.t3b-stage { position: relative; width: 100%; background-size: 100% 100%; background-repeat: no-repeat; border: 1px solid var(--t3-border, #ccc); touch-action: none; user-select: none; outline: none; }
+.t3b-stage { position: relative; width: 100%; background-size: 100% 100%; background-repeat: no-repeat; border: 1px solid var(--t3-border, #ccc); touch-action: pan-x pan-y; user-select: none; outline: none; }
+.t3b-view.t3b-zoomed { overflow: auto; max-height: 80vh; }
+.t3b-stage[data-tool] .t3b-line, .t3b-stage[data-tool] .t3b-line * { cursor: crosshair; }
+.t3b-stage[data-tool] .t3b-h { display: none !important; }
+.t3b-stage[data-tool] .t3b-col { pointer-events: none; }
+.t3b-bar button[aria-pressed="true"] { outline: 2px solid #f5b800; }
+.t3b-box, .t3b-area { touch-action: none; }
 .t3b-box { position: absolute; box-sizing: border-box; cursor: move; }
 .t3b-col { border: 2px dashed rgba(30, 100, 200, .8); }
 .t3b-line { border: 1.5px solid rgba(220, 60, 30, .85); background: rgba(220, 60, 30, .06); }
 .t3b-sel { outline: 2px solid #f5b800; z-index: 2; }
+/* a line that slopes: only its own shape shows and takes the pointer, since its box overlaps its neighbours */
+.t3b-bent { border: 0; background: none; pointer-events: none; }
+.t3b-bent > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.t3b-bent polygon { fill: rgba(220, 60, 30, .06); stroke: rgba(220, 60, 30, .85); stroke-width: 1.2; pointer-events: all; }
+.t3b-line:nth-child(even) polygon { fill: rgba(30, 100, 200, .08); stroke: rgba(30, 100, 200, .85); }
+.t3b-bent polyline { fill: none; stroke: rgba(220, 60, 30, .4); stroke-width: 1; }
+.t3b-bent.t3b-sel { outline: 0; }
+.t3b-bent.t3b-sel polygon { stroke: #f5b800; stroke-width: 2.5; }
+.t3b-bent.t3b-sel .t3b-h { pointer-events: auto; }
+.t3b-bent:not(.t3b-sel) .t3b-h { display: none; }
+.t3b-area { position: absolute; inset: 0; z-index: 5; cursor: crosshair; background: rgba(255, 255, 255, .15); }
 .t3b-lbl { position: absolute; left: -1.9em; top: 0; font-size: 11px; color: #c0391f; background: rgba(255,255,255,.8); padding: 0 2px; }
 .t3b-col > .t3b-lbl { left: 0; top: -1.4em; color: #1e64c8; }
 .t3b-h { position: absolute; width: 10px; height: 10px; background: #fff; border: 1px solid #333; display: none; }
@@ -619,4 +638,36 @@ body.pv-window .pv-dock { height: 100vh; margin: 0; border: 0; resize: none; box
 .t3b-nw { left: -5px; top: -5px; cursor: nwse-resize; } .t3b-ne { right: -5px; top: -5px; cursor: nesw-resize; }
 .t3b-se { right: -5px; bottom: -5px; cursor: nwse-resize; } .t3b-sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
 i.t3b-n { left: calc(50% - 5px); top: -5px; cursor: ns-resize; } .t3b-s { left: calc(50% - 5px); bottom: -5px; cursor: ns-resize; }
+i.t3b-bend { width: 12px; height: 12px; border-radius: 50%; background: #f5b800; cursor: ns-resize; }
+.t3b-line:not(.t3b-sel) .t3b-bend { display: none; }
 .t3b-e { right: -5px; top: calc(50% - 5px); cursor: ew-resize; } .t3b-w { left: -5px; top: calc(50% - 5px); cursor: ew-resize; }
+/* unknown words: one to a line, with what the list offers and a tick */
+.uw-list { list-style: none; margin: .4rem 0; padding: 0; }
+.uw-word { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; padding: .2rem 0; border-bottom: 1px solid var(--t3-border); }
+.uw-word bdi { font-size: 1.15em; }
+/* settle readings: a window on the page image at the doubtful place, and the choices */
+.st-list { margin: .4rem 0; padding: 0; list-style: none; }
+.st-card { padding: .6rem 0; border-bottom: 1px solid var(--t3-border); min-width: 0; }
+.st-win { overflow: auto; margin: .3rem 0; border: 1px solid var(--t3-border); height: 190px; }
+.st-win.st-small { height: 90px; }
+.st-win.st-near { height: 200px; }
+.st-look { margin: .3rem 0; }
+.st-look bdi { font-size: 1.3em; }
+.st-in, .st-page { position: relative; }
+.st-in { display: inline-block; vertical-align: top; }
+.st-in img { display: block; max-width: none; }
+.st-mark { position: absolute; border: 2px solid var(--t3-gold); border-radius: 3px; pointer-events: none; box-sizing: border-box; }
+.st-exs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: .5rem; }
+.st-exs > * { min-width: 0; }
+.st-page { cursor: crosshair; margin: .4rem 0; }
+.st-page img { display: block; width: 100%; height: auto; }
+.st-page b { position: absolute; transform: translate(-50%, -50%); background: var(--t3-gold); color: #000; border-radius: 50%; width: 1.3em; line-height: 1.3em; text-align: center; font-size: .8rem; opacity: .85; }
+.st-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .4rem 0; }
+.st-pick bdi, .st-letter { font-size: 1.3em; }
+.st-own { display: inline-flex; gap: .2rem; min-width: 0; }
+.st-own input { width: 9em; min-width: 0; }
+.dc-pic { overflow-x: auto; margin: .3rem 0; }
+.dc-pic img { display: block; max-width: 100%; min-height: 2rem; }
+#draftCheckList bdi { font-size: 1.2em; }
+#draftCheckList del { color: var(--t3-danger); }
+#draftCheckList ins { color: var(--t3-ok); }

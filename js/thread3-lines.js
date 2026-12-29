@@ -10,8 +10,8 @@
 
 	It is approximate: a damaged page, a drawing or a heavily ruled leaf can
 	add or drop a line. Its count is given to the model as evidence and checked
-	against the model's count; a gross disagreement blocks nothing by itself
-	but is reported as an error for the editor to resolve.
+	against the model's count; a gross disagreement is the
+	editor's to accept or correct before approving, and stops Autopilot.
 
 	T3LINES.count({ width, height, data })  → { lines, spacing, top, bottom, peaks, confidence }
 		data: RGBA bytes, as from canvas getImageData. Pure; runs under node.
@@ -19,6 +19,8 @@
 		Browser only: loads the image (CORS) onto a canvas first.
 */
 var T3LINES = (function() {
+	// raise when the rule changes, so counts kept in a project are made again
+	var RULE = 2;
 
 	function gray(img) {
 		var n = img.width * img.height, g = new Uint8Array(n), d = img.data;
@@ -50,6 +52,19 @@ var T3LINES = (function() {
 			else if (s >= 0) { if (i - s > be - bs) { bs = s; be = i; } s = -1; }
 		}
 		return [bs, be];
+	}
+
+	// the same, bridging short breaks: on a scan with a white background the
+	// threshold falls close to the vellum, and a row of dense writing or a dark
+	// edge drops below it and would cut the page in two
+	function longestSpan(n, f) {
+		var gap = Math.round(n * 0.05), on = [], last = -1;
+		for (var i = 0; i < n; i++) on[i] = !!f(i);
+		for (i = 0; i < n; i++) if (f(i)) {
+			if (last >= 0 && i - last <= gap) for (var j = last + 1; j < i; j++) on[j] = true;
+			last = i;
+		}
+		return longestRun(n, function(i) { return on[i]; });
 	}
 
 	function smooth(a, r) {
@@ -121,7 +136,7 @@ var T3LINES = (function() {
 		var t0 = otsu(g, W, 0, 0, W, H);
 		var colB = new Float64Array(W), rowB = new Float64Array(H);
 		for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (g[y * W + x] > t0) { colB[x]++; rowB[y]++; }
-		var cx = longestRun(W, function(x) { return colB[x] / H > 0.5; }), cy = longestRun(H, function(y) { return rowB[y] / W > 0.5; });
+		var cx = longestSpan(W, function(x) { return colB[x] / H > 0.5; }), cy = longestSpan(H, function(y) { return rowB[y] / W > 0.5; });
 		if (cx[1] - cx[0] < W * 0.2 || cy[1] - cy[0] < H * 0.2) { cx = [0, W]; cy = [0, H]; }
 		// the middle of the page, clear of margins, frame edges and gutter
 		var pw = cx[1] - cx[0], ph = cy[1] - cy[0];
@@ -190,7 +205,7 @@ var T3LINES = (function() {
 		});
 	}
 
-	return { count: count, measure: measure };
+	return { RULE: RULE, count: count, measure: measure };
 })();
 if (typeof window !== 'undefined') window.T3LINES = T3LINES;
 if (typeof module !== 'undefined') module.exports = T3LINES;

@@ -177,6 +177,7 @@
 		}
 		s = s.replace(/<(note|fw|figDesc)\b[^>]*\/>/g, '').replace(/<(note|fw|figDesc)\b[\s\S]*?<\/\1>/g, '')
 			.replace(/<add\b[^>]*\bplace="(?:above|below|top|bottom|margin[^"]*)"[^>]*>[\s\S]*?<\/add>/g, '');
+		s = E.oneForm(s, true);	// the line as the witness has it
 		var out = [];
 		s.split(/<lb\b/).slice(1).forEach(function(seg) {
 			var head = /^([^>]*)>/.exec(seg);
@@ -194,7 +195,7 @@
 	*/
 	function locatedFromBoxes(pageBoxes) {
 		var out = [];
-		(pageBoxes && pageBoxes.columns || []).forEach(function(c) { c.lines.forEach(function(b) { out.push({ text: '', box: b }); }); });
+		(pageBoxes && pageBoxes.columns || []).forEach(function(c) { c.lines.forEach(function(b) { out.push({ text: '', box: b.slice(0, 4) }); }); });
 		return out;
 	}
 

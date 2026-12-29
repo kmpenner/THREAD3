@@ -105,14 +105,19 @@ To open a project saved earlier, use **Import project…** in the same panel.
 ### Working without AI
 Tick **Work without AI** when you create the project, or later in the **Project** tab. THREAD3 then hides the Model tab and opens each phase for you to write. The checks, visual editors and exports still work.
 
-You can also do this for a single phase: **Write it yourself** skips the model and opens that phase with its blocks ready.
+You can also do this for a single phase: **Write it yourself** skips the model and opens that phase with its blocks ready. In a phase you have reopened, it opens the last draft, so you can correct it by hand.
 
 ### Adding materials
 Open the **Materials** tab in the right-hand panel and click **Add material…**:
 - **IIIF manifest:** Paste a IIIF Presentation v2 or v3 manifest URL (or JSON), click **Load**, and tick the canvases you want. Label, provenance, and metadata are populated automatically.
 - **Image URLs or local files:** Paste one URL per line or upload images from disk.
+- **A book from Google Books, or any PDF:** Google does not let its page pictures be linked to, so download the PDF from the book's page. Choose it under **Upload files**, look through it for your section, and give the pages of the PDF. If you also give the number printed on the first of them, the images are named by printed page. Put the book's address under **Where it comes from**. Take one PDF at a time, and only the section you are editing. The PDF stays on your computer: only the pages you take are kept, as images. Look first for a copy with a IIIF manifest, at the Internet Archive for example, because that needs no PDF.
+  - On the command line, with `pdftoppm` (part of Poppler): `pdf-pages DIR --file BOOK.pdf --pages 30-33 --printed 17 --source "https://books.google.com/books?id=…"`.
 - **Text or files:** Paste text (e.g., a printed edition, catalogue entry, or prior transcription) or attach text files.
-- **OCR/HTR output:** THREAD3 has no OCR of its own. Read pages with Kraken, eScriptorium, Transkribus or Tesseract and import the PAGE XML, ALTO or hOCR.
+- **OCR/HTR output:** THREAD3 has no OCR of its own. Read pages with Kraken, eScriptorium, Transkribus or Tesseract and import the PAGE XML, ALTO or hOCR. A line the program found in two or three pieces is rejoined along its slope; the import notes how many, so check those.
+  - If you have [Kraken](https://kraken.re) 7 or later on your computer, the command line can do it in one step: `kraken DIR --language Latin` finds the lines, reads them, takes the text in, and prepares the line-by-line check. It works out the columns, and lists what it did not read: folio numbers, marginal notes, a library's footer. Look at that list, because a marginal note may belong in your edition.
+  - When you approve another text in Transcribe, THREAD3 keeps the imported one, and Reread lists the lines where they differ: where the new text smooths what the import kept, and where it reads smoothly through a place the import was unsure of. This holds for any PAGE, ALTO or hOCR import.
+  - THREAD3 suggests a model for Hebrew, Latin and Greek, and `--model` takes any other. For a printed Greek edition, use `--model greekPrint`; it goes with a line finder made for the same books, which is used if you have it. On some pages that finder outlines only the foot of a line, which is then read as gibberish; THREAD3 says so, and `--lines own` uses Kraken's own line finder instead. On a page with a printed apparatus, that finder also lets THREAD3 keep the apparatus, the running head, the page number and the verse numbers in the margin out of the text. They stand at the head of the page in zones of their own. With Kraken's own line finder they stay in the text. `--lines` names any other line finder. The models are not part of THREAD3; each has its own licence, and you should credit the one you use. The notes of Layout and Transcribe name it.
 
 The model cites materials by ID (`R1`, `R2`, …). It is told to mark anything not grounded in supplied materials as recalled from memory, and the checks flag some cases where it does not.
 
@@ -166,8 +171,38 @@ The draft arrives in structured blocks (`WORK`, `NOTES`, and phase-specific bloc
 Checks appear above the blocks (`✓` ok, `⚠` warning, `✕` error):
 - Click any check link (or press `Alt+N` / `Alt+P`) to jump directly to the passage in Source.
 - **Quick fixes:** Where applicable, checks offer one-click actions (e.g., **Wrap in `<p>`** for loose text in element-only elements, **Reopen Schema** when a brief or draft uses a forbidden element, **Supply…** on open material requests, or side-by-side **Line-count** resolution choices).
-- **Mechanical ink line counts:** In Layout, Transcribe, and Reread, THREAD3 counts lines of writing from the image pixels (projection profile, requiring CORS-enabled images) and compares them against the model's `<lb/>` count. If a page has heavy damage or drawings, click **Set aside** under its image in Materials.
+- **Pages the model hardly read:** In Transcribe and Reread, THREAD3 warns when at least half the lines of a page are wholly doubtful, unread, or broken off with “…”. Small, cheap models often do this on handwriting they cannot read; a stronger model usually can.
+- **Mechanical ink line counts:** In Layout, Transcribe, and Reread, THREAD3 counts lines of writing from the image pixels (projection profile, requiring CORS-enabled images) and compares them against the model's `<lb/>` count. The count is approximate, and it includes notes written above and below the text. A large difference asks for your decision before you approve, and stops Autopilot. If the count is wrong, tick the box to go on, or click **Ignore this count** under the page in Materials.
 - **Recalled-text detection:** Flags transcriptions that match a supplied printed text too closely letter-for-letter.
+- **Settle readings:** In Reread, each place where the readings differ in their letters, or that is marked unclear, has a card: the page image at that place, the readings proposed, a box for another, and **Can't tell**, which marks it unclear. THREAD3 does not say whose reading is whose until you choose. Your choice goes into the text and is noted in DECISIONS as yours; **Undo** takes it back.
+  - To show the image, THREAD3 needs four clicks for each page (or column): press **Mark the lines**, then click the start and end of the first line and of the last. The other lines are worked out between them, so it suits evenly spaced lines, sloping ones included. The frame is approximate; scroll the picture to see more. Line boxes are used instead if there are exactly as many as the text has lines.
+  - **Enlarge and compare** shows the word much larger, up to three words like it on other lines, and examples of the letters in question. They come from words not marked unclear, but they are readings too, and can be wrong.
+  - **Ask for a closer look** sends the same enlarged crops to your Reread model, one call for each press. It counts the strokes, gives its reading and the reason, and says how sure it is. Its reading becomes one more choice; nothing in the text changes until you choose. It may give a reading nobody had proposed. It can be wrong, above all between letters that this hand writes alike.
+  - Put letters that are lost, but that you are sure of, in square brackets in the box: `corpu[s]`. They go into the text as `<supplied>`.
+  - Differences in points, punctuation and abbreviation marks are not listed. Two readings can agree and both be wrong, so still read the page.
+  - If Autopilot approved Reread, reopen it to settle its readings.
+- **Check an imported text line by line:** In Transcribe or Reread, for a text that came in with its layout (from Kraken, eScriptorium or Transkribus). The model sees each line of the image, cut level, beside its text, and corrects only what was misread. The result is a new draft that lists every changed line beside its image, each with a button to put the old reading back. You approve it as usual. Errors the model misses are not listed. It costs one call a page.
+  - From the command line: `import DIR --file FILE --language Latin`, then `linecheck DIR`, and `linecheck DIR --ingest` when the agent has replied.
+- **Line boxes:** In Layout, Transcribe and Reread, open **Line boxes** to mark each written line on the image.
+  - **Find lines** proposes them from the ink and follows each line where it slopes or bends. The image itself is not turned; each line's crop is cut along the line, so it comes out level.
+  - If it takes in marginal notes or the edge of the page, press **Draw text area**, drag a box round the main text (one for each column), and press **Find lines** again.
+  - Drag a line to move it, its square handles to resize it, and its round handles to bend it.
+  - **Split line:** press it, then click a line where it should be cut. If one half lies in another column, it goes to that column.
+  - **Join lines:** press it, then click the two lines that belong together. They can be halves side by side, or two strips of one line. Press Esc to leave either tool.
+  - **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) cover every change to the boxes of the page you have open, **Find lines** and **Clear** included.
+  - **−** and **+** zoom the page, up to six times; so does turning the wheel with Ctrl held. Scroll to move about.
+  - THREAD3 compares the number of lines with the transcription. While they differ, no crop is used, since it could show the wrong line. A matching count does not prove that every line is right, so look at them. Small, damaged fragments may need lines drawn by hand.
+- **Sign list:** Pages are read one at a time, so one page may write *corpꝰ* and the next *corp'*. After the first page or two, open **Sign list** in Transcribe or Reread and say how to write each letter form and abbreviation mark, one to a line.
+  - **Propose from the pages read so far** lists the signs in the text with examples, and any sign the pages write in two ways. It copies what the draft wrote, errors included, so correct the list against the image before you press **Save the sign list**.
+  - **Signs described in the TEI**, under the list, gives each sign a character, a name and a description. The text keeps the plain character; the TEI you download or publish marks each sign inside an abbreviation with `<g>` and describes it once in the header (`<charDecl>`). What a sign means in a word is said in Normalize, with `<expan>`. **Fill from the list above** makes the rows; signs with no row are left as plain characters. Each sign needs its own character: if one character stands for two signs, the TEI cannot tell them apart.
+  - The list goes with every later draft of Transcribe and Reread. Pages already read are not changed; redraft them if they follow other rules.
+  - From the command line: `signs DIR --propose`, then `signs DIR --file FILE`.
+- **Columns at full resolution:** After each whole page, Transcribe and Reread also send its columns, cut out and enlarged where the scan is small. The lines are numbered if you set line boxes, or if the lines found from the ink are as many as Layout counted. To send only the whole page, which costs less, clear **Send each page's columns at full resolution** before you draft. On the command line this needs [ImageMagick](https://imagemagick.org/).
+- **Unknown words (Syriac):** In Transcribe and Reread, open **Add a word list** under **Unknown words** and choose a file of known Syriac words. THREAD3 then lists each word of the draft that the list does not have, and any known word that differs by one similar letter. Compare them with the image, correct the text yourself, and tick **Checked against the image**. Change the pairs of similar letters to suit the scribe.
+  - It cannot find a misreading that makes another real word, so no unknown words does not mean no errors.
+  - It never changes the text or blocks approval, and the model is never told about it, since it might then prefer common words to what is written.
+  - To make a list from TEI files: `node scripts/build-wordlist.mjs FOLDER OUT.tsv --name NAME --source URL --licence LICENCE`. The [Digital Syriac Corpus](https://github.com/srophe/syriac-corpus) (CC BY 4.0) gives about 141,000 forms.
+  - From the command line: `wordlist DIR --file FILE`, then `wordlist DIR --show`. These are for the editor, not for an agent that drafts.
 - **Background TEI validation:** Validates `WORK` against TEI P5 (`tei_all.rng`) as you edit.
 - **Approval gate:** Before **Approve and continue** is enabled, open issues (errors, unverified claims, open requests, or unresolved reread disagreements) must be resolved or explicitly acknowledged/deferred in the approval sheet.
 
@@ -199,6 +234,7 @@ A **pinned conventions strip** above `WORK` keeps your approved editorial standa
 - **Redraft** sends the model its previous draft, your edits, any newly supplied materials, and anything you wrote under **Ask the model for changes** (folded until you open it). WORK, NOTES and PLAN CHANGES are folded too; open one to read or edit it. **Before you approve** stays open while anything there needs fixing or ticking.
 - **Flag for review (`⚑`)** marks a phase for a collaborator; the flag travels with exported phase packets.
 - **Reopening & staleness:** Reopening an earlier approved phase marks downstream phases **stale** so you know what depends on the changed output. Stale phases gate final approval until reviewed or re-approved.
+- **Approving Autopilot's work:** A phase marked "machine-approved: not reviewed" shows **Approve as it stands** (**Re-approve as it stands** if it is out of date). Read the phase first: the button records it as checked by an editor. If something is wrong, choose **Reopen phase**, then **Write it yourself**. In the advanced view, the **re-approve all** link in the phase list brings phases up to date but leaves the "not reviewed" marks.
 
 ---
 
@@ -532,6 +568,7 @@ This browser keeps one corpus at a time. Opening another replaces the list after
 ### Autopilot: a whole edition with no editor
 In the **Project** tab, **Autopilot** (hidden when *Work without AI* is on or no model key is set) runs every phase you have not approved, in order, with the model set in the model panel. Set a spending cap (default US$5), the redrafts allowed per phase (default 3) and the phase to start from, then **Start**; **Stop** ends the run after the current call. While it runs, the page follows the phase Autopilot is working on (the rail marks it "Autopilot now"); opening another phase stops following, and a **Follow** button in the page head resumes it. A phase Autopilot owns — from drafting through checking to machine-approval or redraft — is view-only until it lets go, and drafting by hand is refused while a run is in progress. When the run ends, the page stays on the last phase it worked on.
 - Each phase is drafted and checked. A draft with errors is redrafted with the errors as guidance; every redraft is logged with the problem that caused it. Still errors after the last redraft: the run stops and leaves the phase as a draft for you.
+- Autopilot also stops, without approving, when the blind reading and the transcription share almost no text: one of them is invented, and only you can say which.
 - Materials requests: Autopilot takes the folios or pages a request names from a IIIF manifest the project already has, if that server allows cross-site requests. It declines the rest ("No curator available"); the report says whether a source was blocked. Materials it adds are labelled *found by Autopilot*.
 - A phase that passes is **machine-approved**: amber on the rail, "machine-approved: not reviewed". Phases you approved are never redone.
 - The publication is **unreviewed** until you approve every phase yourself: the TEI carries `revisionDesc status="unreviewed"` and names the model, the web pages and preview carry a banner, and the banner names the parts no editor has checked. The same words go into the Word, LaTeX and EPUB downloads and the website's `README.txt`, a short mark into the foot of each page of the reading text, and the status of each part into the [data files](API.md#1-static-json-api-10-published-sites), and GitHub publishing goes to an `autopilot/<date>` branch, never your default branch.
@@ -547,6 +584,7 @@ Instead of calling a model from the browser, an external agent (such as Claude C
 ```bash
 node cli/thread3.mjs new DIR --witness "W" --section "S" [--title T] [--scope full]
 node cli/thread3.mjs material DIR [--text FILE] [--image FILE ...] [--label L] [--provenance P] [--preprocess P] [--request Q1]
+node cli/thread3.mjs pdf-pages DIR --file BOOK.pdf --pages 30-33 [--printed 17] [--source URL]   # pages of a PDF as images
 node cli/thread3.mjs iiif DIR --toml FILE [--out FILE]   # IIIF manifest from a TOML declaration
 node cli/thread3.mjs table DIR --file FILE.csv           # a CSV/TSV as a TEI <table> material
 node cli/thread3.mjs oai DIR (--url ENDPOINT | --file RESPONSE.xml)  # OAI-PMH harvest as a <listBibl> material
@@ -556,6 +594,9 @@ node cli/thread3.mjs mcp DIR                             # read-only MCP server 
 node cli/thread3.mjs prepare DIR STAGE [--guidance "..."]   # writes DIR/tasks/STAGE-N/
 # Agent reads task folder and writes reply.md + run.json
 node cli/thread3.mjs ingest DIR STAGE                       # verifies hashes, records draft & checks
+node cli/thread3.mjs import DIR --file FILE [--language L]    # TEI, PAGE, ALTO or hOCR
+node cli/thread3.mjs kraken DIR --language L [--model M]     # read the images with your own Kraken, ready for linecheck
+node cli/thread3.mjs linecheck DIR [STAGE] [--ingest]        # check an imported text line by line
 node cli/thread3.mjs curate DIR STAGE BLOCK --file FILE     # editor edits a block
 node cli/thread3.mjs approve DIR STAGE                      # editor approves (agent never approves)
 node cli/thread3.mjs return DIR STAGE --feedback "..."      # editor requests redraft

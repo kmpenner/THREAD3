@@ -53,6 +53,17 @@ test('tfExport writes the words of an edition as a Text-Fabric dataset that pars
 	assert.equal(T3TOOLS.tfExport('<ab n="1">no words</ab>'), null);
 });
 
+test('tfExport keeps the edited and the manuscript form of a word apart', () => {
+	const files = T3TOOLS.tfExport('<ab n="1:1"><w><choice><abbr>ΚϹ</abbr><expan>κ<ex>ύριο</ex>ς</expan></choice></w> <w>λέγει</w> <w>κα<del>τ</del>ὶ</w></ab>');
+	const text = T3TOOLS.parseTF(files['text.tf']), orig = T3TOOLS.parseTF(files['orig.tf']);
+	assert.deepEqual([1, 2, 3].map(n => text.get(n)), ['κύριος', 'λέγει', 'καὶ']);
+	assert.deepEqual([1, 2, 3].map(n => orig.get(n)), ['ΚϹ', undefined, 'κατὶ']);
+	assert.match(files['otext.tf'], /@fmt:text-manuscript-full=\{orig\/text\}\{after\}/);
+	const plain = T3TOOLS.tfExport('<ab n="1"><w>λέγει</w></ab>');
+	assert.equal(plain['orig.tf'], undefined);
+	assert.doesNotMatch(plain['otext.tf'], /manuscript/);
+});
+
 test('dssPassage gives every scroll that preserves a passage, verse by verse, with the lines it is on', () => {
 	assert.deepEqual(T3TOOLS.parseRef('Isa 1:16b-24a'), { book: 'Isa', from: [1, 16], to: [1, 24] });
 	assert.deepEqual(T3TOOLS.parseRef('Isa 1:16–2:3'), { book: 'Isa', from: [1, 16], to: [2, 3] });

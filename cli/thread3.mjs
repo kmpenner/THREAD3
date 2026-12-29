@@ -36,8 +36,11 @@ import { folderCommands } from './commands-folder.mjs';
 import { runCommands } from './commands-run.mjs';
 import { modelsCommands } from './commands-models.mjs';
 import { exscriptorCommands } from './commands-exscriptor.mjs';
+import { checkCommands } from './commands-check.mjs';
+import { krakenCommands } from './commands-kraken.mjs';
+import { pdfPagesCommands } from './commands-pdfpages.mjs';
 
-const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands };
+const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...pdfPagesCommands };
 
 const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   dss DIR --tf TFDIR --scroll ACRONYM [--fragment F[,F]] [--label L]
@@ -50,6 +53,9 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
       write the edition's words as a Text-Fabric dataset (default DIR/tf)
   new DIR --witness W --section S [--title T] [--scope full|...] [--language English]
   material DIR [--text FILE] [--image FILE ...] [--label L] [--provenance P] [--preprocess P] [--request Q1] [--same-page R1]
+  pdf-pages DIR --file BOOK.pdf --pages 30-33[,40] [--printed 17] [--source URL] [--dpi 300] [--label L] [--provenance P]
+      add pages of a PDF (a book from Google Books, say) as page images, with your own pdftoppm; --pages counts the
+      PDF's pages, --printed gives the number printed on the first of them
   iiif DIR --toml FILE [--out FILE] [--base-url U] [--width N --height N]
       write a IIIF Presentation 3 manifest from a one-file-per-document TOML declaration
   table DIR --file FILE.csv|tsv [--label L] [--delimiter D] [--head false]
@@ -66,8 +72,22 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
       re-score every stored cycle of a stage (default transcribe) against its approved text; no model calls
   mcp DIR
       MCP server (stdio, read-only) over this project: get_capabilities, list_phases, read_phase, run_checks, export_phase, search_entities, coverage, search_text
+  wordlist DIR [--file FILE.tsv] [--name N] [--source S] [--licence L] [--pairs 'ܫܢ ܕܪ'] [--show [STAGE]] [--remove]
+      (editor) a list of known Syriac words; --show lists the words of the draft that are not in it. Not for the drafting agent
+  signs DIR [--file FILE.md] [--propose [STAGE]] [--remove] [--glyphs [FILE|list|none]]
+      (editor) how to write each letter form and abbreviation mark of this hand, sent with every page of Transcribe
+      and Reread; --propose prints a first list from the pages read so far, and any sign they write in two ways;
+      --glyphs sets the signs the TEI header describes (FILE: "character | name | description" to a line; list: from the
+      sign list), or prints them
   prepare DIR STAGE [--guidance TEXT]      write tasks/STAGE-N/ for the agent
   ingest DIR STAGE                         record tasks/STAGE-N/reply.md as the draft
+  import DIR --file FILE [--language Latin]
+      take in TEI, or a PAGE, ALTO or hOCR file from Kraken, eScriptorium or Transkribus; --language is the text's own
+  kraken DIR [--language Latin] [--model NAME|FILE] [--lines NAME|FILE|own] [--material R1] [--replace] [--no-check] [--python FILE] [--workers N]
+      read the page images with your own Kraken (7 or later), take the text in, and prepare linecheck;
+      models: ppocr, biblia, catmus, greekNFC, or a file. Without --model, the one that suits the language
+  linecheck DIR [STAGE] [--ingest]         check an imported draft line by line: one task a page, with each line cut level
+      beside its text; --ingest makes the corrected text a new draft for the editor
   approve DIR STAGE                        (editor) approve the draft
   curate DIR STAGE BLOCK --file FILE       (editor) correct one block of the draft
   reopen DIR STAGE [--why TEXT]            (editor) reopen an approved stage; --why goes to its next draft
@@ -99,8 +119,8 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   midrash DIR geniza --file DUMP.txt --id NLI99
       one Geniza fragment from the MiDRASH dump as a TEI page material
   rules DIR                                each element the approved edition uses and how it is displayed
-  models DIR [--preset economy|balanced|best] [--write] [--check]
-      show stage -> class -> tier -> model -> family with bench cost estimates; --write stores a preset in project.tiers; --check flags vision/effort problems
+  models DIR [--preset economy|balanced|best] [--write] [--check [--live]]
+      show stage -> class -> tier -> model -> family with bench cost estimates; --write stores a preset in project.tiers; --check flags vision/effort problems, and with --live models OpenRouter no longer serves
   guard DIR [--hook | --tool T --path P --cmd C] [--cap USD]
       PreToolUse policy for agent harnesses: blocks hand edits to derived files, secret reads, and uncapped paid calls
   replay DIR [--stage transcribe] [--targets p1,p2] [--sentinels p3,p4] [--hyp FILE] [--out report.json]

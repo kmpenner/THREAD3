@@ -298,11 +298,15 @@
 	function cycleWork(c) {
 		return (c && ((c.blocks && c.blocks.WORK) || (c.curated && c.curated.WORK))) || '';
 	}
-	// the newest transcribe cycle that came from a layout/HTR import: word
-	// zones, or a cycle model naming the format or engine
+	// the text read by a specialist engine: the one imported into Transcribe
+	// (its lines or words point to their place on the image), kept when another
+	// was approved over it; else the newest cycle with word zones, or whose
+	// model names the format or engine
 	function htrTextOf(project) {
 		var ph = (project.phases || {}).transcribe;
 		if (!ph) return '';
+		var im = typeof T3ED !== 'undefined' && T3ED.importedWork ? T3ED.importedWork(ph) : '';
+		if (/<(w|lb)\b[^>]*\bfacs=/.test(im)) return im;
 		var cycles = ph.cycles || [];
 		for (var i = cycles.length - 1; i >= 0; --i) {
 			var w = cycleWork(cycles[i]);
@@ -349,13 +353,15 @@
 		// a line both readings spell the same produces no comparison row — but if the HTR
 		// line is doubtful there and the model line is fluent, the agreement is still a guess
 		var hLines = linesOf(htrXml), vLines = linesOf(vlmXml), vByKey = {}, order = {};
-		vLines.forEach(function(l) { var k = l.pg + '|' + l.n; if (!(k in vByKey)) vByKey[k] = l; });
+		// pages count only when both texts mark them
 		var paged2 = hLines.some(function(l) { return l.pg; }) && vLines.some(function(l) { return l.pg; });
+		var keyOf = function(l) { return (paged2 ? l.pg : '') + '|' + l.n; };
+		vLines.forEach(function(l) { var k = keyOf(l); if (!(k in vByKey)) vByKey[k] = l; });
 		hLines.forEach(function(l, i) { order[l.n] = i; order[l.pg + '.' + l.n] = i; });
 		var seenN = {};
 		rows.forEach(function(r) { seenN[r.n] = 1; });
 		hLines.forEach(function(l) {
-			var v = vByKey[l.pg + '|' + l.n];
+			var v = vByKey[keyOf(l)];
 			if (!v || l.text !== v.text) return;
 			var key = paged2 && l.pg ? l.pg + '.' + l.n : l.n;
 			if (seenN[key] || seenN[l.n]) return;

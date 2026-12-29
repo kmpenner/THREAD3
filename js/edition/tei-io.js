@@ -296,6 +296,13 @@
 
 	function importTEI(project, xml, opts) {
 		opts = opts || {};
+		// signs the file describes in its charDecl: the table keeps them, and the text their plain characters
+		var signs = /<charDecl\b/.test(xml) ? E.readGlyphs(xml) : [];
+		if (signs.length && project) {
+			if (!project.glyphs) { try { E.setGlyphs(project, signs); } catch (e) { signs = []; } }
+			else signs = signs.filter(function(g) { return project.glyphs.list.some(function(p) { return p.char === g.char.normalize('NFD'); }); });
+			xml = E.plainGlyphs(xml, signs);
+		}
 		var it = (project && project.item) || {};
 		// word-level markup only when the project's own schema allows <w>: an
 		// import should not hand Transcribe elements its checks would reject
@@ -394,13 +401,13 @@
 		var body = stage === 'catalogue' ? '<p>The manuscript description is in the header.</p>'
 			: stage === 'odd' ? w.replace(/^(?!<div)/, '<div>') + (/^<div/.test(w) ? '' : '</div>')
 			: (stage === 'entities' && !w ? '<p>The entity lists are in standOff.</p>' : w);
-		return decl + '<TEI xmlns="http://www.tei-c.org/ns/1.0">\n<teiHeader><fileDesc>'
+		return E.addGlyphs(decl + '<TEI xmlns="http://www.tei-c.org/ns/1.0">\n<teiHeader><fileDesc>'
 			+ '<titleStmt><title>' + xmlEsc((it.title || it.witness || 'Edition') + ': ' + label) + '</title></titleStmt>'
 			+ '<publicationStmt><p>Exported from THREAD3 (phase ' + stage + '), ' + new Date().toISOString().slice(0, 10) + '.</p></publicationStmt>'
 			+ '<sourceDesc>' + (ms || '<p>' + xmlEsc([it.witness, it.section].filter(Boolean).join(', ')) + '</p>') + '</sourceDesc>'
 			+ '</fileDesc>' + enc + '</teiHeader>\n' + (fac ? fac + '\n' : '') + standOff
 			// Publish's front matter goes where TEI puts it: before the body, which here is a placeholder
-			+ (stage === 'publish' && /^<front\b/.test(w) ? '<text>' + w + '<body><p>The edition is in Assemble.</p></body></text>' : '<text><body>' + body + '</body></text>') + '\n</TEI>\n';
+			+ (stage === 'publish' && /^<front\b/.test(w) ? '<text>' + w + '<body><p>The edition is in Assemble.</p></body></text>' : '<text><body>' + body + '</body></text>') + '\n</TEI>\n', project);
 	}
 
 	function findTags(project, query, mode) {
