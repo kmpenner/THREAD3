@@ -486,7 +486,7 @@
 			var f = (/\bfacs="#([^"]+)"/.exec(m[1]) || [])[1], z = f && zones[f];
 			if (!z) continue;
 			var text = unent(m[2].replace(/<note\b[\s\S]*?<\/note>/g, '').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
-			z.surface.lines.push({ id: f, text: text, box: z.box, points: z.points, baseline: z.baseline });
+			z.surface.lines.push({ id: f, text: text, raw: m[2], box: z.box, points: z.points, baseline: z.baseline });
 		}
 		return surfaces.filter(function(s) { return s.lines.length; });
 	}
@@ -853,5 +853,5 @@
 	}
 
 	E.readingOrder = readingOrder;
-	E.layoutFormat = layoutFormat; E.layoutExport = layoutExport; E.quires = quires; E.quireHTML = quireHTML; E.layoutTEI = layoutTEI; E.lowConfidence = lowConfidence; E.LOW_CONF = LOW_CONF; E.parseIIIFManifest = parseIIIFManifest; E.facsimileZones = facsimileZones; E.iiifAnnotationList = iiifAnnotationList; E.iiifManifest3 = iiifManifest3; E.parseIIIFToml = parseIIIFToml; E.iiifManifestFromToml = iiifManifestFromToml;
+	E.layoutPagesOf = layoutPagesOf; E.pageXMLOf = pageXMLOf; E.layoutFormat = layoutFormat; E.layoutExport = layoutExport; E.quires = quires; E.quireHTML = quireHTML; E.layoutTEI = layoutTEI; E.lowConfidence = lowConfidence; E.LOW_CONF = LOW_CONF; E.parseIIIFManifest = parseIIIFManifest; E.facsimileZones = facsimileZones; E.iiifAnnotationList = iiifAnnotationList; E.iiifManifest3 = iiifManifest3; E.parseIIIFToml = parseIIIFToml; E.iiifManifestFromToml = iiifManifestFromToml;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

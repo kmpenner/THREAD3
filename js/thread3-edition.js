@@ -50,6 +50,7 @@
 	  closer.js      a closer look at one of them: the word enlarged, beside others like it
 	  draft-check.js an imported draft checked line by line against the image
 	  kraken.js      Kraken's models, the order of the lines it finds, its reading as PAGE
+	  kraken-train.js  training lines from corrected pages, and what goes with teaching Kraken a hand
 	  checks.js      the automatic checks
 	  checks-review.js siglum, Constitute and Review checks (called by checks.js)
 	  checks-lines.js  approval sheet, line, ink and recall checks
@@ -68,7 +69,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'strips.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'signs.js', 'glyphs.js', 'settle.js', 'closer.js', 'draft-check.js', 'kraken.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'strips.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'signs.js', 'glyphs.js', 'settle.js', 'closer.js', 'draft-check.js', 'kraken.js', 'kraken-train.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -274,6 +275,17 @@ var T3ED = (function(E) {
 		krakenModel: E.krakenModel,
 		arrangeLines: E.arrangeLines,
 		krakenPAGE: E.krakenPAGE,
+		// kraken-train.js
+		pickCanvases: E.pickCanvases,
+		columnRows: E.columnRows,
+		mainBlock: E.mainBlock,
+		addPages: E.addPages,
+		pageLines: E.pageLines,
+		trainingLines: E.trainingLines,
+		takeLines: E.takeLines,
+		readingErrors: E.readingErrors,
+		holdOut: E.holdOut,
+		pageXMLOf: E.pageXMLOf,
 		// references.js
 		refSchemeId: E.refSchemeId,
 		refTable: E.refTable,

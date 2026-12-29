@@ -6,9 +6,10 @@
 import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { fs, path, ROOT, T3ED, load, save, taskDir } from './lib.mjs';
-import { bytes, checkCommands } from './commands-check.mjs';
+import { bytes, checkCommands, textOf } from './commands-check.mjs';
 
-const HOME = os.homedir(), DATA = process.env.XDG_DATA_HOME || path.join(HOME, '.local/share');
+const HOME = os.homedir();
+export const DATA = process.env.XDG_DATA_HOME || path.join(HOME, '.local/share');
 const VENV = path.join(DATA, 'kraken-venv');
 const SETUP = `python3 -m venv ${VENV} && ${VENV}/bin/python -m pip install "kraken>=7"`;
 const inVenv = v => [path.join(v, 'bin/python'), path.join(v, 'Scripts/python.exe')].find(f => fs.existsSync(f));
@@ -44,7 +45,7 @@ export function findModel(name) {
 	if (known) throw new Error(`the model ${known.title} is not on this computer. Get it with:\n  kraken get ${known.doi}\nor give --model FILE. It is not part of THREAD3; its licence is on https://doi.org/${known.doi}`);
 	throw new Error(`no model "${name}": give a file, or one of ${T3ED.KRAKEN_MODELS.filter(m => !m.finds).map(m => m.name).join(', ')}`);
 }
-function python(py, args) {
+export function python(py, args) {
 	return new Promise((res, rej) => {
 		const c = spawn(py, [path.join(ROOT, 'cli/kraken_read.py'), ...args], { stdio: ['ignore', 'ignore', 'pipe'] });
 		let err = '';
@@ -70,13 +71,42 @@ const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const named = m => m.title + (m.doi ? ` (doi:${m.doi})` : '');
 const many = (n, one, more) => `${n} ${n === 1 ? one : more || one + 's'}`;
 
+// a new text for a stage, as a draft for the editor. With inPlace an import nobody has worked on is added to as it stands
+export function putText(p, stage, work, note, by, inPlace) {
+	const ph = p.phases[stage], last = ph.cycles[ph.cycles.length - 1], blocks = { STATUS: 'done', ...(ph.status === 'approved' ? ph.approved : last && last.curated) }, err = T3ED.checkXML(work);
+	if (err) throw new Error(`the ${stage} text would not be well-formed: ${err}`);
+	blocks.WORK = work; blocks.NOTES = [String(blocks.NOTES || '').trimEnd(), note].filter(Boolean).join('\n');
+	if (inPlace && !ph.cycles.length) { ph.approved = blocks; ph.importChecks = T3ED.check(p, stage, blocks); return null; }
+	if (ph.status === 'approved') T3ED.reopen(p, stage, note);
+	const c = T3ED.startCycle(p, stage, note);
+	T3ED.receiveDraft(p, stage, c, T3ED.blocksToText(blocks), { model: by });
+	return c;
+}
+function addRead(p, xml, what) {
+	const q = T3ED.newProject({ ...p.item });
+	q.materials = p.materials;
+	T3ED.importTEI(q, xml, { file: what });
+	for (const s of ['layout', 'transcribe']) {
+		const had = textOf(p, s), more = q.phases[s].approved && q.phases[s].approved.WORK;
+		if (had && more) putText(p, s, T3ED.addPages(had, more), `Pages added from ${what}.`, what, true);
+	}
+}
+
 export const krakenCommands = {
 	async kraken(dir, o) {
-		const p = load(dir), lang = o.language ? String(o.language) : p.item.language;
+		const p = load(dir), lang = o.language ? String(o.language) : p.item.language, add = !!o.add;
+		if (add && o.replace) throw new Error('--add keeps the pages already read, and --replace puts new text in their place: give one of them');
 		if (!lang) throw new Error('say what language the page is in: --language Latin');
-		const images = (p.materials || []).filter(m => !o.material || m.id === o.material).flatMap(m => (m.images || []).filter(i => i.url).map(i => ({ key: `${m.id}/${i.name}`, name: i.name, url: i.url })));
+		let images = (p.materials || []).filter(m => !o.material || m.id === o.material).flatMap(m => (m.images || []).filter(i => i.url).map(i => ({ key: `${m.id}/${i.name}`, name: i.name, url: i.url })));
 		if (!images.length) throw new Error(o.material ? `no image in ${o.material}` : 'this project has no page image: add one with material DIR --image FILE');
-		const busy = ['layout', 'transcribe'].filter(s => p.phases[s].cycles.length || p.phases[s].approved);
+		if (add) {
+			// the pages that have no text yet; the rest of the text stays as it is
+			const have = T3ED.pageLines(textOf(p, 'transcribe'), textOf(p, 'layout')).map(g => g.image);
+			if (textOf(p, 'transcribe') && !have.length) throw new Error('the text here has no page with its lines placed on an image, so pages cannot be added to it');
+			images = images.filter(i => !have.includes(i.name));
+			if (!images.length) throw new Error('every page image here has been read. Add the next one with iiif-pages or material');
+		}
+		const busy = add ? [] : ['layout', 'transcribe'].filter(s => p.phases[s].cycles.length || p.phases[s].approved);
 		if (busy.length && !o.replace) throw new Error(`${busy.join(' and ')} already ${busy.length > 1 ? 'have' : 'has'} work in it. To put Kraken's text in its place, add --replace`);
 		const model = findModel(o.model || T3ED.krakenModel(lang).name);
 		if (model.finds) throw new Error(`${model.title} finds lines and does not read them: give it with --lines, and a reading model with --model`);
@@ -98,7 +128,9 @@ export const krakenCommands = {
 			try { await find(); } catch (e) { if (!finder || o.lines) throw e; own(e); await find(); }
 			let version = '';
 			const pages = images.map((im, i) => {
-				const s = read(at(`${i}.seg.json`)), a = T3ED.arrangeLines(s.lines, s.size[0], s.size[1], { rtl });
+				const s = read(at(`${i}.seg.json`)), rows = o['one-column'] ? T3ED.columnRows(s.lines, s.size[0], s.size[1], { rtl }) : null;
+				if (o['one-column'] && !rows) console.log(`  ${im.key}: no single main column was seen, so its lines are sorted in the usual way`);
+				const a = rows ? { columns: [rows], outside: [], split: 0, initials: [], apart: [], rows: true } : T3ED.arrangeLines(s.lines, s.size[0], s.size[1], { rtl });
 				version = s.version;
 				let id = 0;
 				a.columns.forEach(c => c.forEach(l => { l.id = id++; }));
@@ -106,7 +138,7 @@ export const krakenCommands = {
 				a.apart.forEach(z => z.lines.forEach(l => { l.id = id++; }));
 				return { image: im.name, key: im.key, w: s.size[0], h: s.size[1], ...a, count: body, all: id, cut: cutLines([...a.columns.flat(), ...a.apart.flatMap(z => z.lines)]).length };
 			});
-			for (const g of pages) {
+			for (const g of pages.filter(g => !g.rows)) {
 				console.log(`  ${g.key}: ${many(g.columns.length, 'column')}, ${many(g.count, 'line')}${g.split ? `; ${many(g.split, 'line')} ran across two columns and ${g.split > 1 ? 'were' : 'was'} cut` : ''}${g.initials.length ? `; ${many(g.initials.length, 'large initial')} set aside, so check that line's first letter` : ''}`);
 				if (g.cut) console.log(`    ${many(g.cut, 'line')} found with only the foot of the letters in ${g.cut === 1 ? 'its' : 'their'} outline: expect gibberish there.${finder ? " Try again with Kraken's own line finder: --lines own --replace" : ''}`);
 				if (g.apart.length) console.log(`    Kept apart from the text: ${g.apart.map(z => `${{ apparatus: 'apparatus', margin: 'margin', header: 'running head', footer: 'foot of the page' }[z.role]}, ${many(z.lines.length, 'line')}`).join('; ')}`);
@@ -129,12 +161,20 @@ export const krakenCommands = {
 				});
 			}
 			await pool(jobs, workers);
+			for (const [g] of some.filter(x => x[0].rows)) {
+				// the notes above and below: the model hardly reads them, and they are kept apart from the text
+				const all = g.columns[0], [a, b] = T3ED.mainBlock(all), notes = all.filter((l, i) => i < a || i > b);
+				g.columns = [all.slice(a, b + 1)];
+				if (notes.length) g.apart = [{ role: 'margin', lines: notes }];
+				console.log(`  ${g.key}: ${many(b - a + 1, 'line')} of main text${notes.length ? `; ${many(a, 'row')} above and ${many(all.length - 1 - b, 'row')} below kept apart as notes` : ''}. Compare the number with the page`);
+			}
 			const xml = T3ED.krakenPAGE(some.map(x => x[0])), what = `Kraken ${version}, model ${named(model)}${finder ? `, lines found by ${named(finder)}` : ''}`;
 			const keep = path.join(path.dirname(taskDir(dir, 'x', 1)), 'kraken');
 			fs.mkdirSync(keep, { recursive: true });
 			fs.writeFileSync(path.join(keep, 'page.xml'), xml);
 			if (o.language) p.item.language = lang;
-			T3ED.importTEI(p, xml, { file: what });
+			if (add && textOf(p, 'transcribe')) addRead(p, xml, what); else T3ED.importTEI(p, xml, { file: what });
+			p.lineReading = { ...p.lineReading, model: model.title, by: what };
 			save(dir, p);
 			console.log(`Read by ${what} in ${Math.round((Date.now() - t0) / 1000)} s, and taken in as Layout and Transcribe. The PAGE file is ${path.join(keep, 'page.xml')}.`);
 		} finally { fs.rmSync(tmp, { recursive: true, force: true }); }

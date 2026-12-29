@@ -304,7 +304,7 @@ The core lifecycle (project is a plain JSON object throughout):
 | `parseIIIFManifest(…)`, `iiifManifest3(…)`, `parseIIIFToml(…)`/`iiifManifestFromToml(…)`, `facsimileZones(…)` | IIIF Presentation v2/v3 import, manifest generation, and page-zone handling. |
 | `oddSchema(…)`, `schemaErrors(…)`, `specCheck(…)`, `oddCheck(…)`, `runSchematron(…)` | The project's ODD schema: generate it, validate against it, and run embedded Schematron-style rules. |
 
-Appendix A lists every exported name (426). Signatures not given there
+Appendix A lists every exported name (475). Signatures not given there
 follow the same plain-object style: functions take the project (and usually
 the stage) and return strings, records, or updated project state; the Node
 tests in `test/*.test.mjs` are the executable examples.
@@ -435,6 +435,14 @@ Key entry points by concern:
   into columns in reading order, cuts a line that ran across two columns, and lists what lies outside the text.
   Where the finder gives each line a type (`t`), `apart` holds the apparatus, margins, running head and foot of the page.
   `krakenPAGE(pages)` writes its reading, with each letter's confidence, as PAGE XML for `importTEI`.
+- **Teaching Kraken a hand:** `pickCanvases(canvases, spec)` chooses pages of `parseIIIFManifest` by label.
+  `columnRows(lines, w, h, { rtl })` finds the lines of one main column with notes around it, or returns null, and
+  `mainBlock(rows)` says which of them, once read, are the main text (`[first, last]`). `addPages(work, more)` puts new
+  pages after those of a text. `pageLines(work, layout)` lists each page's lines with their text, markup and place;
+  `takeLines(work, lines)` puts corrected lines (`{ id, read, corrected, unsure }`) in and returns `{ xml, changes, held }`.
+  `trainingLines(page, { skip })` returns `{ lines, left }`, only lines whose every letter is visible on the page;
+  `holdOut(pages, test)` divides them into `{ train, dev, test, how }`; `readingErrors(read, truth)` counts letters and
+  accents apart; and `pageXMLOf(surface, date)` writes one page as PAGE XML.
 - **A closer look at one place:** `settleCrops(project, work, place)` returns `[{ kind, key, label, box }]`, the
   parts of the images to cut (`line`, `word`, `alike`, `letter`; `box` in shares of the image);
   `settleAlike(work, place, max)` the clear words most like the readings, and `settleDiffer(place)` the letters
@@ -698,7 +706,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (465)
+## Appendix A. `T3ED` exports in full (475)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -771,6 +779,7 @@ lineCounts, settlePlaces, settleText, settle, unsettle, settleSpot, settleExampl
 settleAlike, settleDiffer, settleCrops, lookPrompt, readLook, setLook,
 checkPages, checkSheets, draftCheckPrompt, readDraftCheck, correctLines, recordDraftCheck, undoDraftChange,
 KRAKEN_MODELS, krakenModel, arrangeLines, krakenPAGE,
+pickCanvases, columnRows, mainBlock, addPages, pageLines, trainingLines, takeLines, readingErrors, holdOut, pageXMLOf,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

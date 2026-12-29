@@ -17,7 +17,7 @@ const two = (n = 12) => Array.from({ length: n }, (_, i) => [line(100, 450, 200 
 const ys = c => c.map(l => l.b[0][1]);
 
 test('a model is suggested by language, given as a name or a code', () => {
-	for (const [l, m] of [['Hebrew', 'ppocr'], ['he', 'ppocr'], ['Aramaic', 'ppocr'], ['Latin', 'catmus'], ['la', 'catmus'], ['Old French', 'catmus'], ['Ancient Greek', 'greekNFC'], ['grc', 'greekNFC'], ['Georgian', 'ppocr'], ['Greek', 'greekNFC'], ['', 'ppocr']]) assert.equal(T3ED.krakenModel(l).name, m, l);
+	for (const [l, m] of [['Hebrew', 'ppocr'], ['he', 'ppocr'], ['Aramaic', 'ppocr'], ['Latin', 'catmus'], ['la', 'catmus'], ['Old French', 'catmus'], ['Ancient Greek', 'greekNFC'], ['grc', 'greekNFC'], ['Georgian', 'ppocr'], ['Ethiopic', 'ethiopic'], ["Ge'ez", 'ethiopic'], ['gez', 'ethiopic'], ['Amharic', 'ethiopic'], ['American English', 'ppocr'], ['Greek', 'greekNFC'], ['', 'ppocr']]) assert.equal(T3ED.krakenModel(l).name, m, l);
 	assert.ok(T3ED.KRAKEN_MODELS.every(m => /^10\.5281\/zenodo\.\d+$/.test(m.doi)));
 });
 test('columns are read in the order of the script, each from the top', () => {

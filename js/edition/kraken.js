@@ -31,6 +31,7 @@
 		{ name: 'biblia', file: 'BiblIA_01.mlmodel', doi: '10.5281/zenodo.5468286', title: 'BiblIA: medieval Hebrew manuscripts', note: 'medieval Hebrew hands' },
 		{ name: 'catmus', file: 'catmus-medieval-1.6.0.mlmodel', doi: '10.5281/zenodo.21488839', title: 'CATMuS Medieval 1.6', langs: /latin|french|occitan|castilian|spanish|catalan|italian|^(la|lat|fr|fro|frm|oc|pro|es|osp|ca|it)\b/i, note: 'medieval Latin and Romance; round and long s are not told apart' },
 		{ name: 'greekNFC', file: 'greek_minuscule_s9-12_NFC.mlmodel', doi: '10.5281/zenodo.15838142', title: 'Greek minuscule, 9th to 12th century', langs: /greek|^(grc|el|gre|gkm)\b/i, note: 'minuscule only: expect a poor reading of majuscule', print: 'greekPrint' },
+		{ name: 'ethiopic', file: 'pp-ocrv6-ethiopic.safetensors', doi: '10.5281/zenodo.22757232', title: 'PP-OCRv6 Ethiopic', langs: /ethiopic|ge.?ez|amharic|tigrinya|^(gez|am|amh|ti|tir)\b/i, note: 'Ethiopic manuscripts and print' },
 		{ name: 'greekPrint', file: 'CLLG - 3.safetensors', doi: '10.5281/zenodo.23999544', title: 'CLLG Polytonic Greek 3', note: 'printed editions, with ligatures, and Latin in the same line; not for manuscripts', lines: 'greekPrintLines' },
 		{ name: 'greekPrintLines', file: 'cllg-combined.safetensors', doi: '10.5281/zenodo.24077353', title: 'CLLG Ancient Greek printed edition segmentation', note: 'finds the lines of printed Greek editions; its part for page regions needs the dfine-kraken add-on, and is left out without it', finds: 'lines' }
 	];

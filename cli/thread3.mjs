@@ -38,9 +38,10 @@ import { modelsCommands } from './commands-models.mjs';
 import { exscriptorCommands } from './commands-exscriptor.mjs';
 import { checkCommands } from './commands-check.mjs';
 import { krakenCommands } from './commands-kraken.mjs';
+import { krakenTrainCommands } from './commands-kraken-train.mjs';
 import { pdfPagesCommands } from './commands-pdfpages.mjs';
 
-const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...pdfPagesCommands };
+const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...krakenTrainCommands, ...pdfPagesCommands };
 
 const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   dss DIR --tf TFDIR --scroll ACRONYM [--fragment F[,F]] [--label L]
@@ -84,8 +85,17 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   import DIR --file FILE [--language Latin]
       take in TEI, or a PAGE, ALTO or hOCR file from Kraken, eScriptorium or Transkribus; --language is the text's own
   kraken DIR [--language Latin] [--model NAME|FILE] [--lines NAME|FILE|own] [--material R1] [--replace] [--no-check] [--python FILE] [--workers N]
+         [--add] [--one-column]
       read the page images with your own Kraken (7 or later), take the text in, and prepare linecheck;
-      models: ppocr, biblia, catmus, greekNFC, or a file. Without --model, the one that suits the language
+      models: ppocr, biblia, catmus, greekNFC, or a file. Without --model, the one that suits the language.
+      --add reads only the pages not read yet; --one-column is for a page with notes written all round its main text
+  iiif-pages DIR --manifest URL|FILE (--list | --pages 95-97,101r) [--width N] [--label L]
+      add pages of a IIIF manifest as page images at full size, by the manifest's own page labels
+  kraken-sheet DIR [--page NAME] [--out FILE.html] | --take FILE.json
+      (editor) a page to correct the reading by hand, each line under its image; --take puts the corrections in the text
+  kraken-train DIR [DIR ...] --name NAME [--from MODEL] [--test NAME,...] [--on HOST] [--pause-service S] [--minutes 60]
+      teach a Kraken model from the pages corrected with kraken-sheet, and keep it only if it reads lines it was not
+      taught better than the model it began from; --on trains on another computer over SSH
   linecheck DIR [STAGE] [--ingest]         check an imported draft line by line: one task a page, with each line cut level
       beside its text; --ingest makes the corrected text a new draft for the editor
   approve DIR STAGE                        (editor) approve the draft

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Kraken can be taught the hand of a manuscript, a page at a time, on the command line.
+  `iiif-pages` adds pages from a IIIF manifest, `kraken-sheet` writes a page on which the
+  editor corrects each line under its image, and `kraken-train` makes a model from the
+  corrected pages, here or on another computer. It is kept only if it reads lines it was
+  not taught better than the model it began from. `kraken --add` then reads the next
+  pages and leaves the others alone. `kraken --one-column` finds the text of a page with
+  notes written all round it. An Ethiopic model is suggested for Ethiopic texts.
 - Materials takes a PDF, such as a book downloaded from Google Books: look through it,
   give the pages, and they are added as page images with the file, the pages and the
   source recorded. The PDF itself is not kept. `pdf-pages` does the same on the command

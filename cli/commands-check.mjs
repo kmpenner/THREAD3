@@ -5,7 +5,7 @@
 import { fs, path, T3ED, load, save, stageOf, taskDir, writeTask, readTask } from './lib.mjs';
 import { lineSheets } from './line-sheets.mjs';
 
-const imageOf = (p, key) => { for (const m of p.materials || []) for (const im of m.images || []) if (`${m.id}/${im.name}` === key) return im.url; };
+export const imageOf = (p, key) => { for (const m of p.materials || []) for (const im of m.images || []) if (`${m.id}/${im.name}` === key) return im.url; };
 export async function bytes(url) {
 	const m = /^data:[^;]+;base64,(.*)$/.exec(url || '');
 	if (m) return Buffer.from(m[1], 'base64');
@@ -13,7 +13,7 @@ export async function bytes(url) {
 	if (!r.ok) throw new Error(`the page image could not be fetched (${r.status})`);
 	return Buffer.from(await r.arrayBuffer());
 }
-const textOf = (p, stage) => {
+export const textOf = (p, stage) => {
 	const ph = p.phases[stage], c = ph.cycles[ph.cycles.length - 1];
 	return (ph.status === 'approved' ? ph.approved && ph.approved.WORK : c && c.curated && c.curated.WORK) || '';
 };
