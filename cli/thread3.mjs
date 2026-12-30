@@ -39,9 +39,10 @@ import { exscriptorCommands } from './commands-exscriptor.mjs';
 import { checkCommands } from './commands-check.mjs';
 import { krakenCommands } from './commands-kraken.mjs';
 import { krakenTrainCommands } from './commands-kraken-train.mjs';
+import { modelTrialCommands } from './commands-model-trial.mjs';
 import { pdfPagesCommands } from './commands-pdfpages.mjs';
 
-const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...krakenTrainCommands, ...pdfPagesCommands };
+const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...krakenTrainCommands, ...modelTrialCommands, ...pdfPagesCommands };
 
 const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   dss DIR --tf TFDIR --scroll ACRONYM [--fragment F[,F]] [--label L]
@@ -97,6 +98,11 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   kraken-train DIR [DIR ...] --name NAME [--from MODEL] [--test NAME,...] [--on HOST] [--pause-service S] [--minutes 60]
       teach a Kraken model from the pages corrected with kraken-sheet, and keep it only if it reads lines it was not
       taught better than the model it began from; --on trains on another computer over SSH
+  model-trial DIR (--model ID | --kraken NAME) ... [--pages p7,p8] [--run --cap USD] [--tokens 16000] [--effort E]
+         [--endpoint URL] [--missing TEXT] | --use ID
+      (editor) which model reads your own pages best: each reads the pages you corrected with kraken-sheet, blind and once.
+      Without --run it only shows the models and the estimated cost. The key is OPENROUTER_API_KEY in your shell, or
+      THREAD3_API_KEY with --endpoint; --use sets the model of Transcribe
   linecheck DIR [STAGE] [--ingest]         check an imported draft line by line: one task a page, with each line cut level
       beside its text; --ingest makes the corrected text a new draft for the editor
   approve DIR STAGE                        (editor) approve the draft

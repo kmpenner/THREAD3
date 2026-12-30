@@ -361,5 +361,5 @@
 	}
 
 	E.pickCanvases = pickCanvases; E.columnRows = columnRows; E.mainBlock = mainBlock; E.boxRows = boxRows; E.placeByBoxes = placeByBoxes; E.addPages = addPages; E.lastPage = lastPage; E.pageLines = pageLines; E.tiePages = tiePages; E.untie = untie;
-	E.trainingLines = trainingLines; E.takeLines = takeLines; E.readingErrors = readingErrors; E.holdOut = holdOut;
+	E.trainingLines = trainingLines; E.takeLines = takeLines; E.readingErrors = readingErrors; E.asWritten = plain; E.readingUnits = units; E.holdOut = holdOut;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

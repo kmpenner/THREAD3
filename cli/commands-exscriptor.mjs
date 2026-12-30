@@ -10,7 +10,7 @@ import { fs, path, T3ED, load, stageOf } from './lib.mjs';
 const DERIVED_RE = /(?:^|[\\/])(?:dist|site|history|phases)[\\/]|(?:^|[\\/])(?:thread3|project)\.json$/i;
 const SECRET_PATH_RE = /(?:^|[\\/])(?:\.env(?:\.[^\\/]*)?|id_(?:rsa|ed25519)|credentials\.json|secrets?\.(?:json|ya?ml|txt)|\.netrc)$/i;
 const SECRET_CMD_RE = /\b(?:OPENROUTER_API_KEY|GEMINI_API_KEY|ANTHROPIC_API_KEY|OPENAI_API_KEY)\b|(?:^|\s)(?:cat|head|tail|less|grep|awk|sed)\s+[^\n]*\.env\b/i;
-const PAID_CMD_RE = /\b(?:openrouter\.ai|generativelanguage\.googleapis\.com|api\.openai\.com|api\.anthropic\.com)\b/i;
+const PAID_CMD_RE = /\b(?:openrouter\.ai|generativelanguage\.googleapis\.com|api\.openai\.com|api\.anthropic\.com)\b|\bmodel-trial\b[^|;&\n]*\s--run\b/i;
 
 export function evaluateGuard(event, opts = {}) {
 	const tool = String(event.tool_name || event.tool || '');

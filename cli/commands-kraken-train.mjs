@@ -45,10 +45,12 @@ function byBoxes(p, m, g) {
 	else if (rec && !rec.asked && T3ED.lineCount(rec)) console.log(`${g.image}: the text has ${many(g.lines.length, 'line')} and Line boxes ${T3ED.lineCount(rec)}, or they do not stand in the same places, so the lines are cut as Kraken found them.`);
 	return set || g;
 }
+// who made the reading an editor is about to correct
+const readerOf = p => (p.phases.transcribe.cycles.slice().reverse().find(c => c.model && c.model !== 'the editor') || {}).model || p.lineReading && p.lineReading.by || '';
 // the boxes a page's lines were matched to by their number, to know them again
 const boxMark = g => sha(g.lines.map(l => l.points).join('|')).slice(0, 16);
 // the corrected pages of a project, as training lines
-function corrected(dir) {
+export function corrected(dir) {
 	const p = load(dir), done = p.linesChecked || {}, out = [], all = T3ED.tiePages(p, textOf(p, 'transcribe'), textOf(p, 'layout'));
 	for (const g of all.untied) if (done[g.image]) console.log(`${g.image} was corrected, but it is not used: ${g.why}.`);
 	for (const g of all.pages) {
@@ -58,7 +60,7 @@ function corrected(dir) {
 		const m = materialOf(p, g), set = byBoxes(p, m, g), t = T3ED.trainingLines(set, { skip: c.unsure });
 		// a line drafted again or changed since the editor looked at it has not been checked
 		if (c.texts) t.lines = t.lines.filter((l, i) => c.texts[l.id] === flat(l.text) || !t.left.push({ line: i + 1, id: l.id, why: 'a change made since the page was corrected' }));
-		out.push({ dir, image: g.image, key: `${m.id}/${g.image}`, p, width: g.width, height: g.height, ...t });
+		out.push({ dir, image: g.image, key: `${m.id}/${g.image}`, p, width: g.width, height: g.height, all: set.lines, check: c, ...t });
 	}
 	return { p, pages: out };
 }
@@ -143,10 +145,13 @@ export const krakenTrainCommands = {
 			if (!g) throw new Error(`the page ${d.page} is not in the text`);
 			if ((g.tied || d.boxes) && d.matched !== true) throw new Error('these corrections do not say that every line stands under its own image. Tick that on the correction page, or set the boxes right in Line boxes and make the page again');
 			const r = T3ED.takeLines(all.work, d.lines), unsure = d.lines.filter(l => l.unsure).map(l => l.id), note = `${d.page} corrected against the image by the editor: ${r.changes.length} of ${size} lines changed.`;
+			// the first reading, and whose it was, stay on record through a second round of corrections
+			const old = done[d.page] || {}, again = l => old.was && old.was[l.id] !== undefined && (old.texts || {})[l.id] === flat(l.read), by = d.lines.some(again) ? old.readBy : readerOf(p);
+			const was = Object.fromEntries(d.lines.map(l => [l.id, again(l) ? old.was[l.id] : flat(l.read)]));
 			const now = T3ED.untie(r.xml);
 			if (now !== work) putText(p, 'transcribe', now, note, 'the editor');
 			// a correction that could not be put in is no ground truth
-			p.linesChecked = { ...done, [d.page]: { at: new Date().toISOString(), lines: size, changed: r.changes.length, texts: Object.fromEntries(d.lines.map(l => [l.id, flat(l.corrected)])), unsure: [...new Set([...unsure, ...r.held.map(h => h.id)])], readBy: p.lineReading && p.lineReading.by || '', ...(d.boxes ? { boxes: d.boxes } : {}) } };
+			p.linesChecked = { ...done, [d.page]: { at: new Date().toISOString(), lines: size, changed: r.changes.length, texts: Object.fromEntries(d.lines.map(l => [l.id, flat(l.corrected)])), unsure: [...new Set([...unsure, ...r.held.map(h => h.id)])], readBy: by || '', was, ...(d.boxes ? { boxes: d.boxes } : {}) } };
 			save(dir, p);
 			console.log(note + (unsure.length ? ` ${many(unsure.length, 'line')} marked unsure will not be used for training.` : ''));
 			for (const h of r.held) console.log(`  not changed, ${h.id}: ${h.why}\n    ${h.text}`);

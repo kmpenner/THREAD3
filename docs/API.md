@@ -451,6 +451,12 @@ Key entry points by concern:
   `trainingLines(page, { skip })` returns `{ lines, left }`, only lines whose every letter is visible on the page;
   `holdOut(pages, test)` divides them into `{ train, dev, test, how }`; `readingErrors(read, truth)` counts letters and
   accents apart; and `pageXMLOf(surface, date)` writes one page as PAGE XML.
+- **A trial of models on the editor's own pages:** `trialReading(reply)` takes the text of the page out of a model's reply.
+  `trialScore(read, lines)` compares a whole page with its corrected lines (`{ text, counted }`) and returns
+  `{ letters, wrong, added, marks, marksWrong, byLine }`; capitals, forms of sigma, punctuation, spaces and line ends are not compared, and a
+  line that is not `counted` counts for nobody. `trialCost(price, { input, output, images })` gives dollars, or null when no
+  price is known. `trialSurer(a, b)` says how often, when the same lines are drawn again at random, the first `byLine` has
+  fewer wrong letters than the second (0.5 is a toss-up). Trials are kept in `project.modelTrials`.
 - **A closer look at one place:** `settleCrops(project, work, place)` returns `[{ kind, key, label, box }]`, the
   parts of the images to cut (`line`, `word`, `alike`, `letter`; `box` in shares of the image);
   `settleAlike(work, place, max)` the clear words most like the readings, and `settleDiffer(place)` the letters
@@ -714,7 +720,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (483)
+## Appendix A. `T3ED` exports in full (487)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -788,6 +794,7 @@ settleAlike, settleDiffer, settleCrops, lookPrompt, readLook, setLook,
 checkPages, checkSheets, draftCheckPrompt, readDraftCheck, correctLines, recordDraftCheck, undoDraftChange,
 KRAKEN_MODELS, krakenModel, arrangeLines, krakenPAGE,
 pickCanvases, columnRows, mainBlock, boxRows, placeByBoxes, addPages, lastPage, pageLines, tiePages, untie, trainingLines, takeLines, readingErrors, holdOut, pageXMLOf,
+trialReading, trialScore, trialCost, trialSurer,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

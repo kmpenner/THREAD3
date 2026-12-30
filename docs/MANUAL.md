@@ -132,6 +132,12 @@ Open the **Materials** tab in the right-hand panel and click **Add material…**
     - If you change a line after correcting its page, that line is no longer taught. Make the correction page again to check it.
     - Training needs a graphics card to be quick. `--on HOST` trains on another computer that you reach with SSH and that has Kraken; the images of the corrected pages are copied there and removed afterwards. `--pause-service NAME` stops a user service there that is filling the card, and starts it again at the end. `--minutes` sets the longest time.
     - The model is kept with a record of the pages it was made from. It carries the licence of the model it began from.
+  - **Find out which model reads your manuscript best**, before you pay for all of it. This is on the command line. Correct two or three typical pages with `kraken-sheet` first (steps 1 to 3 above); they are the answer key. Then name what to compare: `model-trial DIR --model ID --model ID --kraken NAME`. Leave out the models or Kraken if you want only one kind. `--pages p7,p8` chooses among the corrected pages.
+    - Nothing is run yet. THREAD3 lists the models, the pages and the estimated cost. To run it, add `--run --cap 2`, with the most you allow in dollars; a trial that could cost more is refused. The key is read from `OPENROUTER_API_KEY` in your shell. The page images are sent to the models you name.
+    - Every model gets the same prompt and the page image, and is not shown your text. Each page is read once. The replies are kept, so running the trial again costs nothing for the pages already read.
+    - You see the wrong letters and the wrong accents apart, the letters added, and the cost of a page. Capitals, the forms of sigma (σ, ς, ϲ), punctuation, word division and line ends are not compared, and neither are lines you marked unsure or that have lost or doubtful letters. One row gives the score of the text as it was before you corrected it. Kraken is shown where the lines stand, which the other models must find for themselves.
+    - Read the result with care. Two or three pages cannot separate models that are close, and THREAD3 says when that is so. It judges by lines, and other pages may differ more than lines do. An answer key that began as one model's reading favours that model. A Kraken model is refused on a page it was taught. `--missing "the second hand"` records what your pages do not show.
+    - `model-trial DIR --use ID` sets the model of Transcribe.
 
 The model cites materials by ID (`R1`, `R2`, …). It is told to mark anything not grounded in supplied materials as recalled from memory, and the checks flag some cases where it does not.
 
@@ -613,6 +619,7 @@ node cli/thread3.mjs kraken DIR --language L [--model M]     # read the images w
 node cli/thread3.mjs iiif-pages DIR --manifest URL --pages 95-97 # pages of a IIIF manifest as images
 node cli/thread3.mjs kraken-sheet DIR [--take FILE.json]     # editor corrects the reading by hand
 node cli/thread3.mjs kraken-train DIR --name N [--from M]    # teach Kraken the hand from the corrected pages
+node cli/thread3.mjs model-trial DIR --model ID [--run --cap USD] # which model reads your corrected pages best
 node cli/thread3.mjs linecheck DIR [STAGE] [--ingest]        # check an imported text line by line
 node cli/thread3.mjs curate DIR STAGE BLOCK --file FILE     # editor edits a block
 node cli/thread3.mjs approve DIR STAGE                      # editor approves (agent never approves)

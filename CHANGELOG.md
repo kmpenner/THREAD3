@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `model-trial`, on the command line, shows which model reads your manuscript best. The
+  models you name, and your own Kraken, each read the pages you have corrected, once and
+  without seeing your text. You get the wrong letters, the wrong accents and the cost of a
+  page side by side, with the score of the text as it was before you corrected it. It shows
+  the estimated cost first, and runs nothing paid without a limit you set. A page nobody has
+  corrected is refused as an answer key, and so is a Kraken model on a page it was taught.
 - Kraken can be taught the hand of a manuscript, a page at a time, on the command line.
   `iiif-pages` adds pages from a IIIF manifest, `kraken-sheet` writes a page on which the
   editor corrects each line under its image, and `kraken-train` makes a model from the
