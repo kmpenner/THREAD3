@@ -710,7 +710,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (477)
+## Appendix A. `T3ED` exports in full (480)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -755,7 +755,7 @@ translationPairsExport, readAlpheios, readUgarit, projectEntities, alignmentLink
 alignmentHub, alignmentScore, equivalences, tmxExport, tessExport, importTEI, exportTEI, phaseTEI,
 PHASE_TEI_VERSION, syncWordAttrs, searchTEI, isWebAnnotations, readWebAnnotations,
 commentaryAnnotations, isHypothesis, anchorQuotes, readHypothesis, isCSL, cslToBibl, IMPORT_STAGES,
-IMPORTERS, registerImporter, oddRules, oddCheck, xmlTree, xpath, xpathParse, oddConstraints,
+IMPORTERS, registerImporter, isGrammateus, readGrammateus, grammateusExport, oddRules, oddCheck, xmlTree, xpath, xpathParse, oddConstraints,
 runSchematron, EPIDOC_CONSTRAINTS, oddSummary, oddModuleProblems, fixOddModules, TEI_MODULES,
 MODULE_OF, NEEDS, linesByPage, changeRate, changeByPage, sampleAdvice, inkPage, inkCounts, recalled,
 FRAME, PUBLISH_FORMATS, PAGE_STAGES, pages, mergeWork, bilingualLexicon, alignmentInsights, reviewQueue, alignmentMatrix, exportAlignmentsTSV, readAlignmentsTSV, alignmentCoverage,
