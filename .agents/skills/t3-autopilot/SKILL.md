@@ -151,8 +151,38 @@ it. If anything was added, the stage is redrafted once with it.
   Marchalianus run showed R2's contact sheet, 2026-12).
 - In Assemble, leave out `<include stage="layout"/>` when Layout's output is
   a `<div>`, not a `<facsimile>`: tei_all rejects it in the header (verified 2026-12).
+
+## Image-only PDF & printed critical-edition recipe
+
+- **Zero-API-key VLM fallback:** when no API key is configured, render PDF
+  pages to 150 DPI PNGs (`pdftoppm -png -r 150 -f <start> -l <end> <pdf> <prefix>`)
+  and delegate batches to a Gemini Helium subagent calling `read_file` with
+  `ImageOptions.MediaResolution="high"`. Proven on polytonic Greek (*Liber Monas*,
+  39 pp.) and vocalized Hebrew (*Sefer Eliyahu*, 12 pp.).
+- **Mandatory PDF-to-printed-page offset check:** verify the printed page
+  number on the first rendered PNG *before* batching. OCR `.txt` markers
+  (e.g. Google Books `Digitized by`) often skip blank or front-matter pages.
+- **Printed critical-edition separation:** keep **main text** (including dual
+  recensions such as A & B), **page-foot critical apparatus**, **marginal
+  column/line references and symbols**, and **modern reader pencil notes**
+  distinct in the transcription so `collate` and apparatus checks never mix them.
   Look at the first text page too: the plate beside the diplomatic text
   must be that page's image, not a contact sheet or a margin crop (a
   Marchalianus run showed R2's contact sheet, 2026-12).
 - In Assemble, leave out `<include stage="layout"/>` when Layout's output is
   a `<div>`, not a `<facsimile>`: tei_all rejects it in the header (verified 2026-12).
+
+## Image-only PDF & printed critical-edition recipe
+
+- **Zero-API-key VLM fallback:** when no API key is configured, render PDF
+  pages to 150 DPI PNGs (`pdftoppm -png -r 150 -f <start> -l <end> <pdf> <prefix>`)
+  and delegate batches to a Gemini Helium subagent calling `read_file` with
+  `ImageOptions.MediaResolution="high"`. Proven on polytonic Greek (*Liber Monas*,
+  39 pp.) and vocalized Hebrew (*Sefer Eliyahu*, 12 pp.).
+- **Mandatory PDF-to-printed-page offset check:** verify the printed page
+  number on the first rendered PNG *before* batching. OCR `.txt` markers
+  (e.g. Google Books `Digitized by`) often skip blank or front-matter pages.
+- **Printed critical-edition separation:** keep **main text** (including dual
+  recensions such as A & B), **page-foot critical apparatus**, **marginal
+  column/line references and symbols**, and **modern reader pencil notes**
+  distinct in the transcription so `collate` and apparatus checks never mix them.

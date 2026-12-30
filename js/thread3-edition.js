@@ -162,6 +162,9 @@ var T3ED = (function(E) {
 		IMPORT_STAGES: E.IMPORT_STAGES,
 		IMPORTERS: E.IMPORTERS,
 		registerImporter: E.registerImporter,
+		isGrammateus: E.isGrammateus,
+		readGrammateus: E.readGrammateus,
+		grammateusExport: E.grammateusExport,
 		// schematron.js
 		xmlTree: E.xmlTree,
 		xpath: E.xpath,
