@@ -279,6 +279,8 @@ var T3ED = (function(E) {
 		pickCanvases: E.pickCanvases,
 		columnRows: E.columnRows,
 		mainBlock: E.mainBlock,
+		boxRows: E.boxRows,
+		placeByBoxes: E.placeByBoxes,
 		addPages: E.addPages,
 		pageLines: E.pageLines,
 		trainingLines: E.trainingLines,

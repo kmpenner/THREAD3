@@ -5,9 +5,16 @@
 
 	pickCanvases(canvases, spec)  -> the canvases of parseIIIFManifest asked for by label: '95-97, 101r'. Throws on a label
 	                                 that is not there
-	columnRows(lines, w, h, { rtl }) -> the written lines of a page with one main column and notes around it, as [{ b, p }],
+	columnRows(lines, w, h, { rtl, area }) -> the written lines of a page with one main column and notes around it, as [{ b, p }],
 	                                 from the pieces Kraken finds; null when no such column is seen. Rows of notes above and
-	                                 below are still among them: mainBlock finds those once the page is read
+	                                 below are still among them: mainBlock finds those once the page is read. With area, a box
+	                                 the editor drew round one column of text, only what is in it counts, and it is never null
+	boxRows(record, w, h, { rtl, lines }) -> the columns the editor set in Line boxes (project.lineBoxes[key]), in reading
+	                                 order, as { columns: [[{ b, p }]], lines, areas }: a column with lines as they were set,
+	                                 one that is only a text area from Kraken's lines in it. null when nothing was set by hand.
+	                                 lines, those Kraken finds, tell how far under the middle of a box its letters stand
+	placeByBoxes(page, record)    -> the page of pageLines with each line where Line boxes has it, or null when the two do not
+	                                 have the same lines
 	mainBlock(rows)               -> [first, last], the rows that are the main text. rows are { b, chars }. Notes in a smaller hand
 	                                 are read at another density or less surely, so no known text is needed
 	addPages(work, more)          -> the pages of one TEI text put after those of another, numbered on
@@ -53,26 +60,35 @@
 		for (var i = 1; i < b.length; i++) if (x <= b[i][0]) return b[i - 1][1] + (b[i][1] - b[i - 1][1]) * (x - b[i - 1][0]) / ((b[i][0] - b[i - 1][0]) || 1);
 		return b[b.length - 1][1];
 	}
+	function cutTo(b, x0, x1) {
+		var lo = Math.max(b[0][0], x0), hi = Math.min(b[b.length - 1][0], x1);
+		return hi > lo ? [[lo, yAt(b, lo)]].concat(b.filter(function(q) { return q[0] > lo && q[0] < hi; }), [[hi, yAt(b, hi)]]) : null;
+	}
 	function columnRows(lines, w, h, opts) {
-		var rtl = !!(opts && opts.rtl), flip = function(q) { return rtl ? [w - q[0], q[1]] : q; };
+		var rtl = !!(opts && opts.rtl), box = opts && opts.area, flip = function(q) { return rtl ? [w - q[0], q[1]] : q; };
 		var all = lines.map(function(l) { return l.b.map(flip).sort(function(a, b) { return a[0] - b[0]; }); }).filter(function(b) { return b.length > 1 && b[b.length - 1][0] - b[0][0] > w * .005; });
 		var x1 = function(b) { return b[b.length - 1][0]; }, wide = function(b) { return x1(b) - b[0][0]; }, y = function(b) { return mean(b.map(function(q) { return q[1]; })); };
+		var fit = function(q) { q = flip(q); return [Math.round(Math.min(w - 1, Math.max(0, q[0])) * 10) / 10, Math.round(Math.min(h - 1, Math.max(0, q[1])) * 10) / 10]; };
 		// the main column: the start most of the long lines share
 		var long = all.filter(function(b) { return wide(b) > .28 * w && wide(b) < .9 * w && y(b) > .08 * h && y(b) < .93 * h; }), near = w * .025;
-		if (long.length < 8) return null;
+		if (box) {
+			box = rtl ? [w - box[2], box[1], w - box[0], box[3]] : box;
+			all = all.map(function(b) { return cutTo(b, box[0], box[2]); }).filter(function(b) { return b && y(b) > box[1] && y(b) < box[3]; });
+			long = all.filter(function(b) { return wide(b) > .5 * (box[2] - box[0]); });
+		}
+		if (long.length < (box ? 3 : 8)) return box ? loose() : null;
 		var same = function(q) { return long.filter(function(b) { return Math.abs(b[0][0] - q[0][0]) < near; }).length; };
 		var best = long.reduce(function(a, b) { return same(b) > same(a) ? b : a; }), good = long.filter(function(b) { return Math.abs(b[0][0] - best[0][0]) < near * 1.25; });
-		if (good.length < 8) return null;
+		if (good.length < (box ? 3 : 8)) return box ? loose() : null;
 		var L = median(good.map(function(b) { return b[0][0]; })), R = median(good.map(x1)), slope = median(good.map(function(b) { return (b[b.length - 1][1] - b[0][1]) / wide(b); }));
 		var level = function(b) { return mean(b.map(function(q) { return q[1] - slope * (q[0] - L); })); };
 		var steps = good.map(level).sort(function(a, b) { return a - b; }).map(function(v, i, a) { return i ? v - a[i - 1] : 0; }).filter(function(d) { return d > .008 * h && d < .08 * h; }), pitch = median(steps);
-		if (steps.length < 5) return null;
+		if (steps.length < (box ? 2 : 5)) return box ? loose() : null;
 		// each piece cut to the column, so that a line run on into a note loses the note
 		var out = w * .02, over = w * .05, parts = [];
 		all.forEach(function(b) {
-			var lo = Math.max(b[0][0], L - out), hi = Math.min(x1(b), R + over);
-			if (hi - lo < w * .016 || b[0][0] > R - out) return;
-			parts.push([[lo, yAt(b, lo)]].concat(b.filter(function(q) { return q[0] > lo && q[0] < hi; }), [[hi, yAt(b, hi)]]));
+			var c = b[0][0] > R - out ? null : cutTo(b, L - out, R + over);
+			if (c && wide(c) >= w * .016) parts.push(c);
 		});
 		parts.sort(function(a, b) { return level(a) - level(b); });
 		var groups = [];
@@ -84,7 +100,7 @@
 		groups.forEach(function(g) {
 			var cover = g.reduce(function(s, b) { return s + wide(b); }, 0) / (R - L), first = Math.min.apply(null, g.map(function(b) { return b[0][0]; }));
 			// a short row is a line only where lines begin
-			if (cover < .45 && (cover < .08 || first > L + near)) return;
+			if (cover < (box ? .2 : .45) && (cover < .08 || first > L + near)) return;
 			var main = g.reduce(function(a, b) { return wide(b) > wide(a) ? b : a; }), mid = median(main.map(function(q) { return q[1] - slope * (q[0] - L); })), row = [];
 			[].concat.apply([], g).sort(function(a, b) { return a[0] - b[0]; }).forEach(function(q) {
 				if (Math.abs(q[1] - slope * (q[0] - L) - mid) < pitch * .3 && (!row.length || q[0] > row[row.length - 1][0] + w * .0025)) row.push(q);
@@ -102,12 +118,62 @@
 			}
 			full.push(r);
 		});
-		var fit = function(q) { q = flip(q); return [Math.round(Math.min(w - 1, Math.max(0, q[0])) * 10) / 10, Math.round(Math.min(h - 1, Math.max(0, q[1])) * 10) / 10]; };
-		return full.map(function(r) {
+		return full.map(function(r) { return strip(r.b, pitch); });
+		function strip(row, pitch) {
 			// tall enough for accents over the letters
-			var p = r.b.map(function(q) { return [q[0], q[1] - pitch * .95]; }).concat(r.b.slice().reverse().map(function(q) { return [q[0], q[1] + pitch * .36]; }));
-			return { b: r.b.map(fit).sort(function(a, b) { return a[0] - b[0]; }), p: p.map(fit) };
+			var p = row.map(function(q) { return [q[0], q[1] - pitch * .95]; }).concat(row.slice().reverse().map(function(q) { return [q[0], q[1] + pitch * .36]; }));
+			return { b: row.map(fit).sort(function(a, b) { return a[0] - b[0]; }), p: p.map(fit) };
+		}
+		// too few lines in a text area to tell their spacing: each as it was found
+		function loose() {
+			var s = all.slice().sort(function(a, b) { return y(a) - y(b); }), gaps = s.slice(1).map(function(b, i) { return y(b) - y(s[i]); }).filter(function(d) { return d > .008 * h; });
+			return s.map(function(b) { return strip(b, Math.min(gaps.length ? median(gaps) : h * .03, h * .05)); });
+		}
+	}
+	function boxRows(rec, w, h, opts) {
+		var rtl = !!(opts && opts.rtl), found = opts && opts.lines || [], kx = w / (rec && rec.width || w), ky = h / (rec && rec.height || h), sum = { columns: [], lines: 0, areas: 0 };
+		if (!rec || rec.asked) return null;
+		// a line's course is the middle of its strip; Kraken's baseline runs under the letters
+		var cols = (rec.columns || []).filter(function(c) { return c.lines && c.lines.length || c.drawn; }).map(function(c) {
+			return { box: [c.box[0] * kx, c.box[1] * ky, c.box[2] * kx, c.box[3] * ky], drawn: c.drawn, lines: (c.lines || []).map(function(l) {
+				var m = l[4] && l[4].mid && l[4].mid.length > 1 ? l[4].mid : [[l[0], (l[1] + l[3]) / 2], [l[2], (l[1] + l[3]) / 2]];
+				return { mid: m.map(function(q) { return [q[0] * kx, q[1] * ky]; }), half: (l[4] && l[4].half || (l[3] - l[1]) / 2) * ky };
+			}) };
+		}).sort(function(a, b) { return (a.box[0] - b.box[0]) * (rtl ? -1 : 1); });
+		if (!cols.length) return null;
+		var down = [];
+		cols.forEach(function(c) { c.lines.forEach(function(l) {
+			found.forEach(function(f) {
+				var x0 = Math.max(f.b[0][0], l.mid[0][0]), x1 = Math.min(f.b[f.b.length - 1][0], l.mid[l.mid.length - 1][0]), x = (x0 + x1) / 2;
+				if (x1 - x0 < .3 * (l.mid[l.mid.length - 1][0] - l.mid[0][0])) return;
+				var d = (yAt(f.b, x) - yAt(l.mid, x)) / l.half;
+				if (d > -.2 && d < .8) down.push(d);
+			});
+		}); });
+		var dy = down.length > 2 ? Math.min(.6, Math.max(0, median(down))) : .3, fit = function(q) { return [Math.round(Math.min(w - 1, Math.max(0, q[0])) * 10) / 10, Math.round(Math.min(h - 1, Math.max(0, q[1])) * 10) / 10]; };
+		cols.forEach(function(c) {
+			if (!c.lines.length) { sum.areas++; sum.columns.push(columnRows(found, w, h, { rtl: rtl, area: c.box })); return; }
+			sum.lines += c.lines.length;
+			sum.columns.push(c.lines.slice().sort(function(a, b) { return mean(a.mid.map(function(q) { return q[1]; })) - mean(b.mid.map(function(q) { return q[1]; })); }).map(function(l) {
+				var at = function(k) { return function(q) { return fit([q[0], q[1] + k * l.half]); }; };
+				return { b: l.mid.map(at(dy)), p: l.mid.map(at(-1)).concat(l.mid.slice().reverse().map(at(1))) };
+			}));
 		});
+		return sum;
+	}
+	function placeByBoxes(page, rec) {
+		var pts = function(s) { return s.split(' ').map(function(q) { return q.split(',').map(Number); }); }, str = function(p) { return p.map(function(q) { return q.join(','); }).join(' '); };
+		if (!rec || (rec.columns || []).some(function(c) { return !c.lines || !c.lines.length; })) return null;
+		var r = boxRows(rec, page.width, page.height, { lines: page.lines.filter(function(l) { return l.baseline; }).map(function(l) { return { b: pts(l.baseline) }; }) }), rows = r ? [].concat.apply([], r.columns) : [], left = rows.slice();
+		if (!rows.length || rows.length !== page.lines.length) return null;
+		// each line of the text must have one box, and that box no other
+		var got = page.lines.map(function(l) {
+			var x = (l.box[0] + l.box[2]) / 2, y = l.baseline ? yAt(pts(l.baseline), x) : (l.box[1] + l.box[3]) / 2, best = null;
+			left.forEach(function(q) { if (x < q.b[0][0] || x > q.b[q.b.length - 1][0]) return; var d = Math.abs(yAt(q.b, x) - y), high = q.p[q.p.length - 1][1] - q.p[0][1]; if (d < high * .5 && (!best || d < best.d)) best = { q: q, d: d }; });
+			if (best) left.splice(left.indexOf(best.q), 1);
+			return best && best.q;
+		});
+		return got.every(Boolean) ? Object.assign({}, page, { placed: true, lines: page.lines.map(function(l, i) { return Object.assign({}, l, { points: str(got[i].p), baseline: str(got[i].b) }); }) }) : null;
 	}
 	function mainBlock(rows) {
 		if (!rows.length) return [0, -1];
@@ -147,6 +213,8 @@
 
 	function pageLines(work, layout) {
 		var fac = /<surface\b/.test(work) ? '' : (String(layout || '').match(/<facsimile\b[\s\S]*<\/facsimile>/) || [''])[0];
+		// a note or a running head can hold line breaks of its own: those are not lines of the text
+		work = work.replace(/<(note|fw)\b[^>]*[^\/>]>[\s\S]*?<\/\1>/g, '');
 		return layoutPagesOf(fac + work).map(function(s, i) { return { page: i + 1, image: s.image, width: s.width, height: s.height, lines: s.lines }; });
 	}
 	var LEFT = [[/<gap\b/, 'lost letters'], [/<(unclear|damage)\b/, 'doubtful letters'], [/<supplied\b/, 'supplied letters'], [/<(add|del|subst|surplus)\b/, 'a correction in the manuscript'], [/<space\b/, 'a space mark'], [/\brend="dropcap"/, 'a large initial apart from its line']];
@@ -224,6 +292,6 @@
 		return out;
 	}
 
-	E.pickCanvases = pickCanvases; E.columnRows = columnRows; E.mainBlock = mainBlock; E.addPages = addPages; E.pageLines = pageLines;
+	E.pickCanvases = pickCanvases; E.columnRows = columnRows; E.mainBlock = mainBlock; E.boxRows = boxRows; E.placeByBoxes = placeByBoxes; E.addPages = addPages; E.pageLines = pageLines;
 	E.trainingLines = trainingLines; E.takeLines = takeLines; E.readingErrors = readingErrors; E.holdOut = holdOut;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

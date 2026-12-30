@@ -85,10 +85,11 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   import DIR --file FILE [--language Latin]
       take in TEI, or a PAGE, ALTO or hOCR file from Kraken, eScriptorium or Transkribus; --language is the text's own
   kraken DIR [--language Latin] [--model NAME|FILE] [--lines NAME|FILE|own] [--material R1] [--replace] [--no-check] [--python FILE] [--workers N]
-         [--add] [--one-column]
+         [--add] [--one-column] [--ignore-boxes]
       read the page images with your own Kraken (7 or later), take the text in, and prepare linecheck;
       models: ppocr, biblia, catmus, greekNFC, or a file. Without --model, the one that suits the language.
-      --add reads only the pages not read yet; --one-column is for a page with notes written all round its main text
+      --add reads only the pages not read yet; --one-column is for a page with notes written all round its main text.
+      Text areas and lines set in Line boxes in the browser are used, unless --ignore-boxes
   iiif-pages DIR --manifest URL|FILE (--list | --pages 95-97,101r) [--width N] [--label L]
       add pages of a IIIF manifest as page images at full size, by the manifest's own page labels
   kraken-sheet DIR [--page NAME] [--out FILE.html] | --take FILE.json

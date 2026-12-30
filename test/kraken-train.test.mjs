@@ -44,6 +44,27 @@ test('the main text is the run of rows the model reads surely; a short last line
 	rows[6] = row(3, .2); assert.deepEqual(T3ED.mainBlock(rows), [2, 12], 'one bad row does not break it');
 });
 
+test('a text area drawn by the editor is where the lines are looked for', () => {
+	const L = []; for (let i = 0; i < 4; i++) L.push(line(300, 700, 300 + 40 * i, 4)); L.push(line(300, 390, 460), line(720, 930, 330), line(300, 700, 240), line(60, 280, 345));
+	const area = [290, 260, 710, 480], r = T3ED.columnRows(L, 1000, 1000, { area }); assert.deepEqual(r.map(l => l.b[0][1]), [300, 340, 380, 420, 460], 'a few lines are enough, and nothing outside');
+	assert.deepEqual(T3ED.columnRows([line(300, 700, 300), line(300, 1000, 350)], 1000, 1000, { area }).map(l => l.b.at(-1)[0]), [700, 710]); assert.deepEqual(T3ED.columnRows([], 1000, 1000, { area }), []);
+	const m = T3ED.columnRows(L.map(l => ({ b: l.b.map(q => [1000 - q[0], q[1]]) })), 1000, 1000, { rtl: true, area: [290, 260, 710, 480] }); assert.equal(m.length, 5);
+	const two = [{ box: [50, 260, 270, 480], lines: [], drawn: true }, { box: area, lines: [], drawn: true }, { box: [0, 0, 9, 9], lines: [] }], b = T3ED.boxRows({ width: 500, height: 500, columns: two.map(c => ({ ...c, box: c.box.map(v => v / 2) })) }, 1000, 1000, { lines: L });
+	assert.equal(b.areas, 2); assert.deepEqual(b.columns.map(c => c.length), [1, 5], 'a smaller copy of the image will do, and a column only proposed is left');
+	assert.deepEqual(T3ED.boxRows({ width: 1000, height: 1000, columns: two }, 1000, 1000, { lines: L, rtl: true }).columns.map(c => c.length), [5, 1]);
+	assert.equal(T3ED.boxRows({ width: 1000, height: 1000, columns: two, asked: true }, 1000, 1000, { lines: L }), null); assert.equal(T3ED.boxRows({ width: 9, height: 9, columns: [] }, 9, 9), null); assert.equal(T3ED.boxRows(undefined, 9, 9), null);
+});
+test('lines set in Line boxes are used as they were set, with the baseline under the letters', () => {
+	const strip = (y, fall = 0) => [300, y - 20, 700, y + 20 + fall, { mid: [[300, y], [700, y + fall]], half: 20 }], rec = { width: 1000, height: 1000, columns: [{ box: [300, 80, 700, 300], lines: [strip(200), strip(100, 10), [300, 230, 700, 270]] }] };
+	const r = T3ED.boxRows(rec, 1000, 1000, { lines: [line(300, 700, 108, 10), line(300, 700, 208), line(300, 700, 258)] });
+	assert.deepEqual(r.columns[0].map(l => l.b), [[[300, 108], [700, 118]], [[300, 208], [700, 208]], [[300, 258], [700, 258]]]); assert.deepEqual(r.columns[0][0].p, [[300, 80], [700, 90], [700, 130], [300, 120]]); assert.equal(r.lines, 3);
+	assert.equal(T3ED.boxRows(rec, 1000, 1000).columns[0][1].b[0][1], 206, 'with nothing to go by, a usual place');
+	const g = { width: 1000, height: 1000, lines: [[108, 118], [208, 208], [258, 258]].map((y, i) => ({ id: 'l' + i, text: 't' + i, raw: 't', box: [300, y[0] - 9, 700, y[1] + 2], points: '0,0 1,1', baseline: `300,${y[0]} 700,${y[1]}` })) }, was = JSON.stringify(g), at = T3ED.placeByBoxes(g, rec);
+	assert.deepEqual(at.lines.map(l => l.baseline), ['300,108 700,118', '300,208 700,208', '300,258 700,258']); assert.equal(at.lines[0].points, '300,80 700,90 700,130 300,120'); assert.equal(at.lines[2].text, 't2'); assert.equal(JSON.stringify(g), was);
+	assert.equal(T3ED.placeByBoxes({ ...g, lines: g.lines.slice(1) }, rec), null, 'not when the numbers differ');
+	assert.equal(T3ED.placeByBoxes({ ...g, lines: g.lines.map((l, i) => i ? l : { ...l, box: [300, 600, 700, 640], baseline: '300,620 700,620' }) }, rec), null, 'nor when a line has no box'); assert.equal(T3ED.placeByBoxes(g, { ...rec, asked: true }), null); assert.equal(T3ED.placeByBoxes(g), null);
+});
+
 const pg = (image, texts) => ({ image, w: 1000, h: 1000, columns: [texts.map((t, i) => ({ ...line(100, 900, 100 + 50 * i), chars: [...t].map((c, k) => [c, c === 'x' ? .3 : .95, 100 + 20 * k, 118 + 20 * k]) }))] });
 const project = (...pages) => { const p = T3ED.newProject({ witness: 'W', section: 'S', language: 'Greek' }); T3ED.importTEI(p, T3ED.krakenPAGE(pages), { file: 'Kraken' }); return p; };
 const W = p => p.phases.transcribe.approved.WORK, LAY = p => (p.phases.layout.approved || {}).WORK || '';
@@ -76,6 +97,8 @@ test('corrections go into the text, and the doubt about a line that was looked a
 	assert.match(T3ED.takeLines(marked, [{ id: m.id, read: m.text, corrected: 'q' }]).held[0].why, /markup/);
 });
 test('only what is visible on the page is taught', () => {
+	const z = n => `<zone xml:id="page-1-line-${n}" ulx="0" uly="${n * 10}" lrx="9" lry="${n * 10 + 9}"/>`, w = '<div type="edition"><pb n="1" facs="#page-1"/><ab><note place="margin"><lb n="1" facs="#page-1-line-1"/>a note<lb n="2" facs="#page-1-line-2"/>in another hand</note><lb n="3" facs="#page-1-line-3"/>text</ab></div>';
+	assert.deepEqual(T3ED.pageLines(w, `<facsimile><surface xml:id="page-1" ulx="0" uly="0" lrx="9" lry="99"><graphic url="1.png"/>${z(1)}${z(2)}${z(3)}</surface></facsimile>`)[0].lines.map(l => l.text), ['text'], 'notes are not taught');
 	const l = raw => ({ id: 'i' + raw.length, raw, box: [0, 0, 9, 9], baseline: '0,8 9,8' }), t = (...raw) => T3ED.trainingLines({ lines: raw.map(l) });
 	assert.deepEqual(t('<w>α</w> <choice><abbr>κ̅ς̅</abbr><expan>κύριος</expan></choice>', '<choice><sic>τω</sic><corr>τῷ</corr></choice><note>see <hi>x</hi></note>', 'a &amp; <w cert="low">b</w>').lines.map(x => x.text), ['α κ̅ς̅', 'τω', 'a & b']);
 	assert.deepEqual(t('a<gap/>', '<unclear>b</unclear>', '<supplied>c</supplied>', '<add>d</add>', '').left.map(x => x.why), ['lost letters', 'doubtful letters', 'supplied letters', 'a correction in the manuscript', 'no text']);
@@ -162,5 +185,16 @@ test('the loop: fetch, read, correct, train, and read the next page with the new
 		assert.deepEqual(text().map(g => g.image), ['95.jpg', '96.jpg']); assert.deepEqual(text()[0].lines.map(l => l.text), before.lines.map(l => l.text), 'the corrected page is as it was');
 		assert.equal(text()[1].lines.filter(l => /of teyt/.test(l.text)).length, 22); await fine('approve', d, 'transcribe'); assert.equal(P().phases.transcribe.status, 'approved'); assert.equal(T3ED.isStale(P(), 'transcribe'), false);
 		assert.match(await fine('kraken-sheet', d), /correct-96\.html/); assert.deepEqual(Object.keys(P().linesChecked), ['95.jpg']);
+
+		// the third page has its text area drawn in the browser
+		await fine('iiif-pages', d, '--manifest', M, '--pages', '97'); env.FAKE_WORD = 'third';
+		const put = f => { const p = P(); f(p); fs.writeFileSync(path.join(d, 'project.json'), JSON.stringify(p)); }, third = ['kraken', d, '--add', '--no-check', '--python', py, '--model', 'one'], area = { box: [290, 195, 710, 500], lines: [], drawn: true };
+		put(p => { p.lineBoxes = { 'R3/97.jpg': { width: 1000, height: 1000, columns: [area], asked: true } }; }); const kept = JSON.stringify(P());
+		assert.match(await fine(...third), /a model's and nobody has moved them/); fs.writeFileSync(path.join(d, 'project.json'), kept); put(p => { delete p.lineBoxes['R3/97.jpg'].asked; });
+		assert.match(await fine(...third), /R3\/97\.jpg: 1 column, 10 lines, found in the text area drawn there/); assert.equal(text()[2].lines.length, 10);
+		// and its lines set by hand afterwards
+		put(p => { p.lineBoxes['R3/97.jpg'].columns = [{ box: area.box, lines: Array.from({ length: 10 }, (_, i) => [300, 187 + 30 * i, 700, 217 + 30 * i]) }]; });
+		assert.match(await fine('kraken-sheet', d, '--page', '97'), /97\.jpg: the lines are cut as set in Line boxes/); assert.match(fs.readFileSync(path.join(d, 'correct-97.html'), 'utf8'), /300,187 700,187 700,217 300,217/);
+		put(p => { p.lineBoxes['R3/97.jpg'].columns[0].lines.pop(); }); assert.match(await fine('kraken-sheet', d, '--page', '97'), /the text has 10 lines and Line boxes 9/);
 	} finally { srv.closeAllConnections(); srv.close(); fs.rmSync(base, { recursive: true, force: true }); }
 });

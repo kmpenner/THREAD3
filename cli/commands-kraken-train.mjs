@@ -35,13 +35,21 @@ async function pageImage(url, width) {
 	throw new Error(`the library refused the image (${status})`);
 }
 
+const materialOf = (p, name) => { const m = (p.materials || []).find(m => (m.images || []).some(i => i.name === name)); if (!m) throw new Error(`the image ${name} is no longer in the project`); return m; };
+// a page with its lines where the editor has set them in the browser, which are better than those Kraken found
+function byBoxes(p, m, g) {
+	const rec = (p.lineBoxes || {})[`${m.id}/${g.image}`], set = T3ED.placeByBoxes(g, rec);
+	if (set) console.log(`${g.image}: the lines are cut as set in Line boxes.`);
+	else if (rec && !rec.asked && T3ED.lineCount(rec)) console.log(`${g.image}: the text has ${many(g.lines.length, 'line')} and Line boxes ${T3ED.lineCount(rec)}, or they do not stand in the same places, so the lines are cut as Kraken found them.`);
+	return set || g;
+}
 // the corrected pages of a project, as training lines
 function corrected(dir) {
 	const p = load(dir), done = p.linesChecked || {}, out = [];
 	for (const g of T3ED.pageLines(textOf(p, 'transcribe'), textOf(p, 'layout'))) {
 		const c = done[g.image];
 		if (!c) continue;
-		const m = (p.materials || []).find(m => (m.images || []).some(i => i.name === g.image)), t = T3ED.trainingLines(g, { skip: c.unsure });
+		const m = materialOf(p, g.image), set = byBoxes(p, m, g), t = T3ED.trainingLines(set, { skip: c.unsure });
 		out.push({ dir, image: g.image, key: `${m.id}/${g.image}`, p, width: g.width, height: g.height, ...t });
 	}
 	return { p, pages: out };
@@ -138,10 +146,10 @@ export const krakenTrainCommands = {
 			return;
 		}
 		if (!pages.length) throw new Error('no line of this text has a known place on an image');
-		const g = o.page ? pages.find(g => g.image === o.page || g.image.replace(/\.\w+$/, '') === String(o.page)) : pages.find(g => !done[g.image]);
+		let g = o.page ? pages.find(g => g.image === o.page || g.image.replace(/\.\w+$/, '') === String(o.page)) : pages.find(g => !done[g.image]);
 		if (!g) throw new Error(o.page ? `no page ${o.page} in the text; it has ${pages.map(g => g.image).join(', ')}` : 'every page read so far has been corrected');
-		const m = p.materials.find(m => (m.images || []).some(i => i.name === g.image));
-		if (!m) throw new Error(`the image ${g.image} is no longer in the project`);
+		const m = materialOf(p, g.image);
+		g = byBoxes(p, m, g);
 		const b = await bytes(imageOf(p, `${m.id}/${g.image}`)), out = path.resolve(typeof o.out === 'string' ? o.out : path.join(dir, `correct-${g.image.replace(/\.\w+$/, '')}.html`));
 		const lines = T3ED.trainingLines({ lines: g.lines.map(l => ({ ...l, raw: l.raw.replace(/<\/?(?:unclear|supplied|gap|add|del|subst|space|damage|surplus|hi)\b[^>]*>/g, '') })) }).lines;
 		fs.writeFileSync(out, sheetHTML({ project: p.id, page: g.image, title: `${p.item.witness}, ${g.image.replace(/\.\w+$/, '')}`, language: p.item.language || '', rtl: T3ED.textDir(p.item.language || '') === 'rtl', width: g.width, height: g.height,

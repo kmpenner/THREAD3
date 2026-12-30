@@ -45,7 +45,7 @@ var Boxes = (function() {
 		img.onload = function() {
 			var have = P.lineBoxes && P.lineBoxes[x.key];
 			st = { m: x.m, im: x.im, key: x.key, img: img, sel: null, undo: [], redo: [],
-				data: have ? JSON.parse(JSON.stringify({ width: have.width, height: have.height, columns: have.columns, words: have.words, graft: have.graft })) : { width: img.naturalWidth, height: img.naturalHeight, columns: [] } };
+				data: have ? JSON.parse(JSON.stringify({ width: have.width, height: have.height, columns: have.columns, words: have.words, graft: have.graft, asked: have.asked ? JSON.stringify(have.columns) : undefined })) : { width: img.naturalWidth, height: img.naturalHeight, columns: [] } };
 			$('#t3bSend').prop('checked', !!(have && have.sendCrops));
 			draw();
 		};
@@ -258,6 +258,8 @@ var Boxes = (function() {
 		T3LLM.complete({ parts: [{ type: 'image_url', image_url: { url: url } }, { type: 'text', text: T3ED.modelBoxesPrompt(+$('#t3bCols').val() || 1) }] }, { settings: { effort: 'low' } }).then(function(r) {
 			var b = T3ED.parseModelBoxes(r.text, w, h);
 			if (!T3ED.lineCount(b)) { msg('The model returned no boxes I could read.'); return; }
+			// until something is moved they are the model's, which is too rough for Kraken to read by
+			b.asked = JSON.stringify(b.columns);
 			st.data = b; st.sel = null; draw();
 			msg(T3ED.lineCount(b) + ' lines from the model' + (r.usage && r.usage.cost ? ' ($' + (+r.usage.cost).toFixed(3) + ')' : '') + '. Check them: model boxes are often tight or shifted.');
 		}, function(e) { msg('The model call failed: ' + (e && e.message || e)); });
@@ -296,6 +298,7 @@ var Boxes = (function() {
 		if (!st) return;
 		P.lineBoxes = P.lineBoxes || {};
 		var rec = { width: st.data.width, height: st.data.height, columns: st.data.columns, words: st.data.words, graft: st.data.graft, sendCrops: $('#t3bSend').prop('checked') };
+		if (st.data.asked && st.data.asked === JSON.stringify(st.data.columns)) rec.asked = true;
 		try { rec.crops = crops(); } catch (e) { msg('Saved the boxes, but this image\'s server does not allow cropping, so no line crops go to the model.'); }
 		P.lineBoxes[st.key] = rec;
 		save();

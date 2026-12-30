@@ -128,9 +128,11 @@ export const krakenCommands = {
 			try { await find(); } catch (e) { if (!finder || o.lines) throw e; own(e); await find(); }
 			let version = '';
 			const pages = images.map((im, i) => {
-				const s = read(at(`${i}.seg.json`)), rows = o['one-column'] ? T3ED.columnRows(s.lines, s.size[0], s.size[1], { rtl }) : null;
-				if (o['one-column'] && !rows) console.log(`  ${im.key}: no single main column was seen, so its lines are sorted in the usual way`);
-				const a = rows ? { columns: [rows], outside: [], split: 0, initials: [], apart: [], rows: true } : T3ED.arrangeLines(s.lines, s.size[0], s.size[1], { rtl });
+				const s = read(at(`${i}.seg.json`)), rec = o['ignore-boxes'] ? null : (p.lineBoxes || {})[im.key], set = T3ED.boxRows(rec, s.size[0], s.size[1], { rtl, lines: s.lines });
+				if (rec && rec.asked) console.log(`  ${im.key}: its line boxes are a model's and nobody has moved them, so they are not used`);
+				const rows = !set && o['one-column'] ? T3ED.columnRows(s.lines, s.size[0], s.size[1], { rtl }) : null;
+				if (!set && o['one-column'] && !rows) console.log(`  ${im.key}: no single main column was seen, so its lines are sorted in the usual way`);
+				const a = set ? { columns: set.columns, outside: [], split: 0, initials: [], apart: [], set } : rows ? { columns: [rows], outside: [], split: 0, initials: [], apart: [], rows: true } : T3ED.arrangeLines(s.lines, s.size[0], s.size[1], { rtl });
 				version = s.version;
 				let id = 0;
 				a.columns.forEach(c => c.forEach(l => { l.id = id++; }));
@@ -139,7 +141,7 @@ export const krakenCommands = {
 				return { image: im.name, key: im.key, w: s.size[0], h: s.size[1], ...a, count: body, all: id, cut: cutLines([...a.columns.flat(), ...a.apart.flatMap(z => z.lines)]).length };
 			});
 			for (const g of pages.filter(g => !g.rows)) {
-				console.log(`  ${g.key}: ${many(g.columns.length, 'column')}, ${many(g.count, 'line')}${g.split ? `; ${many(g.split, 'line')} ran across two columns and ${g.split > 1 ? 'were' : 'was'} cut` : ''}${g.initials.length ? `; ${many(g.initials.length, 'large initial')} set aside, so check that line's first letter` : ''}`);
+				console.log(`  ${g.key}: ${many(g.columns.length, 'column')}, ${many(g.count, 'line')}${g.set ? `, ${[g.set.lines && 'as set in Line boxes', g.set.areas && 'found in the text area drawn there'].filter(Boolean).join(' or ')}; the rest of the page is not read` : ''}${g.split ? `; ${many(g.split, 'line')} ran across two columns and ${g.split > 1 ? 'were' : 'was'} cut` : ''}${g.initials.length ? `; ${many(g.initials.length, 'large initial')} set aside, so check that line's first letter` : ''}`);
 				if (g.cut) console.log(`    ${many(g.cut, 'line')} found with only the foot of the letters in ${g.cut === 1 ? 'its' : 'their'} outline: expect gibberish there.${finder ? " Try again with Kraken's own line finder: --lines own --replace" : ''}`);
 				if (g.apart.length) console.log(`    Kept apart from the text: ${g.apart.map(z => `${{ apparatus: 'apparatus', margin: 'margin', header: 'running head', footer: 'foot of the page' }[z.role]}, ${many(z.lines.length, 'line')}`).join('; ')}`);
 				if (g.outside.length) console.log(`    Not read, outside the text: ${g.outside.map(l => `${Math.round(l.b[0][0] / g.w * 100)}% across, ${Math.round(l.b[0][1] / g.h * 100)}% down`).join('; ')}`);

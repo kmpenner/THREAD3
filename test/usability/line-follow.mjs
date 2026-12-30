@@ -122,6 +122,19 @@ export const blocks = [
 			await press('t3bOut'); await press('t3bOut'); await press('t3bOut'); await press('t3bSave');
 			const saved = await page.evaluate(() => { const r = P.lineBoxes['M1/1.png']; return { n: r.crops.length, extra: Object.keys(r).sort().join() }; });
 			check('Line boxes: the saved record holds the edited lines and no history', saved.n === 3 && !/undo|redo|tool/.test(saved.extra), JSON.stringify(saved));
+			// a model's own boxes are marked as such until something is moved, also when the page is opened again
+			const asked = await page.evaluate(async () => {
+				const real = T3LLM.complete, out = [], save = () => { document.getElementById('t3bSave').click(); out.push(P.lineBoxes['M1/1.png'].asked === true); };
+				const settle = () => new Promise(r => setTimeout(r, 300));
+				T3LLM.complete = () => Promise.resolve({ text: '[{"col":1,"line":1,"box_2d":[100,100,150,900]},{"col":1,"line":2,"box_2d":[200,100,250,900]}]' });
+				try {
+					document.getElementById('t3bAsk').click(); await settle(); save();
+					$('#t3bImg').trigger('change'); await settle(); save();
+					Boxes._state().sel = { col: 0, line: 1 }; document.getElementById('t3bDel').click(); save();
+				} finally { T3LLM.complete = real; }
+				return out;
+			});
+			check('Line boxes: a model\'s boxes are marked as its own until one is changed', asked.join() === 'true,true,false', JSON.stringify(asked));
 		} finally {
 			await page.evaluate(async b => {
 				await Store.del('line-tools-test'); await loadProjects();

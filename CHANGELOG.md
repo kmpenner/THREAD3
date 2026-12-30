@@ -8,7 +8,8 @@
   corrected pages, here or on another computer. It is kept only if it reads lines it was
   not taught better than the model it began from. `kraken --add` then reads the next
   pages and leaves the others alone. `kraken --one-column` finds the text of a page with
-  notes written all round it. An Ethiopic model is suggested for Ethiopic texts.
+  notes written all round it. Text areas and lines set in Line boxes are used for reading
+  and training. An Ethiopic model is suggested for Ethiopic texts.
 - Materials takes a PDF, such as a book downloaded from Google Books: look through it,
   give the pages, and they are added as page images with the file, the pages and the
   source recorded. The PDF itself is not kept. `pdf-pages` does the same on the command
