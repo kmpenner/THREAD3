@@ -117,7 +117,7 @@
 			cuts[k] = [j, to];
 			if (g.jumps[k] && g.jumps[k][j] >= 0) j = g.jumps[k][j];
 		}
-		var at = function(x) { return x < all.length ? all[x].at : known.length; }, sum = 0, len = 0, doubt = [], gapAt = function(x) { return known.slice(at(hit.a + x - 1), at(hit.a + x)); }, newLine = function(x) { return gapAt(x).indexOf(BREAK) >= 0; };
+		var at = function(x) { return x < 0 ? 0 : x < all.length ? all[x].at : known.length; }, sum = 0, len = 0, doubt = [], gapAt = function(x) { return known.slice(at(hit.a + x - 1), at(hit.a + x)); }, newLine = function(x) { return gapAt(x).indexOf(BREAK) >= 0; };
 		// the line breaks of the known text are those of this page if most of the lines end at one, or a letter or two from it
 		var ends = cuts.filter(Boolean).map(function(c) { return c[1]; }), theirs = function(x) { return [0, -1, 1, -2, 2].map(function(d) { return x + d; }).filter(newLine)[0]; }, own = ends.length > 2 && ends.filter(function(x) { return theirs(x) !== undefined; }).length >= ends.length * .7;
 		// where two lines meet, ends a letter or two away can fit as well: then the end of a word is taken, if only one is there

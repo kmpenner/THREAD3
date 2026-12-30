@@ -43,6 +43,8 @@ test('each line gets its stretch, wherever the page stands and whatever the scri
 test('line breaks of the known text settle where a line ends, but only when they are those of this page', () => {
 	const w = book(GREEK, 1200, 9), L = linesOf(w, 600, 20), cut = n => w.map((x, i) => (i && i % n === 0 ? '<lb/>' : '') + `<w>${x}</w>`).join('');
 	const same = T3ED.matchKnown(read(L, GREEK), T3ED.knownText(`<ab>${cut(6)}</ab>`)); assert.deepEqual(same.lines.map(l => l.text), L); assert.ok(same.lines.filter(l => !l.why).length >= 18);
+	const top = linesOf(w, 0, 20), alone = (a, b) => T3ED.knownText(`<ab><lb/>${w.slice(a, b).map((x, i) => (i && i % 6 === 0 ? '<lb/>' : '') + `<w>${x}</w>`).join('')}</ab>`);
+	assert.deepEqual(T3ED.matchKnown(read(top, GREEK), alone(0, 1200)).lines.map(l => l.text), top, 'a page at the very beginning of the text'); assert.deepEqual(T3ED.matchKnown(read(L, GREEK), alone(600, 720)).lines.map(l => l.text), L, 'a text of this page alone');
 	const other = T3ED.matchKnown(read(L, GREEK), T3ED.knownText(`<ab>${cut(7)}</ab>`)), none = T3ED.matchKnown(read(L, GREEK), w.join(' ')); assert.deepEqual(other.lines.map(l => [l.text, l.why]), none.lines.map(l => [l.text, l.why]));
 });
 test('another text is refused, and so is a reading too short to tell', () => {
