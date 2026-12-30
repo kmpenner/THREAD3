@@ -132,6 +132,12 @@ Open the **Materials** tab in the right-hand panel and click **Add material…**
     - If you change a line after correcting its page, that line is no longer taught. Make the correction page again to check it.
     - Training needs a graphics card to be quick. `--on HOST` trains on another computer that you reach with SSH and that has Kraken; the images of the corrected pages are copied there and removed afterwards. `--pause-service NAME` stops a user service there that is filling the card, and starts it again at the end. `--minutes` sets the longest time.
     - The model is kept with a record of the pages it was made from. It carries the licence of the model it began from.
+  - **If your manuscript is already transcribed elsewhere**, you need not type its pages again to teach Kraken. This is on the command line. Read the pages with `kraken` first; a rough reading is enough. Then `kraken-match DIR --text FILE --diplomatic` finds where each page and each line stands in that transcription, and puts its text there. `FILE` is TEI or plain text, or a folder of such files, and may hold far more than your pages.
+    - Use only a **diplomatic** transcription of this same manuscript: what this scribe wrote, in this scribe's spelling. `--diplomatic` is your word for that. The text of an edition would teach Kraken letters that are not on the page.
+    - `--show` prints the lines and changes nothing. `--pages p7,p8` takes only those pages. `--no-marks` leaves out the accents, when the transcription has accents that the manuscript does not.
+    - A text that does not fit the page is refused. Where a line is not certain, THREAD3 says why. Lines with lost, doubtful or corrected letters, and lines that hardly resemble the reading, keep Kraken's reading. If the transcription has the line breaks of the manuscript, they are used, and far fewer lines are left uncertain.
+    - **Matched is not checked.** Every word is marked uncertain in Curate, and Kraken is not taught from the page yet. `kraken-sheet DIR` shows each line under its image, with the known text to choose where a line was left out, and gives you the corrections only when you have ticked that you compared every line. Accents above all may stand in the transcription and not on the page. Then go on to `kraken-train`.
+    - Pages you have already corrected are left alone.
   - **Find out which model reads your manuscript best**, before you pay for all of it. This is on the command line. Correct two or three typical pages with `kraken-sheet` first (steps 1 to 3 above); they are the answer key. Then name what to compare: `model-trial DIR --model ID --model ID --kraken NAME`. Leave out the models or Kraken if you want only one kind. `--pages p7,p8` chooses among the corrected pages.
     - Nothing is run yet. THREAD3 lists the models, the pages and the estimated cost. To run it, add `--run --cap 2`, with the most you allow in dollars; a trial that could cost more is refused. The key is read from `OPENROUTER_API_KEY` in your shell. The page images are sent to the models you name.
     - Every model gets the same prompt and the page image, and is not shown your text. Each page is read once. The replies are kept, so running the trial again costs nothing for the pages already read.
@@ -617,6 +623,7 @@ node cli/thread3.mjs ingest DIR STAGE                       # verifies hashes, r
 node cli/thread3.mjs import DIR --file FILE [--language L]    # TEI, PAGE, ALTO or hOCR
 node cli/thread3.mjs kraken DIR --language L [--model M]     # read the images with your own Kraken, ready for linecheck
 node cli/thread3.mjs iiif-pages DIR --manifest URL --pages 95-97 # pages of a IIIF manifest as images
+node cli/thread3.mjs kraken-match DIR --text FILE --diplomatic # take the lines from a transcription that exists
 node cli/thread3.mjs kraken-sheet DIR [--take FILE.json]     # editor corrects the reading by hand
 node cli/thread3.mjs kraken-train DIR --name N [--from M]    # teach Kraken the hand from the corrected pages
 node cli/thread3.mjs model-trial DIR --model ID [--run --cap USD] # which model reads your corrected pages best

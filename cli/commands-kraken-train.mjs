@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fs, path, ROOT, T3ED, load, save, sha } from './lib.mjs';
 import { bytes, imageOf, textOf } from './commands-check.mjs';
 import { DATA, findModel, krakenPython, python, putText } from './commands-kraken.mjs';
+import { unchecked } from './commands-kraken-match.mjs';
 import { sheetHTML } from './kraken-sheet.mjs';
 
 const UA = { 'User-Agent': 'THREAD3' }, many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`, pause = ms => new Promise(r => setTimeout(r, ms));
@@ -144,9 +145,11 @@ export const krakenTrainCommands = {
 			const g = pages.find(g => g.image === d.page) || all.untied.find(g => g.image === d.page), size = g && (g.lines.length || g.lines);
 			if (!g) throw new Error(`the page ${d.page} is not in the text`);
 			if ((g.tied || d.boxes) && d.matched !== true) throw new Error('these corrections do not say that every line stands under its own image. Tick that on the correction page, or set the boxes right in Line boxes and make the page again');
+			const met = g.image && Array.isArray(g.lines) ? unchecked(p, g) : null;
+			if (met && d.matched !== true) throw new Error('these lines took their text from a known transcription, and the corrections do not say that you compared them with the image. Make the correction page again, and tick that on it');
 			const r = T3ED.takeLines(all.work, d.lines), unsure = d.lines.filter(l => l.unsure).map(l => l.id), note = `${d.page} corrected against the image by the editor: ${r.changes.length} of ${size} lines changed.`;
 			// the first reading, and whose it was, stay on record through a second round of corrections
-			const old = done[d.page] || {}, again = l => old.was && old.was[l.id] !== undefined && (old.texts || {})[l.id] === flat(l.read), by = d.lines.some(again) ? old.readBy : readerOf(p);
+			const old = done[d.page] || met || {}, again = l => old.was && old.was[l.id] !== undefined && (old.texts || {})[l.id] === flat(l.read), by = d.lines.some(again) ? old.readBy : readerOf(p);
 			const was = Object.fromEntries(d.lines.map(l => [l.id, again(l) ? old.was[l.id] : flat(l.read)]));
 			const now = T3ED.untie(r.xml);
 			if (now !== work) putText(p, 'transcribe', now, note, 'the editor');
@@ -155,7 +158,7 @@ export const krakenTrainCommands = {
 			save(dir, p);
 			console.log(note + (unsure.length ? ` ${many(unsure.length, 'line')} marked unsure will not be used for training.` : ''));
 			for (const h of r.held) console.log(`  not changed, ${h.id}: ${h.why}\n    ${h.text}`);
-			const e = d.lines.filter(l => !l.unsure).reduce((s, l) => { const x = T3ED.readingErrors(l.read, l.corrected); for (const k in s) s[k] += x[k]; return s; }, { letters: 0, wrong: 0, marks: 0, marksWrong: 0 });
+			const e = d.lines.filter(l => !l.unsure).reduce((s, l) => { const x = T3ED.readingErrors(met ? was[l.id] : l.read, l.corrected); for (const k in s) s[k] += x[k]; return s; }, { letters: 0, wrong: 0, marks: 0, marksWrong: 0 });
 			console.log(`The reading had ${e.wrong} of ${e.letters} letters wrong (${pct(e.wrong, e.letters)})${e.marks ? ` and ${e.marksWrong} of ${e.marks} accents and marks (${pct(e.marksWrong, e.marks)})` : ''}.`);
 			if (p.phases.transcribe.status !== 'approved') console.log(`The corrected text is a draft. To approve it: approve ${dir} transcribe`);
 			return;
@@ -165,12 +168,12 @@ export const krakenTrainCommands = {
 		if (!pages.length) throw new Error(all.untied.length ? `no line of this text has a known place on an image. ${all.untied.map(g => `Page ${g.page || g.image}: ${g.why}`).join('. ')}` : 'no line of this text has a known place on an image');
 		let g = o.page ? pages.find(g => g.image === o.page || g.image.replace(/\.\w+$/, '') === String(o.page)) : pages.find(g => !done[g.image]);
 		if (!g) throw new Error(o.page ? `no page ${o.page} in the text; it has ${pages.map(g => g.image).join(', ')}` : 'every page read so far has been corrected');
-		const m = materialOf(p, g);
+		const m = materialOf(p, g), met = unchecked(p, g);
 		g = byBoxes(p, m, g);
 		const b = await bytes(imageOf(p, `${m.id}/${g.image}`)), out = path.resolve(typeof o.out === 'string' ? o.out : path.join(dir, `correct-${g.image.replace(/\.\w+$/, '')}.html`));
 		const lines = T3ED.trainingLines({ lines: g.lines.map(l => ({ ...l, raw: l.raw.replace(/<\/?(?:unclear|supplied|gap|add|del|subst|space|damage|surplus|hi|g)\b[^>]*>/g, '') })) }).lines;
-		fs.writeFileSync(out, sheetHTML({ project: p.id, page: g.image, title: `${p.item.witness}, ${g.image.replace(/\.\w+$/, '')}`, language: p.item.language || '', rtl: T3ED.textDir(p.item.language || '') === 'rtl', width: g.width, height: g.height, boxes: g.tied ? boxMark(g) : undefined,
-			image: `data:image/${{ '.png': 'png', '.webp': 'webp', '.tif': 'tiff' }[EXT(b)] || 'jpeg'};base64,${b.toString('base64')}`, lines: lines.map(l => ({ id: l.id, read: l.text, points: l.points })) }));
+		fs.writeFileSync(out, sheetHTML({ project: p.id, page: g.image, title: `${p.item.witness}, ${g.image.replace(/\.\w+$/, '')}`, language: p.item.language || '', rtl: T3ED.textDir(p.item.language || '') === 'rtl', width: g.width, height: g.height, boxes: g.tied ? boxMark(g) : undefined, from: met ? met.from : undefined,
+			image: `data:image/${{ '.png': 'png', '.webp': 'webp', '.tif': 'tiff' }[EXT(b)] || 'jpeg'};base64,${b.toString('base64')}`, lines: lines.map(l => ({ id: l.id, read: l.text, points: l.points, ...(met && met.weak[l.id] ? { why: met.weak[l.id].why, known: met.weak[l.id].text } : {}) })) }));
 		console.log(`${out}: ${many(lines.length, 'line')} of ${g.image}. Open it in a browser, correct the lines, and press Download corrections.\nThen: kraken-sheet ${dir} --take FILE.json`);
 	},
 

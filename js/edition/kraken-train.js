@@ -225,7 +225,7 @@
 	function pageLines(work, layout) {
 		var fac = /<surface\b/.test(work) ? '' : (String(layout || '').match(/<facsimile\b[\s\S]*<\/facsimile>/) || [''])[0];
 		// a note or a running head can hold line breaks of its own: those are not lines of the text
-		work = work.replace(/<(note|fw)\b[^>]*[^\/>]>[\s\S]*?<\/\1>/g, '');
+		work = work.replace(/<(note|fw)\b(?:[^>]*[^\/>])?>[\s\S]*?<\/\1>/g, '');
 		return layoutPagesOf(fac + work).map(function(s, i) { return { page: i + 1, image: s.image, width: s.width, height: s.height, lines: s.lines }; });
 	}
 	function tiePages(project, work, layout) {
@@ -233,7 +233,7 @@
 		known.forEach(function(g) { g.lines.forEach(function(l) { have[l.id] = 1; }); });
 		(project.materials || []).forEach(function(m) { (m.images || []).forEach(function(im) { if (im.url) keys.push(m.id + '/' + im.name); }); });
 		var start = function(t) { cur = { k: ++k, tag: t, n: (/\bn="([^"]*)"/.exec(t) || [])[1] || '', cols: [], fresh: true, own: false, placed: false }; list.push(cur); };
-		work = work.replace(/<facsimile\b[\s\S]*?<\/facsimile>|<(note|fw)\b[^>]*[^\/>]>[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<(pb|cb|lb)\b[^>]*>/g, function(t, a, name) {
+		work = work.replace(/<facsimile\b[\s\S]*?<\/facsimile>|<(note|fw)\b(?:[^>]*[^\/>])?>[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<(pb|cb|lb)\b[^>]*>/g, function(t, a, name) {
 			if (name === 'pb') start(t);
 			else if (name === 'cb') { if (cur) cur.fresh = true; }
 			else if (name === 'lb') {
@@ -297,7 +297,7 @@
 	function takeLines(work, lines) {
 		var changes = [], held = [], gone = [], want = {}, later = [];
 		lines.forEach(function(l) { want[l.id] = l; });
-		var xml = work.replace(/(<lb\b[^>]*\bfacs="#([^"]+)"[^>]*>)((?:<(?:note|fw)\b[^>]*[^\/>]>[\s\S]*?<\/(?:note|fw)>|[\s\S])*?)(?=\s*(?:<lb\b|<pb\b|<cb\b|<\/ab>|<\/p>|<\/div>|<\/body>|$))/g, function(all, lb, id, raw) {
+		var xml = work.replace(/(<lb\b[^>]*\bfacs="#([^"]+)"[^>]*>)((?:<(?:note|fw)\b(?:[^>]*[^\/>])?>[\s\S]*?<\/(?:note|fw)>|[\s\S])*?)(?=\s*(?:<lb\b|<pb\b|<cb\b|<\/ab>|<\/p>|<\/div>|<\/body>|$))/g, function(all, lb, id, raw) {
 			var l = want[id];
 			if (!l) return all;
 			delete want[id];

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `kraken-match`, on the command line, saves retyping when a manuscript is already
+  transcribed elsewhere. Kraken's rough reading finds where each page and line stands in
+  that transcription, in any script, and the line takes its text from there. A text that does
+  not fit is refused, and uncertain lines are listed with the reason. Nothing matched is
+  taught to Kraken until the editor has compared every line with its image.
+- Running heads and notes whose tags have no attributes were taken for lines of the text
+  when pages were corrected or taught to Kraken. They are now left out.
 - `model-trial`, on the command line, shows which model reads your manuscript best. The
   models you name, and your own Kraken, each read the pages you have corrected, once and
   without seeing your text. You get the wrong letters, the wrong accents and the cost of a

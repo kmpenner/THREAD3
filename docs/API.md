@@ -451,6 +451,12 @@ Key entry points by concern:
   `trainingLines(page, { skip })` returns `{ lines, left }`, only lines whose every letter is visible on the page;
   `holdOut(pages, test)` divides them into `{ train, dev, test, how }`; `readingErrors(read, truth)` counts letters and
   accents apart; and `pageXMLOf(surface, date)` writes one page as PAGE XML.
+- **A transcription that exists already:** `knownText(source)` takes the text of a TEI file, or of a plain one, as it stands on
+  the page; U+E000 stands where letters are lost, doubtful, supplied or corrected, and U+E001 where the source begins a line.
+  `matchKnown(lines, known, { marks })` lays roughly read lines (`{ id, text }`) along it, in any script, and returns
+  `{ lines: [{ id, text, like, why, from, to }], from, to, like, gain, chance, fits }`. `text` is null for a line with no place in it, `why`
+  says what a person must look at, and `fits` is false when the reading is no more like the text than chance would make it.
+  Matches are kept in `project.linesMatched`, by page.
 - **A trial of models on the editor's own pages:** `trialReading(reply)` takes the text of the page out of a model's reply.
   `trialScore(read, lines)` compares a whole page with its corrected lines (`{ text, counted }`) and returns
   `{ letters, wrong, added, marks, marksWrong, byLine }`; capitals, forms of sigma, punctuation, spaces and line ends are not compared, and a
@@ -720,7 +726,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (487)
+## Appendix A. `T3ED` exports in full (489)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -795,6 +801,7 @@ checkPages, checkSheets, draftCheckPrompt, readDraftCheck, correctLines, recordD
 KRAKEN_MODELS, krakenModel, arrangeLines, krakenPAGE,
 pickCanvases, columnRows, mainBlock, boxRows, placeByBoxes, addPages, lastPage, pageLines, tiePages, untie, trainingLines, takeLines, readingErrors, holdOut, pageXMLOf,
 trialReading, trialScore, trialCost, trialSurer,
+knownText, matchKnown,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

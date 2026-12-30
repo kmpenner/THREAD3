@@ -39,10 +39,11 @@ import { exscriptorCommands } from './commands-exscriptor.mjs';
 import { checkCommands } from './commands-check.mjs';
 import { krakenCommands } from './commands-kraken.mjs';
 import { krakenTrainCommands } from './commands-kraken-train.mjs';
+import { krakenMatchCommands } from './commands-kraken-match.mjs';
 import { modelTrialCommands } from './commands-model-trial.mjs';
 import { pdfPagesCommands } from './commands-pdfpages.mjs';
 
-const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...krakenTrainCommands, ...modelTrialCommands, ...pdfPagesCommands };
+const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...krakenTrainCommands, ...krakenMatchCommands, ...modelTrialCommands, ...pdfPagesCommands };
 
 const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   dss DIR --tf TFDIR --scroll ACRONYM [--fragment F[,F]] [--label L]
@@ -93,6 +94,9 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
       Text areas and lines set in Line boxes in the browser are used, unless --ignore-boxes
   iiif-pages DIR --manifest URL|FILE (--list | --pages 95-97,101r) [--width N] [--label L]
       add pages of a IIIF manifest as page images at full size, by the manifest's own page labels
+  kraken-match DIR --text FILE|FOLDER (--diplomatic | --show) [--pages p7,p8] [--no-marks]
+      for a manuscript already transcribed elsewhere: find each line's place in that text by Kraken's rough reading, and
+      put its text there, to be checked with kraken-sheet. A text that does not fit is refused; --show changes nothing
   kraken-sheet DIR [--page NAME] [--out FILE.html] | --take FILE.json
       (editor) a page to correct the reading by hand, each line under its image; --take puts the corrections in the text
   kraken-train DIR [DIR ...] --name NAME [--from MODEL] [--test NAME,...] [--on HOST] [--pause-service S] [--minutes 60]

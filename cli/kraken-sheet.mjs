@@ -22,6 +22,7 @@ function page() {
 		const k = kept[l.id], t = $('t' + i), same = k && k[0] === l.read;
 		t.value = same ? k[1] : l.read; $('u' + i).checked = !!(same && k[2]);
 		t.oninput = show; t.onfocus = () => { last = t; }; $('u' + i).onchange = show; $('r' + i).onclick = () => { t.value = l.read; show(); };
+		if ($('k' + i)) $('k' + i).onclick = () => { t.value = l.known; show(); };
 	});
 	document.querySelectorAll('[data-mark]').forEach(b => {
 		b.onmousedown = e => e.preventDefault();
@@ -34,7 +35,8 @@ function page() {
 			last.value = head + last.value.slice(at); last.focus(); last.setSelectionRange(head.length, head.length); show();
 		};
 	});
-	// lines matched to the boxes by their number alone: the editor says whether they stand under their own images
+	// lines matched to the boxes by their number alone, or to a known text by a rough reading: the editor says that they
+	// stand under their own images
 	const same = $('same');
 	if (same) { same.checked = false; $('save').disabled = true; same.onchange = () => { $('save').disabled = !same.checked; }; }
 	$('save').onclick = () => {
@@ -67,9 +69,9 @@ input[type=text]{flex:1;min-width:200px;font:26px "Gentium Plus","SBL Greek","SB
 input.changed{border-color:#b45309;background:#fff7ed}.unsure{white-space:nowrap}button{font:inherit;padding:4px 10px}#whole{display:none}.check{border-left:4px solid #b45309;background:#fff7ed;padding:6px 10px}</style></head>
 <body><header><h1>${esc(d.title)}</h1>
 <p>Correct each line to match the image: only what you can see on the page, in the manuscript's own spelling, even where an edition differs. Tick <b>unsure</b> where you cannot tell, and empty a line that is not part of the text. Your changes are kept in this browser.</p>
-${d.boxes ? `<p class="check"><b>First, compare the first and last lines with their images.</b> The lines were matched to the line boxes by number only, so all of them can be one or two lines off. If they are, correct nothing here: set the boxes right in Line boxes, save, and make this page again.<br><label><input type="checkbox" id="same"> Every line stands under its own image</label></p>\n` : ''}${greek ? `<p>On the letter before the cursor: ${MARKS.map(([n, c]) => `<button type="button" data-mark="${c}" title="Add or remove ${n}">${n}</button>`).join(' ')}</p>\n` : ''}<p><button type="button" id="save"><b>Download corrections</b></button> <span id="said" role="status"></span></p></header>
+${d.boxes ? `<p class="check"><b>First, compare the first and last lines with their images.</b> The lines were matched to the line boxes by number only, so all of them can be one or two lines off. If they are, correct nothing here: set the boxes right in Line boxes, save, and make this page again.<br><label><input type="checkbox" id="same"> Every line stands under its own image</label></p>\n` : ''}${d.from ? `<p class="check"><b>These lines come from ${esc(d.from)}, not from a reading of this image.</b> A machine matched them to the page. The scribe may have written something else, and accents may stand in the text that are not on the page: go by the image.${d.boxes ? '' : `<br><label><input type="checkbox" id="same"> I have compared every line with its image</label>`}</p>\n` : ''}${greek ? `<p>On the letter before the cursor: ${MARKS.map(([n, c]) => `<button type="button" data-mark="${c}" title="Add or remove ${n}">${n}</button>`).join(' ')}</p>\n` : ''}<p><button type="button" id="save"><b>Download corrections</b></button> <span id="said" role="status"></span></p></header>
 <img id="whole" alt="" src="${d.image}">
-${d.lines.map((l, i) => `<section><canvas id="c${i}" role="img" aria-label="Line ${i + 1}"></canvas><div class="row"><label for="t${i}">${i + 1}</label><input type="text" id="t${i}"${dir} spellcheck="false" autocomplete="off" autocapitalize="off"><label class="unsure"><input type="checkbox" id="u${i}"> unsure</label><button type="button" id="r${i}" aria-label="Undo the changes to line ${i + 1}">Undo</button></div></section>`).join('\n')}
+${d.lines.map((l, i) => `<section><canvas id="c${i}" role="img" aria-label="Line ${i + 1}"></canvas><div class="row"><label for="t${i}">${i + 1}</label><input type="text" id="t${i}"${dir} spellcheck="false" autocomplete="off" autocapitalize="off"><label class="unsure"><input type="checkbox" id="u${i}"> unsure</label><button type="button" id="r${i}" aria-label="Undo the changes to line ${i + 1}">Undo</button></div>${l.why ? `<p class="check">Look closely: ${esc(l.why)}.${l.known && l.known !== l.read ? ` The known text may have: <span${dir}>${esc(l.known)}</span> <button type="button" id="k${i}">Use this</button>` : ''}</p>` : ''}</section>`).join('\n')}
 <script type="application/json" id="data">${data}</script>
 <script>(${page.toString()})();</script></body></html>
 `;
