@@ -457,6 +457,13 @@ Key entry points by concern:
   `{ lines: [{ id, text, like, why, from, to }], from, to, like, gain, chance, fits }`. `text` is null for a line with no place in it, `why`
   says what a person must look at, and `fits` is false when the reading is no more like the text than chance would make it.
   Matches are kept in `project.linesMatched`, by page.
+- **A random check of the approved text:** `blindLines(project)` gives the lines that can be drawn, `{ stage, lines, left }`, and
+  `blindDraw(lines, n, seed)` draws from them, always the same for one seed. `blindCompare(text, read, marks)` counts letters and
+  accents wrong; `blindSwap(seed, key)` says whether the edition's reading stands second when the editor settles a line;
+  `blindRest(lines, drawn)` marks what the other lines say, to show later that they have changed; and `blindRange(k, n)` is the
+  95% range (Wilson) for k wrong of n. `blindReport(project)` gives the last finished check in numbers, or null, and
+  `blindSays(report)` in sentences, which are also `report(project).randomCheck`. Checks are kept in `project.blindChecks`, with
+  the draws that were given up.
 - **A trial of models on the editor's own pages:** `trialReading(reply)` takes the text of the page out of a model's reply.
   `trialScore(read, lines)` compares a whole page with its corrected lines (`{ text, counted }`) and returns
   `{ letters, wrong, added, marks, marksWrong, byLine }`; capitals, forms of sigma, punctuation, spaces and line ends are not compared, and a
@@ -726,7 +733,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (489)
+## Appendix A. `T3ED` exports in full (497)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -802,6 +809,7 @@ KRAKEN_MODELS, krakenModel, arrangeLines, krakenPAGE,
 pickCanvases, columnRows, mainBlock, boxRows, placeByBoxes, addPages, lastPage, pageLines, tiePages, untie, trainingLines, takeLines, readingErrors, holdOut, pageXMLOf,
 trialReading, trialScore, trialCost, trialSurer,
 knownText, matchKnown,
+blindLines, blindDraw, blindCompare, blindSwap, blindRest, blindRange, blindReport, blindSays,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

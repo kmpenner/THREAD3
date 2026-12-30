@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `blind-check`, on the command line, measures how many mistakes are left in the approved
+  text before you publish. It draws lines at random and writes a page of their images for a
+  second reader, who is not given the text. You settle the lines that differ without being
+  told which reading is the edition's. The website and the project report give the result,
+  with the range to expect for the whole text and who read the lines.
 - `kraken-match`, on the command line, saves retyping when a manuscript is already
   transcribed elsewhere. Kraken's rough reading finds where each page and line stands in
   that transcription, in any script, and the line takes its text from there. A text that does

@@ -138,6 +138,14 @@ Open the **Materials** tab in the right-hand panel and click **Add material…**
     - A text that does not fit the page is refused. Where a line is not certain, THREAD3 says why. Lines with lost, doubtful or corrected letters, and lines that hardly resemble the reading, keep Kraken's reading. If the transcription has the line breaks of the manuscript, they are used, and far fewer lines are left uncertain.
     - **Matched is not checked.** Every word is marked uncertain in Curate, and Kraken is not taught from the page yet. `kraken-sheet DIR` shows each line under its image, with the known text to choose where a line was left out, and gives you the corrections only when you have ticked that you compared every line. Accents above all may stand in the transcription and not on the page. Then go on to `kraken-train`.
     - Pages you have already corrected are left alone.
+  - **Find out how many mistakes are left in your text**, before you publish it. This is on the command line, and needs ImageMagick and an approved Transcribe (or Reread) whose lines have places on the images.
+    1. `blind-check DIR --draw 60` draws 60 lines at random and writes a page of their images, with nothing of your text in it. Send that page to a second reader, best someone who has not worked on the text. They type what they see, in a browser, and send you the file they download. Add `--no-marks` if accents should not be checked.
+    2. `blind-check DIR --read FILE.json` compares the readings with your text, and writes a page of the lines that differ. You see the image and both readings, without being told which is yours, and choose. You can also type a third reading, or say that the image does not settle it.
+    3. `blind-check DIR --settle FILE.json` gives the result: how many of the lines had a mistake, the range to expect for the whole text, and the letters and accents wrong. It lists the mistakes for you to correct.
+    - The result appears on the website under **How this edition was made**, and in the project report, with the reader's name. If you correct the mistakes, the figure stays as it was found and says that they were corrected.
+    - Sixty lines give only a rough figure: with 3 mistaken lines in 60, the whole text may have them in 2% to 14% of its lines. Draw more lines for a narrower range. Lines that nobody could judge are counted as possible mistakes.
+    - You cannot draw again until the lines suit you. `--drop "WHY"` gives a draw up, and the reason is published.
+    - A mistake that both readers make is not found. A language model may be the reader, but the result then says so.
   - **Find out which model reads your manuscript best**, before you pay for all of it. This is on the command line. Correct two or three typical pages with `kraken-sheet` first (steps 1 to 3 above); they are the answer key. Then name what to compare: `model-trial DIR --model ID --model ID --kraken NAME`. Leave out the models or Kraken if you want only one kind. `--pages p7,p8` chooses among the corrected pages.
     - Nothing is run yet. THREAD3 lists the models, the pages and the estimated cost. To run it, add `--run --cap 2`, with the most you allow in dollars; a trial that could cost more is refused. The key is read from `OPENROUTER_API_KEY` in your shell. The page images are sent to the models you name.
     - Every model gets the same prompt and the page image, and is not shown your text. Each page is read once. The replies are kept, so running the trial again costs nothing for the pages already read.
@@ -627,6 +635,7 @@ node cli/thread3.mjs kraken-match DIR --text FILE --diplomatic # take the lines 
 node cli/thread3.mjs kraken-sheet DIR [--take FILE.json]     # editor corrects the reading by hand
 node cli/thread3.mjs kraken-train DIR --name N [--from M]    # teach Kraken the hand from the corrected pages
 node cli/thread3.mjs model-trial DIR --model ID [--run --cap USD] # which model reads your corrected pages best
+node cli/thread3.mjs blind-check DIR --draw 60               # lines drawn at random for a second reader: how many mistakes are left
 node cli/thread3.mjs linecheck DIR [STAGE] [--ingest]        # check an imported text line by line
 node cli/thread3.mjs curate DIR STAGE BLOCK --file FILE     # editor edits a block
 node cli/thread3.mjs approve DIR STAGE                      # editor approves (agent never approves)

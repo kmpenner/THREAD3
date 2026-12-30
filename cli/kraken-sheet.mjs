@@ -4,10 +4,19 @@
 	kept in the browser and downloaded as JSON.
 */
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const MARKS = [['acute', '\u0301'], ['grave', '\u0300'], ['circumflex', '\u0342'], ['smooth', '\u0313'], ['rough', '\u0314'], ['diaeresis', '\u0308'], ['overline', '\u0305']];
+export const MARKS = [['acute', '\u0301'], ['grave', '\u0300'], ['circumflex', '\u0342'], ['smooth', '\u0313'], ['rough', '\u0314'], ['diaeresis', '\u0308'], ['overline', '\u0305']];
+
+// runs in the page: add the mark to the letter before the cursor, or take it away
+export function mark(t, c) {
+	const N = s => s.normalize('NFC'), at = t.selectionStart, m = t.value.slice(0, at).match(/\P{M}\p{M}*$/u), order = '\u0313\u0314\u0308\u0301\u0300\u0342\u0305';
+	if (!m) return;
+	const a = [...m[0].normalize('NFD')], had = a.slice(1), next = (had.includes(c) ? had.filter(x => x !== c) : had.concat(c)).sort((x, y) => order.indexOf(x) - order.indexOf(y));
+	const head = t.value.slice(0, m.index) + N(a[0] + next.join(''));
+	t.value = head + t.value.slice(at); t.focus(); t.setSelectionRange(head.length, head.length);
+}
 
 // runs in the page
-function page() {
+function page(mark) {
 	const D = JSON.parse(document.getElementById('data').textContent), $ = i => document.getElementById(i), K = 'thread3-lines-' + D.project + '-' + D.page + '-' + D.lines.length, N = s => s.normalize('NFC');
 	let kept = {}, last = null;
 	try { kept = JSON.parse(localStorage[K] || '{}'); } catch (e) { /* nothing kept */ }
@@ -26,14 +35,7 @@ function page() {
 	});
 	document.querySelectorAll('[data-mark]').forEach(b => {
 		b.onmousedown = e => e.preventDefault();
-		b.onclick = () => {
-			if (!last) return;
-			const at = last.selectionStart, m = last.value.slice(0, at).match(/\P{M}\p{M}*$/u), order = '\u0313\u0314\u0308\u0301\u0300\u0342\u0305';
-			if (!m) return;
-			const c = b.dataset.mark, a = [...m[0].normalize('NFD')], had = a.slice(1), next = (had.includes(c) ? had.filter(x => x !== c) : had.concat(c)).sort((x, y) => order.indexOf(x) - order.indexOf(y));
-			const head = last.value.slice(0, m.index) + N(a[0] + next.join(''));
-			last.value = head + last.value.slice(at); last.focus(); last.setSelectionRange(head.length, head.length); show();
-		};
+		b.onclick = () => { if (last) { mark(last, b.dataset.mark); show(); } };
 	});
 	// lines matched to the boxes by their number alone, or to a known text by a rough reading: the editor says that they
 	// stand under their own images
@@ -73,6 +75,6 @@ ${d.boxes ? `<p class="check"><b>First, compare the first and last lines with th
 <img id="whole" alt="" src="${d.image}">
 ${d.lines.map((l, i) => `<section><canvas id="c${i}" role="img" aria-label="Line ${i + 1}"></canvas><div class="row"><label for="t${i}">${i + 1}</label><input type="text" id="t${i}"${dir} spellcheck="false" autocomplete="off" autocapitalize="off"><label class="unsure"><input type="checkbox" id="u${i}"> unsure</label><button type="button" id="r${i}" aria-label="Undo the changes to line ${i + 1}">Undo</button></div>${l.why ? `<p class="check">Look closely: ${esc(l.why)}.${l.known && l.known !== l.read ? ` The known text may have: <span${dir}>${esc(l.known)}</span> <button type="button" id="k${i}">Use this</button>` : ''}</p>` : ''}</section>`).join('\n')}
 <script type="application/json" id="data">${data}</script>
-<script>(${page.toString()})();</script></body></html>
+<script>(${page.toString()})(${mark.toString()});</script></body></html>
 `;
 }

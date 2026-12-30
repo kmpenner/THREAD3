@@ -33,12 +33,13 @@
 		var R = null;
 		try { R = opts && opts.project && opts.project.phases && typeof T3ED !== 'undefined' && T3ED.report ? T3ED.report(opts.project) : null; } catch (e) { R = null; }
 		if (R) {
+			if ((R.randomCheck || []).length) detail += '<h2>Random check of the transcription</h2><p>' + R.randomCheck.map(esc).join(' ') + '</p>\n';
 			var pc = function(x) { return (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%'; };
 			var dr = R.phases.filter(function(p) { return p.drafts; }).map(function(p) {
 				var f = p.scores && p.scores[0];
 				return '<tr><td>' + esc(p.label) + '</td><td>' + esc(p.models.join(', ') || 'the editor') + '</td><td>' + p.drafts + '</td><td>' + (p.sentBack.length || '') + '</td><td>' + (f ? pc(f.cer) + ' / ' + pc(f.wer) : '') + '</td></tr>';
 			}).join('\n');
-			if (dr) detail = '<h2>Phase by phase</h2><p>Who drafted each phase, how many drafts it took, how many were sent back with the editor’s feedback, and how far the first draft’s text was from the approved text (character / word error rate; markup and notes left out).'
+			if (dr) detail += '<h2>Phase by phase</h2><p>Who drafted each phase, how many drafts it took, how many were sent back with the editor’s feedback, and how far the first draft’s text was from the approved text (character / word error rate; markup and notes left out).'
 				+ (kinds['machine-approved'] ? ' Where the machine approved, an error rate of 0% means only that nothing changed after the draft, not that it is right.' : '') + '</p>'
 				+ '<table><thead><tr><td>Phase</td><td>Drafted by</td><td>Drafts</td><td>Sent back</td><td>First draft CER / WER</td></tr></thead><tbody>' + dr + '</tbody></table>\n';
 		}

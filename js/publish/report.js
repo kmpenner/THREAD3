@@ -76,6 +76,7 @@
 			+ '<div class="summary">' + box(r.done + ' / ' + r.total, 'phases done') + box(drafts, 'drafts') + box(back, 'sent back to the model')
 			+ box(open, 'problems open at approval') + box(dur(modelMs) || '–', 'model time') + box(kTok(r.spend.tokens) || '–', 'tokens')
 			+ (r.spend.priced ? box(money(r.spend.cost), 'cost reported') : '') + '</div>\n'
+			+ ((r.randomCheck || []).length ? '<h2>Random check of the transcription</h2><p>' + r.randomCheck.map(esc).join(' ') + '</p>\n' : '')
 			+ '<h2>Phases</h2><table><thead><tr><th>Phase</th><th>Status</th><th>Drafts</th><th>Sent back</th><th>Last checks</th><th>Edited</th><th title="Character and word error rate of the first model draft against the approved text">First draft CER / WER</th><th>Model time</th><th>Tokens</th><th>Cost</th></tr></thead><tbody>' + rows + '</tbody></table>\n'
 			+ (axes ? '<h2>Checks by kind of safeguard</h2><p>Problems raised across all drafts, grouped by the five axes of Strutz (2026).</p><table><thead><tr><th>Axis</th><th>Raised</th><th>Phases</th></tr></thead><tbody>' + axes + '</tbody></table>\n' : '')
 			+ '<h2>Phase by phase</h2>' + detail + '\n'

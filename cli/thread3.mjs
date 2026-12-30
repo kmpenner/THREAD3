@@ -40,10 +40,11 @@ import { checkCommands } from './commands-check.mjs';
 import { krakenCommands } from './commands-kraken.mjs';
 import { krakenTrainCommands } from './commands-kraken-train.mjs';
 import { krakenMatchCommands } from './commands-kraken-match.mjs';
+import { blindCheckCommands } from './commands-blind-check.mjs';
 import { modelTrialCommands } from './commands-model-trial.mjs';
 import { pdfPagesCommands } from './commands-pdfpages.mjs';
 
-const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...krakenTrainCommands, ...krakenMatchCommands, ...modelTrialCommands, ...pdfPagesCommands };
+const commands = { ...coreCommands, ...fetchCommands, ...folderCommands, ...runCommands, ...modelsCommands, ...exscriptorCommands, ...checkCommands, ...krakenCommands, ...krakenTrainCommands, ...krakenMatchCommands, ...modelTrialCommands, ...blindCheckCommands, ...pdfPagesCommands };
 
 const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
   dss DIR --tf TFDIR --scroll ACRONYM [--fragment F[,F]] [--label L]
@@ -107,6 +108,10 @@ const HELP = `node cli/thread3.mjs <command> <project-dir> [args]
       (editor) which model reads your own pages best: each reads the pages you corrected with kraken-sheet, blind and once.
       Without --run it only shows the models and the estimated cost. The key is OPENROUTER_API_KEY in your shell, or
       THREAD3_API_KEY with --endpoint; --use sets the model of Transcribe
+  blind-check DIR [--draw [60] [--no-marks] [--drop WHY] | --read FILE.json | --settle FILE.json] [--out FILE.html]
+      (editor) how many mistakes are left in the approved text: lines drawn at random are read from the image by a second
+      reader who is not given the text, and you settle the differences. The website and the report give the result.
+      With no option: write the page that is wanted next, or show the result
   linecheck DIR [STAGE] [--ingest]         check an imported draft line by line: one task a page, with each line cut level
       beside its text; --ingest makes the corrected text a new draft for the editor
   approve DIR STAGE                        (editor) approve the draft

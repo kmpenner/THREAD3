@@ -466,7 +466,7 @@
 			title: project.item && (project.item.title || project.item.witness) || 'Project', witness: project.item && project.item.witness || '',
 			section: project.item && project.item.section || '', scope: project.scope || 'full',
 			created: project.created || '', updated: project.updated || '', done: pr.done, total: pr.total,
-			spend: sp, phases: phases, provenance: provenance(project), axisLabels: E.AXES || [],
+			spend: sp, phases: phases, provenance: provenance(project), axisLabels: E.AXES || [], randomCheck: E.blindSays ? E.blindSays(E.blindReport(project)) : [],
 			requests: (project.requests || []).length, materials: (project.materials || []).length
 		};
 	}

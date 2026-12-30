@@ -53,6 +53,7 @@
 	  kraken-train.js  training lines from corrected pages, and what goes with teaching Kraken a hand
 	  model-trial.js  which model reads the editor's own pages best
 	  known-text.js   a transcription that exists already, given to the lines of the pages
+	  blind-check.js  lines drawn at random and read again without the text: how many mistakes are left
 	  checks.js      the automatic checks
 	  checks-review.js siglum, Constitute and Review checks (called by checks.js)
 	  checks-lines.js  approval sheet, line, ink and recall checks
@@ -71,7 +72,7 @@
 */
 
 if (typeof module !== 'undefined' && typeof require === 'function')
-	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'strips.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'signs.js', 'glyphs.js', 'settle.js', 'closer.js', 'draft-check.js', 'kraken.js', 'kraken-train.js', 'model-trial.js', 'known-text.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
+	['core.js', 'pages.js', 'tei-odd.js', 'tei.js', 'tei-assemble.js', 'tei-io.js', 'schematron.js', 'spec.js', 'leiden.js', 'layout.js', 'line-follow.js', 'lines.js', 'strips.js', 'graft.js', 'alignment.js', 'interlinear.js', 'senses.js', 'references.js', 'annotations.js', 'parallel-types.js', 'script.js', 'unknown-words.js', 'signs.js', 'glyphs.js', 'settle.js', 'closer.js', 'draft-check.js', 'kraken.js', 'kraken-train.js', 'model-trial.js', 'known-text.js', 'blind-check.js', 'checks-review.js', 'checks.js', 'checks-lines.js', 'integrity.js', 'prompt.js', 'project.js', 'inputs.js', 'cycle.js', 'team.js', 'transfer.js', 'drafter.js', 'store.js', 'backup.js', 'github.js', 'suggestions.js', 'proposals.js', 'corpus.js', 'preview.js', 'autopilot.js', 'autopilot-step.js'].forEach(function(f) { require('./edition/' + f); });
 var T3ED = (function(E) {
 	return {
 		// core.js
@@ -303,6 +304,15 @@ var T3ED = (function(E) {
 		// known-text.js
 		knownText: E.knownText,
 		matchKnown: E.matchKnown,
+		// blind-check.js
+		blindLines: E.blindLines,
+		blindDraw: E.blindDraw,
+		blindCompare: E.blindCompare,
+		blindSwap: E.blindSwap,
+		blindRest: E.blindRest,
+		blindRange: E.blindRange,
+		blindReport: E.blindReport,
+		blindSays: E.blindSays,
 		pageXMLOf: E.pageXMLOf,
 		// references.js
 		refSchemeId: E.refSchemeId,
