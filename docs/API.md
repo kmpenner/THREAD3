@@ -444,6 +444,10 @@ Key entry points by concern:
   `mainBlock(rows)` says which of them, once read, are the main text (`[first, last]`). `addPages(work, more)` puts new
   pages after those of a text. `pageLines(work, layout)` lists each page's lines with their text, markup and place;
   `takeLines(work, lines)` puts corrected lines (`{ id, read, corrected, unsure }`) in and returns `{ xml, changes, held }`.
+  `tiePages(project, work, layout)` returns `{ work, pages, untied }`: the pages of `pageLines`, and with them (`tied`) those
+  whose lines have no place of their own but match `project.lineBoxes` column by column. Those lines get ids in the returned
+  `work` only; give that to `takeLines`, and take the ids out again with `untie(work)`. `untied` says why a page could not be
+  placed: `[{ image, key, keys, page, lines, why }]`. `lastPage(work)` is the highest page number in a text.
   `trainingLines(page, { skip })` returns `{ lines, left }`, only lines whose every letter is visible on the page;
   `holdOut(pages, test)` divides them into `{ train, dev, test, how }`; `readingErrors(read, truth)` counts letters and
   accents apart; and `pageXMLOf(surface, date)` writes one page as PAGE XML.
@@ -710,7 +714,7 @@ Project folders, publishing, and interchange:
 - Approval cannot be performed by an agent through any surface except the
   editor commands (§4); the MCP server (§2) is read-only by construction.
 
-## Appendix A. `T3ED` exports in full (480)
+## Appendix A. `T3ED` exports in full (483)
 
 From the object returned by `js/thread3-edition.js`. Signatures for the
 lifecycle functions are in §3.1; the rest are grouped by the part files in
@@ -783,7 +787,7 @@ lineCounts, settlePlaces, settleText, settle, unsettle, settleSpot, settleExampl
 settleAlike, settleDiffer, settleCrops, lookPrompt, readLook, setLook,
 checkPages, checkSheets, draftCheckPrompt, readDraftCheck, correctLines, recordDraftCheck, undoDraftChange,
 KRAKEN_MODELS, krakenModel, arrangeLines, krakenPAGE,
-pickCanvases, columnRows, mainBlock, boxRows, placeByBoxes, addPages, pageLines, trainingLines, takeLines, readingErrors, holdOut, pageXMLOf,
+pickCanvases, columnRows, mainBlock, boxRows, placeByBoxes, addPages, lastPage, pageLines, tiePages, untie, trainingLines, takeLines, readingErrors, holdOut, pageXMLOf,
 refSchemeId, refTable, refUnits, refCheck, addReferences,
 ghProposable, ghPropose, ghProposals, ghProposalReview, creditProposal
 

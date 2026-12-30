@@ -35,21 +35,29 @@ async function pageImage(url, width) {
 	throw new Error(`the library refused the image (${status})`);
 }
 
-const materialOf = (p, name) => { const m = (p.materials || []).find(m => (m.images || []).some(i => i.name === name)); if (!m) throw new Error(`the image ${name} is no longer in the project`); return m; };
+const flat = s => String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim();
+const materialOf = (p, g) => { const name = g.image, m = (p.materials || []).find(m => (!g.key || g.key === `${m.id}/${name}`) && (m.images || []).some(i => i.name === name)); if (!m) throw new Error(`the image ${name} is no longer in the project`); return m; };
 // a page with its lines where the editor has set them in the browser, which are better than those Kraken found
 function byBoxes(p, m, g) {
+	if (g.tied) return g;
 	const rec = (p.lineBoxes || {})[`${m.id}/${g.image}`], set = T3ED.placeByBoxes(g, rec);
 	if (set) console.log(`${g.image}: the lines are cut as set in Line boxes.`);
 	else if (rec && !rec.asked && T3ED.lineCount(rec)) console.log(`${g.image}: the text has ${many(g.lines.length, 'line')} and Line boxes ${T3ED.lineCount(rec)}, or they do not stand in the same places, so the lines are cut as Kraken found them.`);
 	return set || g;
 }
+// the boxes a page's lines were matched to by their number, to know them again
+const boxMark = g => sha(g.lines.map(l => l.points).join('|')).slice(0, 16);
 // the corrected pages of a project, as training lines
 function corrected(dir) {
-	const p = load(dir), done = p.linesChecked || {}, out = [];
-	for (const g of T3ED.pageLines(textOf(p, 'transcribe'), textOf(p, 'layout'))) {
+	const p = load(dir), done = p.linesChecked || {}, out = [], all = T3ED.tiePages(p, textOf(p, 'transcribe'), textOf(p, 'layout'));
+	for (const g of all.untied) if (done[g.image]) console.log(`${g.image} was corrected, but it is not used: ${g.why}.`);
+	for (const g of all.pages) {
 		const c = done[g.image];
 		if (!c) continue;
-		const m = materialOf(p, g.image), set = byBoxes(p, m, g), t = T3ED.trainingLines(set, { skip: c.unsure });
+		if (g.tied && c.boxes !== boxMark(g)) { console.log(`${g.image} was corrected, but it is not used: its line boxes have changed since. Make its correction page again: kraken-sheet ${dir} --page ${g.image}`); continue; }
+		const m = materialOf(p, g), set = byBoxes(p, m, g), t = T3ED.trainingLines(set, { skip: c.unsure });
+		// a line drafted again or changed since the editor looked at it has not been checked
+		if (c.texts) t.lines = t.lines.filter((l, i) => c.texts[l.id] === flat(l.text) || !t.left.push({ line: i + 1, id: l.id, why: 'a change made since the page was corrected' }));
 		out.push({ dir, image: g.image, key: `${m.id}/${g.image}`, p, width: g.width, height: g.height, ...t });
 	}
 	return { p, pages: out };
@@ -125,18 +133,20 @@ export const krakenTrainCommands = {
 	async 'kraken-sheet'(dir, o) {
 		const p = load(dir), work = textOf(p, 'transcribe');
 		if (!work) throw new Error('there is no text to correct: read a page first with kraken');
-		const pages = T3ED.pageLines(work, textOf(p, 'layout')), done = p.linesChecked || {};
+		const all = T3ED.tiePages(p, work, textOf(p, 'layout')), pages = all.pages, done = p.linesChecked || {};
 		if (o.take) {
 			let d;
 			try { d = JSON.parse(fs.readFileSync(String(o.take), 'utf8')); } catch (e) { throw new Error(`${o.take} is not a file of corrections: ${e.message}`); }
 			if (d.thread3 !== 'corrected lines' || !Array.isArray(d.lines)) throw new Error(`${o.take} is not a file of corrections from kraken-sheet`);
 			if (d.project !== p.id) throw new Error('these corrections belong to another project');
-			const g = pages.find(g => g.image === d.page);
+			const g = pages.find(g => g.image === d.page) || all.untied.find(g => g.image === d.page), size = g && (g.lines.length || g.lines);
 			if (!g) throw new Error(`the page ${d.page} is not in the text`);
-			const r = T3ED.takeLines(work, d.lines), unsure = d.lines.filter(l => l.unsure).map(l => l.id), note = `${d.page} corrected against the image by the editor: ${r.changes.length} of ${g.lines.length} lines changed.`;
-			if (r.xml !== work) putText(p, 'transcribe', r.xml, note, 'the editor');
+			if ((g.tied || d.boxes) && d.matched !== true) throw new Error('these corrections do not say that every line stands under its own image. Tick that on the correction page, or set the boxes right in Line boxes and make the page again');
+			const r = T3ED.takeLines(all.work, d.lines), unsure = d.lines.filter(l => l.unsure).map(l => l.id), note = `${d.page} corrected against the image by the editor: ${r.changes.length} of ${size} lines changed.`;
+			const now = T3ED.untie(r.xml);
+			if (now !== work) putText(p, 'transcribe', now, note, 'the editor');
 			// a correction that could not be put in is no ground truth
-			p.linesChecked = { ...done, [d.page]: { at: new Date().toISOString(), lines: g.lines.length, changed: r.changes.length, unsure: [...new Set([...unsure, ...r.held.map(h => h.id)])], readBy: p.lineReading && p.lineReading.by || '' } };
+			p.linesChecked = { ...done, [d.page]: { at: new Date().toISOString(), lines: size, changed: r.changes.length, texts: Object.fromEntries(d.lines.map(l => [l.id, flat(l.corrected)])), unsure: [...new Set([...unsure, ...r.held.map(h => h.id)])], readBy: p.lineReading && p.lineReading.by || '', ...(d.boxes ? { boxes: d.boxes } : {}) } };
 			save(dir, p);
 			console.log(note + (unsure.length ? ` ${many(unsure.length, 'line')} marked unsure will not be used for training.` : ''));
 			for (const h of r.held) console.log(`  not changed, ${h.id}: ${h.why}\n    ${h.text}`);
@@ -145,14 +155,16 @@ export const krakenTrainCommands = {
 			if (p.phases.transcribe.status !== 'approved') console.log(`The corrected text is a draft. To approve it: approve ${dir} transcribe`);
 			return;
 		}
-		if (!pages.length) throw new Error('no line of this text has a known place on an image');
+		const cannot = all.untied.find(g => o.page && (g.image === o.page || g.image.replace(/\.\w+$/, '') === String(o.page) || g.page === String(o.page)));
+		if (cannot) throw new Error(`the lines of page ${cannot.page || cannot.image} have no known place on the image: ${cannot.why}`);
+		if (!pages.length) throw new Error(all.untied.length ? `no line of this text has a known place on an image. ${all.untied.map(g => `Page ${g.page || g.image}: ${g.why}`).join('. ')}` : 'no line of this text has a known place on an image');
 		let g = o.page ? pages.find(g => g.image === o.page || g.image.replace(/\.\w+$/, '') === String(o.page)) : pages.find(g => !done[g.image]);
 		if (!g) throw new Error(o.page ? `no page ${o.page} in the text; it has ${pages.map(g => g.image).join(', ')}` : 'every page read so far has been corrected');
-		const m = materialOf(p, g.image);
+		const m = materialOf(p, g);
 		g = byBoxes(p, m, g);
 		const b = await bytes(imageOf(p, `${m.id}/${g.image}`)), out = path.resolve(typeof o.out === 'string' ? o.out : path.join(dir, `correct-${g.image.replace(/\.\w+$/, '')}.html`));
-		const lines = T3ED.trainingLines({ lines: g.lines.map(l => ({ ...l, raw: l.raw.replace(/<\/?(?:unclear|supplied|gap|add|del|subst|space|damage|surplus|hi)\b[^>]*>/g, '') })) }).lines;
-		fs.writeFileSync(out, sheetHTML({ project: p.id, page: g.image, title: `${p.item.witness}, ${g.image.replace(/\.\w+$/, '')}`, language: p.item.language || '', rtl: T3ED.textDir(p.item.language || '') === 'rtl', width: g.width, height: g.height,
+		const lines = T3ED.trainingLines({ lines: g.lines.map(l => ({ ...l, raw: l.raw.replace(/<\/?(?:unclear|supplied|gap|add|del|subst|space|damage|surplus|hi|g)\b[^>]*>/g, '') })) }).lines;
+		fs.writeFileSync(out, sheetHTML({ project: p.id, page: g.image, title: `${p.item.witness}, ${g.image.replace(/\.\w+$/, '')}`, language: p.item.language || '', rtl: T3ED.textDir(p.item.language || '') === 'rtl', width: g.width, height: g.height, boxes: g.tied ? boxMark(g) : undefined,
 			image: `data:image/${{ '.png': 'png', '.webp': 'webp', '.tif': 'tiff' }[EXT(b)] || 'jpeg'};base64,${b.toString('base64')}`, lines: lines.map(l => ({ id: l.id, read: l.text, points: l.points })) }));
 		console.log(`${out}: ${many(lines.length, 'line')} of ${g.image}. Open it in a browser, correct the lines, and press Download corrections.\nThen: kraken-sheet ${dir} --take FILE.json`);
 	},

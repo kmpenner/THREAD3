@@ -34,10 +34,13 @@ function page() {
 			last.value = head + last.value.slice(at); last.focus(); last.setSelectionRange(head.length, head.length); show();
 		};
 	});
+	// lines matched to the boxes by their number alone: the editor says whether they stand under their own images
+	const same = $('same');
+	if (same) { same.checked = false; $('save').disabled = true; same.onchange = () => { $('save').disabled = !same.checked; }; }
 	$('save').onclick = () => {
 		show();
 		const a = document.createElement('a');
-		a.href = URL.createObjectURL(new Blob([JSON.stringify({ thread3: 'corrected lines', project: D.project, page: D.page, lines: state() }, null, 1)], { type: 'application/json' }));
+		a.href = URL.createObjectURL(new Blob([JSON.stringify({ thread3: 'corrected lines', project: D.project, page: D.page, matched: same ? same.checked : undefined, boxes: D.boxes, lines: state() }, null, 1)], { type: 'application/json' }));
 		a.download = 'corrected-' + D.page.replace(/\.\w+$/, '') + '.json'; a.click();
 	};
 	const im = $('whole');
@@ -54,17 +57,17 @@ function page() {
 
 export function sheetHTML(d) {
 	const greek = /greek|^(grc|gre|el)\b/i.test(d.language), dir = d.rtl ? ' dir="rtl"' : '';
-	const data = JSON.stringify({ project: d.project, page: d.page, width: d.width, height: d.height, lines: d.lines }).replace(/</g, '\\u003c');
+	const data = JSON.stringify({ project: d.project, page: d.page, width: d.width, height: d.height, boxes: d.boxes, lines: d.lines }).replace(/</g, '\\u003c');
 	return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(d.title)}</title><style>
 body{font:16px/1.4 system-ui,sans-serif;max-width:1000px;margin:0 auto;padding:0 16px 60px;background:#fbfaf7;color:#222}
 header{position:sticky;top:0;background:#fbfaf7;padding:10px 0;border-bottom:1px solid #ccc}h1{font-size:20px;margin:0 0 4px}p{margin:4px 0}
 section{margin:22px 0}canvas{max-width:100%;display:block}.row{display:flex;gap:10px;align-items:center;margin-top:4px;flex-wrap:wrap}.row>label:first-child{width:24px;color:#555}
 input[type=text]{flex:1;min-width:200px;font:26px "Gentium Plus","SBL Greek","SBL Hebrew","Abyssinica SIL","Noto Serif Ethiopic","Noto Sans Syriac","Noto Serif",serif;padding:3px 8px;border:1px solid #888;border-radius:4px;background:#fff;color:#111}
-input.changed{border-color:#b45309;background:#fff7ed}.unsure{white-space:nowrap}button{font:inherit;padding:4px 10px}#whole{display:none}</style></head>
+input.changed{border-color:#b45309;background:#fff7ed}.unsure{white-space:nowrap}button{font:inherit;padding:4px 10px}#whole{display:none}.check{border-left:4px solid #b45309;background:#fff7ed;padding:6px 10px}</style></head>
 <body><header><h1>${esc(d.title)}</h1>
 <p>Correct each line to match the image: only what you can see on the page, in the manuscript's own spelling, even where an edition differs. Tick <b>unsure</b> where you cannot tell, and empty a line that is not part of the text. Your changes are kept in this browser.</p>
-${greek ? `<p>On the letter before the cursor: ${MARKS.map(([n, c]) => `<button type="button" data-mark="${c}" title="Add or remove ${n}">${n}</button>`).join(' ')}</p>\n` : ''}<p><button type="button" id="save"><b>Download corrections</b></button> <span id="said" role="status"></span></p></header>
+${d.boxes ? `<p class="check"><b>First, compare the first and last lines with their images.</b> The lines were matched to the line boxes by number only, so all of them can be one or two lines off. If they are, correct nothing here: set the boxes right in Line boxes, save, and make this page again.<br><label><input type="checkbox" id="same"> Every line stands under its own image</label></p>\n` : ''}${greek ? `<p>On the letter before the cursor: ${MARKS.map(([n, c]) => `<button type="button" data-mark="${c}" title="Add or remove ${n}">${n}</button>`).join(' ')}</p>\n` : ''}<p><button type="button" id="save"><b>Download corrections</b></button> <span id="said" role="status"></span></p></header>
 <img id="whole" alt="" src="${d.image}">
 ${d.lines.map((l, i) => `<section><canvas id="c${i}" role="img" aria-label="Line ${i + 1}"></canvas><div class="row"><label for="t${i}">${i + 1}</label><input type="text" id="t${i}"${dir} spellcheck="false" autocomplete="off" autocapitalize="off"><label class="unsure"><input type="checkbox" id="u${i}"> unsure</label><button type="button" id="r${i}" aria-label="Undo the changes to line ${i + 1}">Undo</button></div></section>`).join('\n')}
 <script type="application/json" id="data">${data}</script>

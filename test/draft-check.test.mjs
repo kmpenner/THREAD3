@@ -77,9 +77,12 @@ test('changed words go into the text; the others keep their boxes', () => {
 });
 test('a reply that slipped a line, or a change across other markup, is held back and said', () => {
 	const p = project(), w = work(p).replace(/<w facs="#page-1-line-3-w2">quoque<\/w>/, 'qu<hi rend="red">oq</hi>ue'), pg = T3ED.checkPages(p, w).pages[0];
-	const c = T3ED.correctLines(w, pg, [{ i: 2, text: 'tertia quoque est' }, { i: 3, text: 'tertia quoqne est' }]);
+	const c = T3ED.correctLines(w, pg, [{ i: 2, text: 'tertia quoque est' }, { i: 3, text: 'tertia quxne est' }]);
 	assert.equal(c.changes.length, 0); assert.equal(c.xml, w);
 	assert.match(c.held[0].why, /line 3/); assert.match(c.held[1].why, /other markup/);
+	const beside = T3ED.correctLines(w, pg, [{ i: 3, text: 'tertia quoqne est' }]);
+	assert.deepEqual(beside.held, []); assert.match(beside.xml, /qu<hi rend="red">oq<\/hi>ne/, 'a letter clear of the markup is changed and the markup stays');
+	assert.equal(T3ED.correctLines(w, pg, [{ i: 3, text: 'tertia quoqque est' }]).held.length, 1, 'a letter added at a tag could belong on either side');
 });
 test('the check makes a draft for the editor, reopens an approved phase, and each change can be put back', () => {
 	const p = project(), before = work(p);

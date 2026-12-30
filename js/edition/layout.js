@@ -491,12 +491,14 @@
 		return surfaces.filter(function(s) { return s.lines.length; });
 	}
 	function boxPoints(b) { return b[0] + ',' + b[1] + ' ' + b[2] + ',' + b[1] + ' ' + b[2] + ',' + b[3] + ' ' + b[0] + ',' + b[3]; }
+	// PAGE has whole numbers only: Kraken passes over a line whose points have decimals, and says nothing
+	function wholePoints(p) { return String(p).replace(/\d+\.\d+/g, function(n) { return Math.round(+n); }); }
 	function pageXMLOf(s, date) {
 		return '<?xml version="1.0" encoding="UTF-8"?>\n<PcGts xmlns="http://schema.primaresearch.org/PAGE/gts/pagecontent/2019-07-15"><Metadata><Creator>THREAD3</Creator><Created>' + date + '</Created><LastChange>' + date + '</LastChange></Metadata>\n'
 			+ '<Page imageFilename="' + xmlEsc(s.image || s.id + '.jpg').replace(/"/g, '&quot;') + '" imageWidth="' + (s.width || 0) + '" imageHeight="' + (s.height || 0) + '">\n'
-			+ '<ReadingOrder><OrderedGroup id="ro"><RegionRefIndexed index="0" regionRef="r1"/></OrderedGroup></ReadingOrder>\n<TextRegion id="r1"><Coords points="' + boxPoints(regionBox(s)) + '"/>\n'
+			+ '<ReadingOrder><OrderedGroup id="ro"><RegionRefIndexed index="0" regionRef="r1"/></OrderedGroup></ReadingOrder>\n<TextRegion id="r1"><Coords points="' + wholePoints(boxPoints(regionBox(s))) + '"/>\n'
 			+ s.lines.map(function(l, i) {
-				return '<TextLine id="' + xmlEsc(l.id) + '"><Coords points="' + (l.points || boxPoints(l.box)) + '"/>' + (l.baseline ? '<Baseline points="' + l.baseline + '"/>' : '')
+				return '<TextLine id="' + xmlEsc(l.id) + '"><Coords points="' + wholePoints(l.points || boxPoints(l.box)) + '"/>' + (l.baseline ? '<Baseline points="' + wholePoints(l.baseline) + '"/>' : '')
 					+ '<TextEquiv index="' + i + '"><Unicode>' + xmlEsc(l.text) + '</Unicode></TextEquiv></TextLine>';
 			}).join('\n') + '\n</TextRegion>\n</Page></PcGts>\n';
 	}

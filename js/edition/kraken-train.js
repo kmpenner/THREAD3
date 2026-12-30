@@ -17,9 +17,14 @@
 	                                 have the same lines
 	mainBlock(rows)               -> [first, last], the rows that are the main text. rows are { b, chars }. Notes in a smaller hand
 	                                 are read at another density or less surely, so no known text is needed
-	addPages(work, more)          -> the pages of one TEI text put after those of another, numbered on
+	addPages(work, more, last)    -> the pages of one TEI text put after those of another, numbered on from last, or from the
+	                                 highest page number of work
 	pageLines(work, layout)       -> [{ page, image, width, height, lines }] with each line's id, text, raw markup, box, points,
 	                                 baseline; layout gives the places when the text itself has none
+	tiePages(project, work, layout) -> { work, pages, untied }: the pages of pageLines, and with them those whose lines have no
+	                                 place of their own, as when a language model read them, placed by Line boxes column by
+	                                 column. Their lines have ids in this work alone. untied: [{ image, key, page, lines, why }]
+	untie(work)                   -> the work without those ids
 	trainingLines(page, { skip }) -> { lines, left }: only what is visible on the page is taught. A line with lost, doubtful,
 	                                 supplied or altered letters is left out, with why; of a <choice> the page's own side stays
 	takeLines(work, lines)        -> { xml, changes, held }: corrected lines { id, read, corrected, unsure } put into the text
@@ -193,15 +198,21 @@
 		return [best[1], best[2]];
 	}
 
-	function addPages(work, more) {
+	function lastPage(work) {
 		var last = 0;
 		work.replace(/\bpage-(\d+)\b/g, function(m, n) { last = Math.max(last, +n); return m; });
 		(work.match(/<pb\b[^>]*\bn="\d+"/g) || []).forEach(function(t) { last = Math.max(last, +/\bn="(\d+)"/.exec(t)[1]); });
+		return last;
+	}
+	function addPages(work, more, last) {
+		if (last == null) last = lastPage(work);
 		more = more.replace(/<[^>]+>/g, function(t) { return t.replace(/\bpage-(\d+)(?=[-"\s])/g, function(m, n) { return 'page-' + (+n + last); }).replace(/^(<pb\b[^>]*\bn=")(\d+)"/, function(m, a, n) { return a + (+n + last) + '"'; }); });
 		var part = function(xml, name) { var m = new RegExp('<' + name + '\\b[^>]*>([\\s\\S]*)</' + name + '>').exec(xml); return m && m[1]; };
 		var put = function(xml, name, text) { var i = xml.lastIndexOf('</' + name + '>'); return xml.slice(0, i) + text + xml.slice(i); }, done = 0;
 		['facsimile', 'body'].forEach(function(name) {
 			var a = part(work, name), b = part(more, name);
+			// a layout a language model wrote has no places on the image yet
+			if (name === 'facsimile' && a == null && b != null && !/<lb\b/.test(work)) { work = work.replace(/\s+$/, '') + '\n<facsimile>\n' + b.trim() + '\n</facsimile>'; done++; return; }
 			if (a == null !== (b == null)) throw new Error('the new pages do not have the form of the text that is there (' + name + '), so they were not added');
 			if (b != null) { work = put(work, name, '\n' + b.trim() + '\n'); done++; }
 		});
@@ -217,7 +228,57 @@
 		work = work.replace(/<(note|fw)\b[^>]*[^\/>]>[\s\S]*?<\/\1>/g, '');
 		return layoutPagesOf(fac + work).map(function(s, i) { return { page: i + 1, image: s.image, width: s.width, height: s.height, lines: s.lines }; });
 	}
-	var LEFT = [[/<gap\b/, 'lost letters'], [/<(unclear|damage)\b/, 'doubtful letters'], [/<supplied\b/, 'supplied letters'], [/<(add|del|subst|surplus)\b/, 'a correction in the manuscript'], [/<space\b/, 'a space mark'], [/\brend="dropcap"/, 'a large initial apart from its line']];
+	function tiePages(project, work, layout) {
+		var known = pageLines(work, layout), have = {}, lb = project.lineBoxes || {}, keys = [], untied = [], sur = '', list = [], cur = null, k = -1;
+		known.forEach(function(g) { g.lines.forEach(function(l) { have[l.id] = 1; }); });
+		(project.materials || []).forEach(function(m) { (m.images || []).forEach(function(im) { if (im.url) keys.push(m.id + '/' + im.name); }); });
+		var start = function(t) { cur = { k: ++k, tag: t, n: (/\bn="([^"]*)"/.exec(t) || [])[1] || '', cols: [], fresh: true, own: false, placed: false }; list.push(cur); };
+		work = work.replace(/<facsimile\b[\s\S]*?<\/facsimile>|<(note|fw)\b[^>]*[^\/>]>[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<(pb|cb|lb)\b[^>]*>/g, function(t, a, name) {
+			if (name === 'pb') start(t);
+			else if (name === 'cb') { if (cur) cur.fresh = true; }
+			else if (name === 'lb') {
+				if (!cur) start('');
+				var f = /\bfacs="#?([^"]*)"/.exec(t);
+				if (f) { cur.own = true; if (have[f[1]]) cur.placed = true; return t; }
+				if (cur.fresh) { cur.cols.push([]); cur.fresh = false; }
+				var c = cur.cols[cur.cols.length - 1], id = 'tied-' + (cur.k + 1) + '-' + cur.cols.length + '-' + (c.length + 1);
+				c.push(id);
+				return t.replace(/\s*(\/?)>$/, ' facs="#' + id + '"$1>');
+			}
+			return t;
+		});
+		// a page with places of its own stays as it was read
+		list = list.filter(function(g) { return !g.placed && (g.own || g.cols.length); });
+		list.forEach(function(g) {
+			var facs = (/\bfacs="([^"]*)"/.exec(g.tag) || [])[1] || '', named = keys.filter(function(q) { return q === facs || q.split('/').pop() === facs; }), of = E.imageOfPage(project, g.n);
+			g.can = named.concat(of && named.indexOf(of) < 0 ? [of] : []); g.key = g.can.filter(function(q) { return lb[q]; })[0] || g.can[0];
+		});
+		list.forEach(function(g) {
+			var key = g.key, name = key ? key.slice(key.indexOf('/') + 1) : '', rec = lb[key], n = g.cols.map(function(c) { return c.length; }), total = n.reduce(function(s, x) { return s + x; }, 0);
+			var no = function(why) { untied.push({ image: name, key: key || '', keys: g.can, page: g.n, lines: total, why: why }); };
+			if (g.own) return no('its lines point to places that are not in Layout');
+			if (!key) return no('no page image goes with it');
+			if (list.some(function(q) { return q !== g && q.key === key; }) || known.some(function(q) { return q.image === name; })) return no('two pages of the text go with this image');
+			if (!rec || !E.lineCount(rec)) return no('its lines are not marked in Line boxes');
+			if (rec.asked) return no('its line boxes are a model\u2019s, and nobody has looked at them: open Line boxes, set right what is wrong, and save');
+			var box = rec.columns.map(function(c) { return (c.lines || []).length; });
+			if (box.join() !== n.join()) return no('the text has ' + n.join(' + ') + ' lines and Line boxes ' + box.join(' + '));
+			sur += '<surface xml:id="tied-' + (g.k + 1) + '" ulx="0" uly="0" lrx="' + rec.width + '" lry="' + rec.height + '"><graphic url="' + esc(name) + '"/>';
+			rec.columns.forEach(function(c, i) {
+				boxRows({ width: rec.width, height: rec.height, columns: [c] }, rec.width, rec.height).columns[0].forEach(function(r, j) {
+					var str = function(p) { return p.map(function(q) { return q.join(','); }).join(' '); }, xs = r.p.map(function(q) { return q[0]; }), ys = r.p.map(function(q) { return q[1]; });
+					sur += '<zone xml:id="' + g.cols[i][j] + '" ulx="' + Math.min.apply(null, xs) + '" uly="' + Math.min.apply(null, ys) + '" lrx="' + Math.max.apply(null, xs) + '" lry="' + Math.max.apply(null, ys) + '" points="' + str(r.p) + '"><zone type="baseline" points="' + str(r.b) + '"/></zone>';
+				});
+			});
+			sur += '</surface>';
+		});
+		var got = sur ? pageLines(work.replace(/<facsimile\b[\s\S]*?<\/facsimile>/g, ''), '<facsimile>' + sur + '</facsimile>') : [];
+		got.forEach(function(g) { var q = list.filter(function(x) { return x.cols[0] && x.cols[0][0] === g.lines[0].id; })[0]; g.key = q.key; g.keys = q.can; g.tied = true; });
+		var at = function(g) { return work.indexOf('facs="#' + g.lines[0].id + '"'); };
+		return { work: work, untied: untied, pages: known.concat(got).sort(function(a, b) { return at(a) - at(b); }).map(function(g, i) { g.page = i + 1; return g; }) };
+	}
+	function untie(work) { return work.replace(/\s+facs="#tied-\d+-\d+-\d+"/g, ''); }
+	var LEFT = [[/<gap\b/, 'lost letters'], [/<(unclear|damage)\b/, 'doubtful letters'], [/<supplied\b/, 'supplied letters'], [/<(add|del|subst|surplus)\b/, 'a correction in the manuscript'], [/<space\b/, 'a space mark'], [/<g\b[^>]*\/>/, 'a sign that is named, not written out'], [/\brend="dropcap"/, 'a large initial apart from its line']];
 	function plain(raw) {
 		return raw.replace(/<note\b[\s\S]*?<\/note>/g, '').replace(/<(reg|corr|expan|ex)\b[^>]*>[\s\S]*?<\/\1>/g, '').replace(/<(reg|corr|expan|ex)\b[^>]*\/>/g, '').replace(/<[^>]+>/g, '')
 			.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, function(m, n) { return String.fromCodePoint(parseInt(n, 16)); }).replace(/&#(\d+);/g, function(m, n) { return String.fromCodePoint(+n); }).replace(/&amp;/g, '&')
@@ -234,9 +295,9 @@
 		return { lines: lines, left: left };
 	}
 	function takeLines(work, lines) {
-		var changes = [], held = [], gone = [], want = {};
+		var changes = [], held = [], gone = [], want = {}, later = [];
 		lines.forEach(function(l) { want[l.id] = l; });
-		var xml = work.replace(/(<lb\b[^>]*\bfacs="#([^"]+)"[^>]*>)([\s\S]*?)(?=\s*(?:<lb\b|<pb\b|<\/ab>|<\/p>|<\/div>|<\/body>|$))/g, function(all, lb, id, raw) {
+		var xml = work.replace(/(<lb\b[^>]*\bfacs="#([^"]+)"[^>]*>)((?:<(?:note|fw)\b[^>]*[^\/>]>[\s\S]*?<\/(?:note|fw)>|[\s\S])*?)(?=\s*(?:<lb\b|<pb\b|<cb\b|<\/ab>|<\/p>|<\/div>|<\/body>|$))/g, function(all, lb, id, raw) {
 			var l = want[id];
 			if (!l) return all;
 			delete want[id];
@@ -248,10 +309,17 @@
 				raw.replace(/<w\b[^>]*\scert="low"[^>]*>/g, function(t) { gone.push((/\bfacs="#([^"]+)"/.exec(t) || [])[1]); return t; });
 				return lb + raw.replace(/(<w\b[^>]*?)\scert="low"/g, '$1');
 			}
-			if (!bare) { held.push({ id: id, text: text, why: 'the line has markup: change it in the browser' }); return all; }
+			if (!bare) { later.push({ id: id, was: was, text: text }); return all; }
 			raw.replace(/\bfacs="#([^"]+)"/g, function(m, w) { gone.push(w); return m; });
 			changes.push({ id: id, was: was, text: text });
 			return lb + esc(text);
+		});
+		// a line with markup: the words and letters that stay keep theirs
+		later.forEach(function(c) {
+			var at = xml.search(new RegExp('<lb\\b[^>]*\\bfacs="#' + c.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"')), from = xml.indexOf('>', at) + 1, l = E.settleLines(xml).filter(function(x) { return x.start === from; })[0];
+			var same = l && l.words.map(function(w) { return w.text; }).join(' ').normalize('NFC') === c.was.normalize('NFC'), r = same && c.text ? E.correctLine(xml, l, c.text) : null;
+			if (!r || r.error) { held.push({ id: c.id, text: c.text, why: 'the change falls on other markup: make it in the browser' }); return; }
+			xml = r.xml; gone = gone.concat(r.zones); changes.push({ id: c.id, was: c.was, text: c.text });
 		});
 		Object.keys(want).forEach(function(id) { held.push({ id: id, text: want[id].corrected, why: 'the line is not in the text' }); });
 		xml = xml.replace(/\n?<certainty\b[^>]*\btarget="#([^"]+)"[^>]*\/>/g, function(t, id) { return gone.indexOf(id) >= 0 ? '' : t; });
@@ -292,6 +360,6 @@
 		return out;
 	}
 
-	E.pickCanvases = pickCanvases; E.columnRows = columnRows; E.mainBlock = mainBlock; E.boxRows = boxRows; E.placeByBoxes = placeByBoxes; E.addPages = addPages; E.pageLines = pageLines;
+	E.pickCanvases = pickCanvases; E.columnRows = columnRows; E.mainBlock = mainBlock; E.boxRows = boxRows; E.placeByBoxes = placeByBoxes; E.addPages = addPages; E.lastPage = lastPage; E.pageLines = pageLines; E.tiePages = tiePages; E.untie = untie;
 	E.trainingLines = trainingLines; E.takeLines = takeLines; E.readingErrors = readingErrors; E.holdOut = holdOut;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

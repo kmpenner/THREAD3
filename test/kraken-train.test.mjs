@@ -131,6 +131,56 @@ const good=fs.readFileSync(o('--model'),'utf8')==='better',w=JSON.parse(fs.readF
 fs.writeFileSync(out,JSON.stringify({version:'7.3',lines:w.map(l=>{const n=Math.round((l.b[0][1]-150)/30),note=n<2;return{id:l.id,chars:[...(note?'qq':(process.env.FAKE_WORD||'line')+' '+String.fromCharCode(97+n)+' of te'+(good?'y':'x')+'t')].map((c,i)=>[c,note?.2:.9,l.b[0][0]+i*20,l.b[0][0]+i*20+18])}})}));
 `;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+// a page as a language model gives it: no places on the image, two columns, a note with its own line, a sign and a rubric
+const modelText = (n, word = 'text') => `<pb n="${n}"/><note place="top"><lb n="1"/>a note</note><ab><cb n="1"/>\n` + Array.from({ length: 12 }, (_, i) => `<lb n="${i + 1}"/>${i === 2 ? '<hi rend="red">line</hi>' : 'line'} ${'abcdefghijkl'[i]} of ${word}${i === 4 ? '<g type="dash"/>' : ''}`).join('\n') + `\n<cb n="2"/>\n` + Array.from({ length: 12 }, (_, i) => `<lb n="${i + 1}"/>line ${'mnopqrstuvwx'[i]} of ${word}`).join('\n') + '</ab>';
+const twoColumns = (a = 12, b = 12) => ({ width: 1000, height: 1000, columns: [[100, 450, a], [550, 900, b]].map(([x0, x1, n]) => ({ box: [x0, 100, x1, 900], lines: Array.from({ length: n }, (_, i) => [x0, 100 + 40 * i, x1, 130 + 40 * i]) })) });
+const untold = () => { const p = T3ED.newProject({ witness: 'W', section: 'S', language: 'Latin' }); T3ED.addMaterial(p, { kind: 'images', label: 'I', images: ['7', '8'].map(n => ({ name: `p${n}.jpg`, url: 'data:image/png;base64,AA==' })) }); return p; };
+
+test('a page with no places of its own takes them from Line boxes, column by column, or says why not', () => {
+	const p = untold(), w = `<div type="edition">${modelText(7)}</div>`, why = () => { const r = T3ED.tiePages(p, w, ''); assert.equal(r.pages.length, 0); assert.equal(r.untied[0].image, 'p7.jpg'); return r.untied[0].why; };
+	assert.match(why(), /not marked in Line boxes/);
+	p.lineBoxes = { 'R1/p7.jpg': { ...twoColumns(), asked: true } }; assert.match(why(), /nobody has looked at them/);
+	p.lineBoxes['R1/p7.jpg'] = twoColumns(13, 11); assert.match(why(), /12 \+ 12 lines and Line boxes 13 \+ 11/, 'the same total is not enough');
+	p.lineBoxes['R1/p7.jpg'] = twoColumns(); const r = T3ED.tiePages(p, w, ''), g = r.pages[0];
+	assert.deepEqual([r.untied.length, g.image, g.lines.length], [0, 'p7.jpg', 24]); assert.equal(g.lines[0].text, 'line a of text'); assert.deepEqual(g.lines[12].box, [550, 100, 900, 130]); assert.equal(g.lines[12].text, 'line m of text');
+	assert.ok(g.lines.every(l => l.baseline && l.points)); assert.equal(T3ED.untie(r.work), w, 'nothing of this stays in the text');
+	const two = T3ED.tiePages(p, w.replace('</div>', modelText(7) + '</div>'), ''); assert.equal(two.pages.length, 0); assert.match(two.untied[0].why, /two pages of the text/);
+	assert.match(T3ED.tiePages(p, w.replace('pb n="7"', 'pb n="40"'), '').untied[0].why, /no page image/);
+});
+test('Kraken is given whole numbers: it passes over a line with decimals and says nothing', () => {
+	const s = { image: 'i.png', id: 'i', width: 100, height: 100, lines: [{ id: 'a', text: 'x', box: [1.4, 2.6, 90.5, 20.2], points: '1.4,2.6 90.5,2.6 90.5,20.2', baseline: '1.4,15.7 90.5,16.2' }, { id: 'b', text: 'y', box: [1.4, 30.6, 90.5, 50.2] }] }, x = T3ED.pageXMLOf(s, 'd');
+	assert.doesNotMatch(x, /points="[^"]*\./); assert.match(x, /<Baseline points="1,16 91,16"/); assert.equal((x.match(/<Coords/g) || []).length, 3);
+});
+test('a correction in a line with markup keeps the markup, or is held', () => {
+	const p = untold(); p.lineBoxes = { 'R1/p7.jpg': twoColumns() };
+	const r = T3ED.tiePages(p, `<div>${modelText(7)}</div>`, ''), L = r.pages[0].lines, t = T3ED.takeLines(r.work, [{ id: L[2].id, read: L[2].text, corrected: 'line c of teyt' }, { id: L[4].id, read: L[4].text, corrected: 'lime e of text' }]);
+	assert.deepEqual(t.held, []); const x = T3ED.untie(t.xml); assert.match(x, /<hi rend="red">line<\/hi> c of teyt/); assert.match(x, /lime e of text<g type="dash"\/>/); assert.match(x, /<note place="top"><lb n="1"\/>a note<\/note>/);
+	assert.deepEqual(T3ED.trainingLines(r.pages[0]).left.map(l => l.line), [5], 'a sign that is only named is not taught');
+});
+test('a page read by a language model: refused, corrected, taught, and Kraken reads the next', { skip: process.platform === 'win32' && 'needs a script that runs by its first line' }, async () => {
+	const base = fs.mkdtempSync(path.join(os.tmpdir(), 't3any-')), d = path.join(base, 'p'), py = path.join(base, 'python'), keep = path.join(base, 'keep'), first = path.join(base, 'first.safetensors'), file = path.join(d, 'project.json'), env = { ...process.env, XDG_DATA_HOME: base, THREAD3_KRAKEN: '', THREAD3_KRAKEN_MODELS: '', FAKE_KEEP: keep };
+	const cli = async (...a) => { try { const r = await promisify(execFile)('node', [path.join(ROOT, 'cli/thread3.mjs'), ...a], { env, timeout: 60000 }); return { ok: true, out: r.stdout + r.stderr }; } catch (e) { return { ok: false, out: (e.stdout || '') + (e.stderr || '') }; } };
+	const fine = async (...a) => { const r = await cli(...a); assert.ok(r.ok, r.out); return r.out; }, P = () => JSON.parse(fs.readFileSync(file, 'utf8')), put = f => { const p = P(); f(p); fs.writeFileSync(file, JSON.stringify(p)); }, W2 = () => { const t = P().phases.transcribe; return (t.status === 'approved' ? t.approved : t.cycles.at(-1).curated).WORK; };
+	try {
+		fs.writeFileSync(py, FAKE, { mode: 0o755 }); fs.writeFileSync(first, 'x'); await fine('new', d, '--witness', 'W', '--section', 'S');
+		put(p => { p.item.language = 'Latin'; T3ED.addMaterial(p, { kind: 'images', label: 'I', images: ['7', '8'].map(n => ({ name: `p${n}.jpg`, url: 'data:image/png;base64,' + PNG.toString('base64') })) });
+			Object.assign(p.phases.transcribe, { status: 'approved', approved: { STATUS: 'done', WORK: `<div type="edition">${modelText(7)}</div>` } }); p.lineBoxes = { 'R1/p7.jpg': twoColumns(12, 11) }; });
+		assert.match((await cli('kraken-sheet', d)).out, /Page 7: the text has 12 \+ 12 lines and Line boxes 12 \+ 11/); put(p => { p.lineBoxes['R1/p7.jpg'] = twoColumns(); });
+		assert.match(await fine('kraken-sheet', d), /24 lines of p7\.jpg/); const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(d, 'correct-p7.html'), 'utf8'))[1]);
+		assert.equal(data.lines.length, 24); const back = path.join(base, 'c.json'), train = ['kraken-train', d, '--python', py, '--from', first, '--name', 'one'];
+		assert.match((await cli(...train)).out, /no page has been corrected yet/);
+		const send = o => fs.writeFileSync(back, JSON.stringify({ thread3: 'corrected lines', project: data.project, page: data.page, boxes: data.boxes, lines: data.lines.map((l, i) => ({ id: l.id, read: l.read, corrected: l.read.replace('text', 'teyt'), unsure: i === 6 })), ...o }));
+		send({ matched: false }); assert.match((await cli('kraken-sheet', d, '--take', back)).out, /do not say that every line stands under its own image/); assert.doesNotMatch(W2(), /teyt/); send({ matched: true });
+		assert.match(await fine('kraken-sheet', d, '--take', back), /24 of 24 lines changed/); assert.doesNotMatch(W2(), /tied-|facs=/); assert.equal((W2().match(/of teyt/g) || []).length, 24); assert.match(W2(), /<hi rend="red">line<\/hi> c of teyt/);
+		await fine('approve', d, 'transcribe'); const was = P();
+		put(p => { p.phases.transcribe.approved.WORK = p.phases.transcribe.approved.WORK.replace('line x of teyt', 'line z of teyt'); }); assert.match(await fine(...train, '--dry-run'), /1 with a change made since the page was corrected/); fs.writeFileSync(file, JSON.stringify(was));
+		put(p => { p.lineBoxes['R1/p7.jpg'].columns.forEach(c => c.lines.forEach(l => { l[1] += 40; l[3] += 40; })); }); assert.match((await cli(...train)).out, /p7\.jpg was corrected, but it is not used: its line boxes have changed/); fs.writeFileSync(file, JSON.stringify(was));
+		assert.match(await fine(...train), /Kept as one/); assert.match(fs.readFileSync(path.join(keep, 'train-0.xml'), 'utf8'), /<Unicode>line \w of teyt/);
+		assert.match(await fine('kraken', d, '--add', '--one-column', '--no-check', '--python', py, '--model', 'one'), /R1\/p8\.jpg/);
+		const p = P(), all = T3ED.tiePages(p, W2(), LAY(p)); assert.deepEqual(all.pages.map(g => [g.image, !!g.tied]), [['p7.jpg', true], ['p8.jpg', false]]); assert.match(W2(), /<pb n="8"/); assert.deepEqual(all.pages.map(g => g.lines.filter(l => /of teyt/.test(l.text)).length), [24, 22]);
+		assert.match((await cli('kraken', d, '--add', '--python', py, '--model', 'one')).out, /every page image here has been read/);
+	} finally { fs.rmSync(base, { recursive: true, force: true }); }
+});
 test('the loop: fetch, read, correct, train, and read the next page with the new model', { skip: process.platform === 'win32' && 'needs a script that runs by its first line' }, async () => {
 	const base = fs.mkdtempSync(path.join(os.tmpdir(), 't3tr-')), d = path.join(base, 'p'), py = path.join(base, 'python'), keep = path.join(base, 'keep'), asked = [];
 	const srv = http.createServer((q, r) => {

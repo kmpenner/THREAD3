@@ -82,13 +82,24 @@ export function putText(p, stage, work, note, by, inPlace) {
 	T3ED.receiveDraft(p, stage, c, T3ED.blocksToText(blocks), { model: by });
 	return c;
 }
-function addRead(p, xml, what) {
+function addRead(p, xml, what, names) {
 	const q = T3ED.newProject({ ...p.item });
 	q.materials = p.materials;
 	T3ED.importTEI(q, xml, { file: what });
+	// Layout and the text go on from one number, so that each line still finds its place
+	const last = Math.max(...['layout', 'transcribe'].map(s => T3ED.lastPage(textOf(p, s)))), byImage = T3ED.tiePages(p, textOf(p, 'transcribe'), textOf(p, 'layout'));
 	for (const s of ['layout', 'transcribe']) {
-		const had = textOf(p, s), more = q.phases[s].approved && q.phases[s].approved.WORK;
-		if (had && more) putText(p, s, T3ED.addPages(had, more), `Pages added from ${what}.`, what, true);
+		const had = textOf(p, s);
+		let more = q.phases[s].approved && q.phases[s].approved.WORK;
+		if (!more) continue;
+		if (!had) { putText(p, s, more.replace(/<[^>]+>/g, t => t.replace(/\bpage-(\d+)(?=[-"\s])/g, (m, n) => `page-${+n + last}`)), `Pages added from ${what}.`, what, true); continue; }
+		let all = T3ED.addPages(had, more, last);
+		// where the pages have the numbers of the book, the new ones take theirs from the names of their images
+		if (s === 'transcribe' && (byImage.pages.some(g => g.tied) || byImage.untied.length)) names.forEach((name, i) => {
+			const n = (/(?:^|[^\p{L}\p{N}]|\b(?:p|pp|f|ff|fol)\.?)0*(\d+[rv]?)$/iu.exec(name.replace(/\.\w+$/, '')) || [])[1];
+			if (n && !new RegExp(`<pb\\b[^>]*\\bn="${n}"`).test(all)) all = all.replace(new RegExp(`(<pb\\b[^>]*\\bn=")${last + i + 1}(" facs="#page-${last + i + 1}")`), `$1${n}$2`);
+		});
+		putText(p, s, all, `Pages added from ${what}.`, what, true);
 	}
 }
 
@@ -101,9 +112,9 @@ export const krakenCommands = {
 		if (!images.length) throw new Error(o.material ? `no image in ${o.material}` : 'this project has no page image: add one with material DIR --image FILE');
 		if (add) {
 			// the pages that have no text yet; the rest of the text stays as it is
-			const have = T3ED.pageLines(textOf(p, 'transcribe'), textOf(p, 'layout')).map(g => g.image);
-			if (textOf(p, 'transcribe') && !have.length) throw new Error('the text here has no page with its lines placed on an image, so pages cannot be added to it');
-			images = images.filter(i => !have.includes(i.name));
+			const all = T3ED.tiePages(p, textOf(p, 'transcribe'), textOf(p, 'layout')), have = [...all.pages, ...all.untied], lost = all.untied.find(g => !g.key);
+			if (lost || textOf(p, 'transcribe') && !have.length) throw new Error(`no page image goes with ${lost && lost.page ? `page ${lost.page} of ` : ''}the text here, so THREAD3 cannot tell which images have been read`);
+			images = images.filter(i => !have.some(g => g.keys ? g.keys.includes(i.key) : g.image === i.name));
 			if (!images.length) throw new Error('every page image here has been read. Add the next one with iiif-pages or material');
 		}
 		const busy = add ? [] : ['layout', 'transcribe'].filter(s => p.phases[s].cycles.length || p.phases[s].approved);
@@ -175,7 +186,7 @@ export const krakenCommands = {
 			fs.mkdirSync(keep, { recursive: true });
 			fs.writeFileSync(path.join(keep, 'page.xml'), xml);
 			if (o.language) p.item.language = lang;
-			if (add && textOf(p, 'transcribe')) addRead(p, xml, what); else T3ED.importTEI(p, xml, { file: what });
+			if (add && textOf(p, 'transcribe')) addRead(p, xml, what, some.map(x => x[0].image)); else T3ED.importTEI(p, xml, { file: what });
 			p.lineReading = { ...p.lineReading, model: model.title, by: what };
 			save(dir, p);
 			console.log(`Read by ${what} in ${Math.round((Date.now() - t0) / 1000)} s, and taken in as Layout and Transcribe. The PAGE file is ${path.join(keep, 'page.xml')}.`);

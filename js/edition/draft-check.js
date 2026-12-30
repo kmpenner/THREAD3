@@ -166,6 +166,21 @@
 		return out;
 	}
 	var MARKED = 'it has other markup where the change falls: correct it in Source or Editor';
+	// new letters for a word with markup inside it: the letters that stay keep theirs. null where a change falls on a tag
+	function correctWord(xml, w, text) {
+		var old = [], now = text.match(/\P{M}\p{M}*|\p{M}+/gu) || [], bad = false;
+		w.chars.forEach(function(c) {
+			var p = old[old.length - 1];
+			if (p && /^\p{M}/u.test(c.ch)) { p.ch += c.ch; p.end = c.end; } else old.push({ ch: c.ch, start: c.start, end: c.end });
+		});
+		differ(old.map(function(c) { return c.ch.normalize('NFC'); }), now).reverse().forEach(function(r) {
+			var a = r[1] > r[0] ? old[r[0]].start : r[0] ? old[r[0] - 1].end : w.start, z = r[1] > r[0] ? old[r[1] - 1].end : r[0] < old.length ? old[r[0]].start : w.end;
+			// whether a letter added beside a tag belongs inside it is for the editor to say
+			if (/</.test(xml.slice(a, z)) || a === z && (xml[a] === '<' || xml[a - 1] === '>')) { bad = true; return; }
+			xml = xml.slice(0, a) + esc(now.slice(r[2], r[3]).join('')) + xml.slice(z);
+		});
+		return bad ? null : xml;
+	}
 	// one line of the text (E.settleLines) with new words: { xml, zones: ids of the words whose reading changed } or { error }
 	function correctLine(xml, l, text) {
 		var old = l.words.map(function(w) { return w.text.normalize('NFC'); }), now = text.split(' '), ids = [], bad = false;
@@ -179,7 +194,11 @@
 			if (words.length && words.length === put.length) {
 				for (var k = words.length - 1; k >= 0; k--) {
 					var w = words[k], tag = tagAround(xml, w), at = tag ? xml.lastIndexOf(tag, w.start) : -1;
-					if (/</.test(xml.slice(w.start, w.end))) { bad = true; return; }
+					if (/</.test(xml.slice(w.start, w.end))) {
+						var inside = correctWord(xml, w, put[k]);
+						if (inside == null) { bad = true; return; }
+						xml = inside; continue;
+					}
 					xml = xml.slice(0, w.start) + esc(put[k]) + xml.slice(w.end);
 					// how sure the recogniser was of the old reading says nothing of the new one
 					if (/\scert="low"/.test(tag)) { note(tag); xml = xml.slice(0, at) + tag.replace(/\scert="low"/, '') + xml.slice(at + tag.length); }
@@ -255,5 +274,5 @@
 	}
 
 	E.checkPages = checkPages; E.checkSheets = checkSheets; E.draftCheckPrompt = draftCheckPrompt; E.readDraftCheck = readDraftCheck;
-	E.correctLines = correctLines; E.recordDraftCheck = recordDraftCheck; E.undoDraftChange = undoDraftChange;
+	E.correctLine = correctLine; E.dropCertainty = dropCertainty; E.correctLines = correctLines; E.recordDraftCheck = recordDraftCheck; E.undoDraftChange = undoDraftChange;
 })(typeof globalThis !== 'undefined' ? (globalThis.T3ED_PARTS = globalThis.T3ED_PARTS || {}) : (window.T3ED_PARTS = window.T3ED_PARTS || {}));

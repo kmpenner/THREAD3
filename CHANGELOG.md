@@ -10,6 +10,13 @@
   pages and leaves the others alone. `kraken --one-column` finds the text of a page with
   notes written all round it. Text areas and lines set in Line boxes are used for reading
   and training. An Ethiopic model is suggested for Ethiopic texts.
+- A page read by a language model can teach Kraken too, once its lines are marked in Line
+  boxes and an editor has corrected it. A page whose lines and boxes differ in number is
+  refused, with the numbers, and the editor confirms that each line stands under its own
+  image before the corrections can be used. A line changed after it was corrected is not taught.
+- Lines cut as set in Line boxes were passed over by Kraken in training, because their
+  places had decimals. They are now taught. PAGE files are written in whole numbers.
+- A correction in a line that has markup keeps the markup, unless the change falls on a tag.
 - Materials takes a PDF, such as a book downloaded from Google Books: look through it,
   give the pages, and they are added as page images with the file, the pages and the
   source recorded. The PDF itself is not kept. `pdf-pages` does the same on the command

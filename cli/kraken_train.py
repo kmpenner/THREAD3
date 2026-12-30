@@ -79,6 +79,8 @@ def train(o):
                 except subprocess.TimeoutExpired:
                     child.kill()
     best = sorted(glob.glob('out/best_*'), key=os.path.getmtime)
+    if stopped and not best:
+        sys.exit(f"{o['minutes']} minutes were not enough to finish one round of training on this computer: give more with --minutes, or train on another with --on")
     if code or not best:
         with open('train.log', errors='replace') as f:
             text = f.read()
